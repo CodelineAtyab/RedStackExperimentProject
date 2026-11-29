@@ -1,5 +1,9 @@
 package com.Employees.EmpAPI.Controller;
 
+import com.Employees.EmpAPI.DTO.CustomerResponse;
+import com.Employees.EmpAPI.DTO.FeedbackRequest;
+import com.Employees.EmpAPI.DTO.FeedbackResponse;
+import com.Employees.EmpAPI.Models.Customer;
 import com.Employees.EmpAPI.Service.FeedbackService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -7,6 +11,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+
+import static com.Employees.EmpAPI.Controller.CustomerController.listOfCustomers;
 
 @RestController
 @RequestMapping(path = "/feedback")
@@ -25,35 +31,38 @@ public class FeedbackController {
 
 
     @GetMapping(path = "/{id}")
-    public ResponseEntity<?> getSpecific(@PathVariable String id){
-        Feedback feed = feedbackService.getSpecificId(id);
-        if(feed != null){
-            return ResponseEntity.ok(feed);
-        }
-        else {
-            return ResponseEntity
-                    .status(HttpStatus.NOT_FOUND)
-                    .body("Feedback with ID " + id + " not found.");
-        }
+    public ResponseEntity<FeedbackResponse> getSpecific(@PathVariable String id){
+        for (int i = 0; i < listOfFeedback.size(); i++) {
+            Feedback feed = listOfFeedback.get(i);
+            if(feed.id.equals(id)){
+                FeedbackResponse response =new FeedbackResponse(feed.message, feed.customerId,feed.id);
+                return ResponseEntity.ok(response);
+            }
+        }FeedbackResponse response = new FeedbackResponse(
+                "Review not found", null, id
+        );
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
     }
 
 
     @PostMapping
-    public ResponseEntity<?> newFeedback(@RequestBody Feedback newFeed){
-        if (newFeed.customerId() == null || newFeed.customerId().isEmpty()) {
+    public ResponseEntity<?> newFeedback(@RequestBody FeedbackRequest newFeed){
+        boolean found = false;
+        for(Customer customer : listOfCustomers){
+            if(customer.id.equals(newFeed.customerId)){
+                found = true;
+                break;
+            }
+        }
+        if(!found){
             return ResponseEntity
                     .status(HttpStatus.BAD_REQUEST)
-                    .body("customerId is required.");
+                    .body("Customer does not exist.");
         }
-        Feedback saved = feedbackService.newFeedbackk(newFeed);
-        if(saved != null){
-            return ResponseEntity.status(HttpStatus.CREATED).body(saved);
-        }
-        else {
-            return ResponseEntity
-                    .status(HttpStatus.BAD_REQUEST)
-                    .body("Customer with ID '" + newFeed.customerId() + "' does not exist.");
-        }
+        Feedback feed =new Feedback(newFeed.id,newFeed.message,newFeed.customerId);
+        listOfFeedback.add(feed);
+        FeedbackResponse response = new FeedbackResponse(feed.message,feed.customerId, feed.id);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
 
