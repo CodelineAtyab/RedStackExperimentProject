@@ -1,5 +1,7 @@
 package com.redstack.EmployeesApi.controller;
 
+import com.redstack.EmployeesApi.dto.CustomerRequest;
+import com.redstack.EmployeesApi.dto.CustomerResponse;
 import com.redstack.EmployeesApi.service.CustomerService;
 import com.redstack.EmployeesApi.model.Customer;
 import com.redstack.EmployeesApi.service.FeedbackService;
@@ -29,19 +31,31 @@ public class CustomerController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<?> getCustomer(@PathVariable String id) {
+    public ResponseEntity<CustomerResponse> getCustomer(@PathVariable String id) {
         Optional<Customer> customer = customerService.getCustomerById(id);
 
         if (customer.isEmpty()) {
-            return customerNotFound(id);
+            CustomerResponse response = new CustomerResponse(id, null).setMessage("Customer " + id + " not found", "ERROR");
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
         }
 
-        return ResponseEntity.ok(customer.get());
+        Customer foundCustomer = customer.get();
+
+        CustomerResponse response = new CustomerResponse(foundCustomer.id, foundCustomer.name).setMessage("Customer exists", "INFO");
+
+        return ResponseEntity.ok(response);
     }
 
     @PostMapping
-    public Customer createCustomer(@RequestBody Customer customer) {
-        return customerService.createCustomer(customer);
+    public ResponseEntity<CustomerResponse> createCustomer(
+            @RequestBody CustomerRequest request) {
+
+        Customer customer = new Customer(null, request.name);
+        Customer createdCustomer = customerService.createCustomer(customer);
+
+        CustomerResponse response = new CustomerResponse(createdCustomer.id, createdCustomer.name).setMessage("Customer created", "INFO");
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @PutMapping("/{id}")
