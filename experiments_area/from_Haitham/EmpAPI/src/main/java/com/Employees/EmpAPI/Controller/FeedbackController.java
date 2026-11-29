@@ -8,7 +8,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import static com.Employees.EmpAPI.Controller.CustomerController.listOfCustomers;
@@ -17,11 +16,15 @@ import static com.Employees.EmpAPI.Controller.CustomerController.listOfCustomers
 @RequestMapping(path = "/feedback")
 public class FeedbackController {
     public record Feedback(String id, String message, String customerId ){};
-    public static List<Feedback> listOfFeedback = new ArrayList<>();
+    public static List<Feedback> listOfFeedback = FeedbackService.listOfFeedback;
+    @Autowired
+    FeedbackService feedbackService;
+
 
     @GetMapping
-    public List<Feedback> getEmp(){
-        return listOfFeedback;
+    public ResponseEntity<?> getFeedback(){
+        List<Feedback> feed = feedbackService.getAllFeedback();
+        return ResponseEntity.ok(feed);
     }
 
 
@@ -38,6 +41,7 @@ public class FeedbackController {
         );
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
     }
+
 
     @PostMapping
     public ResponseEntity<?> newFeedback(@RequestBody FeedbackRequest newFeed){
@@ -59,33 +63,47 @@ public class FeedbackController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
+
     @PutMapping(path = "/{id}")
     public ResponseEntity<?> update(@PathVariable String id,@RequestBody Feedback newFeed){
-        for (int i = 0; i < listOfFeedback.size(); i++) {
-            if(listOfFeedback.get(i).id().equals(id)){
-                Feedback xx = new Feedback(listOfFeedback.get(i).id(), newFeed.message , listOfFeedback.get(i).customerId);
-                listOfFeedback.set(i,xx);
-                return ResponseEntity.ok(xx);
-            }
-        }return ResponseEntity
-                .status(HttpStatus.NOT_FOUND)
-                .body("Cannot update. Feedback with ID " + id + " not found.");
+        Feedback updated = feedbackService.updatee(id, newFeed);
+        if(updated != null) {
+            return ResponseEntity.ok(updated);
+        }
+        else {
+            return ResponseEntity
+                    .status(HttpStatus.NOT_FOUND)
+                    .body("Cannot update. Feedback with ID " + id + " not found.");
+        }
     }
+
+
 
     @DeleteMapping(path = "/{id}")
     public ResponseEntity<?> delete(@PathVariable String id) {
-        for (int i = 0; i < listOfFeedback.size(); i++) {
-            if(listOfFeedback.get(i).id().equals(id)){
-                listOfFeedback.remove(i);
-                return ResponseEntity.ok(listOfFeedback);
-            }
-        }
-        return ResponseEntity
-                .status(HttpStatus.NOT_FOUND)
-                .body("Cannot delete. Feedback with ID " + id + " not found.");
+         boolean check = feedbackService.deletee(id);
+         if(check){
+            return ResponseEntity.ok("Feedback " + id + " deleted.");
+
+         }else {
+             return ResponseEntity
+                     .status(HttpStatus.NOT_FOUND) // 404 Not Found
+                     .body("Cannot delete. Feedback with ID " + id + " not found.");
+         }
     }
 
 
 
+    @DeleteMapping
+    public ResponseEntity<?> deleteAll (@RequestParam(required = false) Boolean confirm){
+        boolean check = feedbackService.deleteAlll(confirm);
+        if(!check){
+            return ResponseEntity
+                    .status(HttpStatus.BAD_REQUEST) // 400 Bad Request
+                    .body("Confirmation required. Add ?confirm=true to delete all feedback.");
+        }else {
+            return ResponseEntity.ok("All feedback deleted.");
+        }
 
+    }
 }
