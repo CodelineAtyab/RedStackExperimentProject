@@ -15,6 +15,7 @@ public class FeedbackService {
     private CustomerService customerService;
 
     private final List<Feedback> feedbacks = new ArrayList<>();
+    private int nextId = 1;
 
     // Get all feedback
     public List<Feedback> getFeedbacks() {
@@ -22,9 +23,9 @@ public class FeedbackService {
     }
 
     // Get feedback by id
-    public Feedback getFeedbackById(int id) {
+    public Feedback getFeedbackById(String id) {
         for (Feedback feedback : feedbacks) {
-            if (feedback.getId() == id) {
+            if (feedback.getId().equals(id)) {
                 return feedback;
             }
         }
@@ -37,13 +38,13 @@ public class FeedbackService {
             return false;
         }
 
+        feedback.setId(String.valueOf(nextId++));
         feedbacks.add(feedback);
         return true;
     }
 
     // Update feedback
-    public boolean updateFeedback(int id, Feedback updatedFeedback) {
-        Feedback feedback = getFeedbackById(id);
+    public boolean updateFeedback(String id, Feedback updatedFeedback) {        Feedback feedback = getFeedbackById(id);
 
         if (feedback == null) {
             return false;
@@ -60,7 +61,7 @@ public class FeedbackService {
     }
 
     // Delete feedback by id
-    public boolean deleteFeedback(int id) {
+    public boolean deleteFeedback(String id) {
         Feedback feedback = getFeedbackById(id);
 
         if (feedback == null) {
