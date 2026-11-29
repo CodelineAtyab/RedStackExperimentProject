@@ -1,5 +1,8 @@
 package com.Employees.EmpAPI.Controller;
 
+import com.Employees.EmpAPI.DTO.CustomerResponse;
+import com.Employees.EmpAPI.DTO.FeedbackRequest;
+import com.Employees.EmpAPI.DTO.FeedbackResponse;
 import com.Employees.EmpAPI.Models.Customer;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -7,6 +10,8 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
 import java.util.List;
+
+import static com.Employees.EmpAPI.Controller.CustomerController.listOfCustomers;
 
 @RestController
 @RequestMapping(path = "/feedback")
@@ -18,38 +23,40 @@ public class FeedbackController {
     public List<Feedback> getEmp(){
         return listOfFeedback;
     }
+
+
     @GetMapping(path = "/{id}")
-    public ResponseEntity<?> getSpecific(@PathVariable String id){
+    public ResponseEntity<FeedbackResponse> getSpecific(@PathVariable String id){
         for (int i = 0; i < listOfFeedback.size(); i++) {
-            if(listOfFeedback.get(i).id().equals(id)){
-                return ResponseEntity.ok(listOfFeedback.get(i));
+            Feedback feed = listOfFeedback.get(i);
+            if(feed.id.equals(id)){
+                FeedbackResponse response =new FeedbackResponse(feed.message, feed.customerId,feed.id);
+                return ResponseEntity.ok(response);
             }
-        }return ResponseEntity
-                .status(HttpStatus.NOT_FOUND)
-                .body("Feedback with ID " + id + " not found.");
+        }FeedbackResponse response = new FeedbackResponse(
+                "Review not found", null, id
+        );
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
     }
 
     @PostMapping
-    public ResponseEntity<?> newFeedback(@RequestBody Feedback newFeed){
-        if (newFeed.customerId() == null || newFeed.customerId().isEmpty()) {
-            return ResponseEntity
-                    .status(HttpStatus.BAD_REQUEST)
-                    .body("customerId is required.");
-        }
-        boolean customerExists = false;
-        for (Customer customer : CustomerController.listOfCustomers) {
-            if (customer.id().equals(newFeed.customerId())) {
-                customerExists = true;
+    public ResponseEntity<?> newFeedback(@RequestBody FeedbackRequest newFeed){
+        boolean found = false;
+        for(Customer customer : listOfCustomers){
+            if(customer.id.equals(newFeed.customerId)){
+                found = true;
                 break;
             }
         }
-        if (!customerExists) {
+        if(!found){
             return ResponseEntity
                     .status(HttpStatus.BAD_REQUEST)
-                    .body("Customer with ID '" + newFeed.customerId() + "' does not exist.");
+                    .body("Customer does not exist.");
         }
-        listOfFeedback.add(newFeed);
-        return ResponseEntity.status(HttpStatus.CREATED).body(newFeed);
+        Feedback feed =new Feedback(newFeed.id,newFeed.message,newFeed.customerId);
+        listOfFeedback.add(feed);
+        FeedbackResponse response = new FeedbackResponse(feed.message,feed.customerId, feed.id);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @PutMapping(path = "/{id}")
