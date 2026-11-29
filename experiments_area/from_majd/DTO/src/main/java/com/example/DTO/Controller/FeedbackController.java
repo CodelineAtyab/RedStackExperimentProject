@@ -49,4 +49,13 @@ public class FeedbackController {
 
         return ResponseEntity.status(404).body(notFound);
     }
+
+
+    @GetMapping()
+    public ArrayList<Feedback> getAllFeedbacks()
+    {
+
+        return feedbackList;
+
+    }
 }

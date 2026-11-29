@@ -46,4 +46,10 @@ public class CustomerController {
 
         return ResponseEntity.status(201).body(response);
     }
+
+
+    @GetMapping
+    public ArrayList<Customer> getAllCustomers() {
+        return customerRepository.findAll();
+    }
 }
