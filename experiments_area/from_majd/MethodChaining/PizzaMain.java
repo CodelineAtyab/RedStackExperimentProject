@@ -5,7 +5,7 @@ public class PizzaMain{
         PizzaClass pizza=new PizzaClass("Margherita");
 
         System.out.println("--Chained--");
-        pizza.setSize("Large").setCrust("Thin crust").addTopping("NONE").testFunction();
+        pizza.setSize("Large").setCrust("Thin crust").addTopping("NONE");
 
         System.out.println(pizza.describe());
 
