@@ -1,14 +1,19 @@
 package com.abdullah.employees;
 
+import com.abdullah.employees.dto.CustomerRequest;
+import com.abdullah.employees.dto.CustomerResponse;
 import com.abdullah.employees.service.CustomerService;
 import com.abdullah.employees.service.FeedbackService;
 
 import java.util.ArrayList;
 import java.util.Map;
+import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/customers")
@@ -21,11 +26,17 @@ public class CustomerController {
     private FeedbackService feedbackService;
 
     @PostMapping
-    public ResponseEntity<Customer> addCustomer(
-            @RequestBody Customer customer) {
+    public ResponseEntity<CustomerResponse> addCustomer(
+            @RequestBody CustomerRequest request) {
 
-        return ResponseEntity.status(201)
-                .body(customerService.addCustomer(customer));
+        Customer customer = new Customer();
+        customer.id = UUID.randomUUID().toString();
+        customer.name = request.name;
+
+        Customer saved = customerService.addCustomer(customer);
+        CustomerResponse response = new CustomerResponse(saved.id, saved.name)
+                .setMessage("Created");
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @GetMapping
@@ -34,10 +45,19 @@ public class CustomerController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Customer> getCustomer(
+    public ResponseEntity<CustomerResponse> getCustomer(
             @PathVariable("id") String id) {
 
-        return ResponseEntity.ok(customerService.getCustomer(id));
+        try {
+            Customer customer = customerService.getCustomer(id);
+            CustomerResponse response = new CustomerResponse(customer.id, customer.name)
+                    .setMessage("Customer exists");
+            return ResponseEntity.ok(response);
+        } catch (ResponseStatusException exception) {
+            CustomerResponse response = new CustomerResponse(null, null)
+                    .setMessage(exception.getReason());
+            return ResponseEntity.status(exception.getStatusCode()).body(response);
+        }
     }
 
     @PutMapping("/{id}")
