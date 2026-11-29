@@ -53,6 +53,14 @@ ResponseEntity: it's a class of full HTTP response,that give thr controller comp
 • map applies a function to each stream element to transform it into a new value or type
 
 No Blockers.
+***
+issue #682
+
+* DTO is a class with no business logic used solely to carry specific, safe data between a client and the API so the internal database model stays protected and separate.
+* Request and response DTOs are kept separate because what a client is allowed to send is completely different from what the client is allowed to see
+* Something the client can no longer see (Response DTO): Because the endpoint now returns a Response DTO instead of the full model, any internal fields that are left off the Response DTO (for example, an internal flag, timestamp, or private model field) are hidden from the returned JSON.
+* no blockers.
+* createing the DTO for the fist time
 
 
 ***
