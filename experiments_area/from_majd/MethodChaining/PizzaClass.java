@@ -32,12 +32,12 @@ public class PizzaClass{
         return name+", "+crustType+", "+topping;
     }
 
-    public void testFunction()
-    {
-        System.out.println("Returning a test function");
+    // public void testFunction()
+    // {
+    //     System.out.println("Returning a test function");
 
-        return this;
-    }
+    //     return this;
+    // }
 
 
 }
