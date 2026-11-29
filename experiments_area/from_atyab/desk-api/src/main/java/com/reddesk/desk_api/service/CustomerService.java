@@ -14,9 +14,9 @@ public class CustomerService {
 
     @PostConstruct
     public void generateDummyCustomers() {
-        listOfCustomers.add(new Customer("cus-1", "Abdullah"));
-        listOfCustomers.add(new Customer("cus-2", "AlAyhem"));
-        listOfCustomers.add(new Customer("cus-3", "Noor"));
+        listOfCustomers.add(new Customer("89783ec5-7ed6-4d5c-88b1-115c02f4629a", "Abdullah"));
+        listOfCustomers.add(new Customer("cb42d0bc-ab38-464e-8aca-d0c195acb5fb", "AlAyhem"));
+        listOfCustomers.add(new Customer("913adc10-6cf5-4981-a129-fe092ab7b778", "Noor"));
     }
 
     public ArrayList<Customer> getAllCustomers() {
