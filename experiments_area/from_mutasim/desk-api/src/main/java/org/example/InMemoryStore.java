@@ -8,6 +8,5 @@ import org.springframework.stereotype.Component;
 public class InMemoryStore {
 
     public final List<Customer> customers = new ArrayList<>();
-
     public final List<Feedback> feedback = new ArrayList<>();
 }
