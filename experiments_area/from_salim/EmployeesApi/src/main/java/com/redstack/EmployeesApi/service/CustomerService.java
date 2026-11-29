@@ -9,6 +9,7 @@ import java.util.Optional;
 
 @Service
 public class CustomerService {
+    private int nextCustomerId = 1;
     private final List<Customer> customers = new ArrayList<>();
 
     public List<Customer> getAllCustomers() {
@@ -22,6 +23,7 @@ public class CustomerService {
     }
 
     public Customer createCustomer(Customer customer) {
+        customer.id = "C" + nextCustomerId++;
         customers.add(customer);
         return customer;
     }
