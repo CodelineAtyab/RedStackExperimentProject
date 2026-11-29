@@ -1,0 +1,9 @@
+package com.reddesk.desk_api.controller;
+
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping(path = "/feedbacks")
+public class FeedbackController {
+}
