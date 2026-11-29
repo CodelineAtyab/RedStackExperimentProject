@@ -4,6 +4,8 @@ import com.Employees.EmpAPI.DTO.CustomerResponse;
 import com.Employees.EmpAPI.DTO.FeedbackRequest;
 import com.Employees.EmpAPI.DTO.FeedbackResponse;
 import com.Employees.EmpAPI.Models.Customer;
+import com.Employees.EmpAPI.Service.FeedbackService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
