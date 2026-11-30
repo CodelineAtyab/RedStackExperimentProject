@@ -111,3 +111,13 @@ Clients can no longer set customer or feedback IDs when creating records;
 the server generates those IDs.
 
 Blockers: No blockers.
+
+# Issue #708 — Service tests
+
+- `CustomerService` (5): empty customer list, unknown customer lookup, create customer and assign ID, update unknown ID, delete unknown ID.
+- `FeedbackService` (7): empty feedback list, unknown feedback lookup, create feedback for an existing customer, update unknown ID, delete unknown ID, find feedback by customer, delete feedback by customer.
+- `EmployeeService` (6): empty employee list, unknown employee lookup, create employee, update unknown ID, delete unknown ID, delete all with confirmation.
+- Changed `FeedbackService` to constructor injection so unit tests can supply `CustomerService`.
+- Maven: 19 tests run, 0 failures, 0 errors. `BUILD SUCCESS`.
+
+Blockers: No blockers.
