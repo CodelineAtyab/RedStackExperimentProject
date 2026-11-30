@@ -50,6 +50,6 @@ public class CustomerController {
 
     @GetMapping
     public ArrayList<Customer> getAllCustomers() {
-        return alCustomer.findAll();
+        return alCustomer;
     }
 }
