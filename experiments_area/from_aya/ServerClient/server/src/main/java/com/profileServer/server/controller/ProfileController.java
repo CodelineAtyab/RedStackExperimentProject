@@ -5,22 +5,22 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
-import java.util.Map;
 
 @RestController
+public class Profile {
 
-public class ProfileController {
+    public record Favourite(int id, String title) {}
+    public record Greeting(String name, List<Favourite> favourites) {}
+
     @GetMapping("/profile")
-    public Map<String,Object> getProfile(@RequestParam String name){
-        List<Map<String ,Object>> favourites = List.of(
-                Map.of("id" ,1,"title","Read"),
-                Map.of("id" ,2,"title","TV"),
-                Map.of("id" ,3,"title","Books")
+    Greeting profile(@RequestParam String name) {
 
+        List<Favourite> favouritesList = List.of(
+                new Favourite(1, "Read"),
+                new Favourite(2, "TV"),
+                new Favourite(3, "Books")
         );
-        return Map.of(
-                "name",name,
-                "favourites" ,favourites
-        );
+
+        return new Greeting(name, favouritesList);
     }
 }
