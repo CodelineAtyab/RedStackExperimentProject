@@ -22,9 +22,7 @@ public class FeedbackController {
     // GET - Get all feedback
     @GetMapping
     public ResponseEntity<ArrayList<Feedback>> getAllFeedback() {
-
-        return ResponseEntity.status(HttpStatus.OK)
-                .body(feedbackService.getAllFeedback());
+        return ResponseEntity.status(HttpStatus.OK).body(feedbackService.getAllFeedback());
     }
 
     // GET - Get specific feedback by ID
