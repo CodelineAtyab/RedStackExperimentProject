@@ -80,11 +80,7 @@ public class ProfileClient {
         } catch (Exception e) {
 
             System.out.println("Client error: " + e.getMessage());
-            e.printStackTrace();
 
-        } finally {
-
-            Unirest.shutDown();
         }
     }
 }
