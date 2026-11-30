@@ -14,33 +14,26 @@ import java.util.Map;
 public class ProfileController {
 
     private List<Feedback> feedbackList = new ArrayList<>();
-
     private int nextId = 1;
 
+//Post
+  @PostMapping
+  public ResponseEntity<Feedback> addFeedback(@RequestBody Feedback feedback) {
+     feedback.setId(nextId);
+     nextId++;
+    feedbackList.add(feedback);
 
-    @PostMapping
-    public ResponseEntity<Feedback> addFeedback(@RequestBody Map<String, String> data) {
+    return ResponseEntity.status(HttpStatus.CREATED).body(feedback);
+   }
 
-        String name = data.get("name");
-        String message = data.get("message");
-
-        Feedback feedback = new Feedback(nextId, name, message);
-
-        nextId++;
-
-        feedbackList.add(feedback);
-
-        return ResponseEntity.status(HttpStatus.CREATED).body(feedback);
-    }
-
-
+//Get
     @GetMapping
     public List<Feedback> getAllFeedback() {
 
         return feedbackList;
     }
 
-
+//put
     @PutMapping("/{id}")
     public ResponseEntity<?> updateFeedback(
             @PathVariable int id,
@@ -60,16 +53,13 @@ public class ProfileController {
                 .body(Map.of("error", "Feedback not found"));
     }
 
-
+//delete 
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteFeedback(@PathVariable int id) {
 
         for (Feedback feedback : feedbackList) {
-
             if (feedback.getId() == id) {
-
                 feedbackList.remove(feedback);
-
                 return ResponseEntity.ok(feedback);
             }
         }
