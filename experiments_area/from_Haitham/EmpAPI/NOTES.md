@@ -146,3 +146,56 @@ I chose 400 Bad Request because the client provided an invalid customer ID refer
 
 No Blockers.
 
+***
+ #709 - Controller status codes
+
+Branch: feature/709-haitham-controller-status-codes
+
+ Controller checklist
+
+| Controller | Method | HTTP method and path | Expected status codes |
+|---|---|---|---|
+| EmployeeController | getEmp | GET /employees | 200 |
+| EmployeeController | getSpecific | GET /employees/{id} | 200, 404 |
+| EmployeeController | newFeedback | POST /employees | 201, 400 |
+| EmployeeController | update | PUT /employees/{id} | 200, 400, 404 |
+| EmployeeController | delete | DELETE /employees/{id} | 202, 404 |
+| EmployeeController | deleteAll | DELETE /employees | 202, 400 |
+| CustomerController | getAllCustomers | GET /customers | 200 |
+| CustomerController | getSpecific | GET /customers/{id} | 200, 404 |
+| CustomerController | registerCustomer | POST /customers | 201, 400 |
+| CustomerController | update | PUT /customers/{id} | 200, 400, 404 |
+| CustomerController | delete | DELETE /customers/{id} | 202, 404 |
+| CustomerController | getallfeedback | GET /customers/{id}/feedback | 200, 404 |
+| FeedbackController | getFeedback | GET /feedback | 200 |
+| FeedbackController | getSpecific | GET /feedback/{id} | 200, 404 |
+| FeedbackController | newFeedback | POST /feedback | 201, 400 |
+| FeedbackController | update | PUT /feedback/{id} | 200, 400, 404 |
+| FeedbackController | delete | DELETE /feedback/{id} | 202, 404 |
+| FeedbackController | deleteAll | DELETE /feedback | 202, 400 |
+
+All 18 endpoints return ResponseEntity. GET requests return 200 even when the list is empty. POST returns 201 when a resource is created, and PUT returns 200 when it is updated. Successful DELETE requests return 202 with a message, following the team convention.
+
+202 vs 200 vs 204 for DELETE
+
+- 202 Accepted: The server accepted the deletion request, but the deletion may still be pending.
+- 200 OK: The deletion has finished and the response includes information about the result.
+- 204 No Content: The deletion has finished and no response body is needed.
+
+For my API, I would choose 200 OK because the data is deleted immediately and I return a confirmation message. If I did not need a message, I would choose 204. For this task I used 202 as required by the team.
+
+Source: [RFC 9110, HTTP Semantics, section 9.3.5 (DELETE)](https://www.rfc-editor.org/rfc/rfc9110.html#name-delete)
+
+400 vs 404
+
+400 means there is something wrong with the request, such as a missing name, a blank message or a customer ID in the feedback body that does not exist. 404 means the resource identified by the URL does not exist. For example, creating feedback for an unknown customer returns 400, but requesting feedback using an unknown ID in the URL returns 404.
+
+
+
+What was harder than expected
+
+Handling null and blank values correctly required attention to the order of checks and the difference between AND and OR.
+
+
+No blockers.
+
