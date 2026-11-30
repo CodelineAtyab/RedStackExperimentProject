@@ -20,7 +20,7 @@ The controller supports the following operations:
 
 At first, the employee list and all the logic lived inside the controller. I moved them into `EmployeesServices`, which is annotated with `@Service`. The controller gets it through `@Autowired` and calls its methods, for example `employeeService.getAllEmployees()`.
 
-After the move, the `employees` list is private to the service. The controller no longer touches it directly. Each endpoint is now one line that calls a service method.
+After the move, the `employees` list is private to the service. The controller no longer touches it directly. Each endpoint delegates its business logic to a service method.
 
 ## 3. Handling Missing Employees
 
@@ -37,7 +37,8 @@ The DELETE endpoint for removing all employees requires a confirmation query par
 - When `confirm=true` is provided, all employees are removed.
 - When the parameter is missing or set to `false`, nothing is deleted and the API returns **400 Bad Request** with a clear message.
 
-I used `@RequestParam` with a default value of `false` in the controller and pass the value to the service. `EmployeesServices.deleteAllEmployees(confirm)` checks it and throws `ResponseStatusException` with 400 Bad Request when it is not true, the same way the 404 is handled. This keeps the controller method to a single call to the service.
+I used `@RequestParam` with a default value of `false` in the controller and passed the value to the service. `EmployeesServices.deleteAllEmployees(confirm)` checks it and throws `ResponseStatusException` with 400 Bad Request when it is not true, the same way the 404 is handled. This keeps the controller method to a single call to the service.
+
 ## 5. Challenges and Learning
 
 During this task, I struggled a little with Java Streams syntax, particularly understanding how `filter()` and `findFirst()` work together to retrieve a specific employee from the list.
@@ -72,4 +73,4 @@ This helped me understand how Git rebase works and how to resolve synchronizatio
 
 ## 7. Testing Evidence
 
-To be found in /api/Results
+To be found in `/api/Results`.

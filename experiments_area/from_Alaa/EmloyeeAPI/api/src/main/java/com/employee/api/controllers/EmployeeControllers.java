@@ -45,10 +45,10 @@ public class EmployeeControllers {
         return employeeService.deleteEmployee(id);
     }
 
-
     // Delete all employees (requires ?confirm=true)
     @DeleteMapping
-    public String deleteAllEmployees(@RequestParam(defaultValue = "false") boolean confirm) {
+    public String deleteAllEmployees(
+            @RequestParam(defaultValue = "false") boolean confirm) {
         return employeeService.deleteAllEmployees(confirm);
     }
 }
