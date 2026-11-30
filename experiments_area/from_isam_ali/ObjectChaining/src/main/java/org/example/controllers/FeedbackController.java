@@ -5,6 +5,7 @@ import java.util.Optional;
 
 import org.example.Feedback;
 import org.example.request.FeedbackRequest;
+import org.example.request.FeedbackUpdateRequest;
 import org.example.response.FeedbackResponse;
 import org.example.services.FeedbackService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,17 +22,26 @@ public class FeedbackController {
 
     private int nextId = 1;   // the server creates ids, the client cannot send one
 
-    // 201 Created, or 400 Bad Request when the customerId does not exist
+    // The customer id comes from the X-Customer-Id header, the message from the body.
+    // required = false: Spring does not answer a missing header itself, my own checks do (400 + message).
+    // 201, or 400 when the header is missing/blank, the message is missing/blank, or the customer does not exist
     @PostMapping
-    public ResponseEntity<FeedbackResponse> create(@RequestBody FeedbackRequest request) {
-        if (!feedbackService.customerExists(request.getCustomerId())) {
-            FeedbackResponse refused = new FeedbackResponse(null, request.getMessage(), request.getCustomerId())
-                    .setStatus("Refused: no customer with id " + request.getCustomerId() + " exists");
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(refused);
+    public ResponseEntity<FeedbackResponse> create(
+            @RequestHeader(value = "X-Customer-Id", required = false) String customerId,
+            @RequestBody FeedbackRequest request) {
+
+        if (isBlank(customerId)) {
+            return badRequest(request.getMessage(), customerId, "X-Customer-Id header is required");
+        }
+        if (isBlank(request.getMessage())) {
+            return badRequest(request.getMessage(), customerId, "message is required");
+        }
+        if (!feedbackService.customerExists(customerId)) {
+            return badRequest(request.getMessage(), customerId, "customer " + customerId + " does not exist");
         }
 
-        // request DTO -> model, by hand
-        Feedback feedback = new Feedback("f" + nextId++, request.getMessage(), request.getCustomerId());
+        // request DTO + header -> model, by hand
+        Feedback feedback = new Feedback("f" + nextId++, request.getMessage(), customerId);
         Feedback created = feedbackService.create(feedback);
 
         // model -> response DTO, by hand
@@ -40,12 +50,13 @@ public class FeedbackController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
-    // not changed in this ticket
+    // 200, also when the list is empty
     @GetMapping
     public ResponseEntity<List<Feedback>> getAll() {
         return ResponseEntity.ok(feedbackService.getAll());
     }
 
+    // 200, or 404 when the id in the path does not exist
     @GetMapping("/{id}")
     public ResponseEntity<FeedbackResponse> getOne(@PathVariable String id) {
         Optional<Feedback> found = feedbackService.getOne(id);
@@ -55,31 +66,57 @@ public class FeedbackController {
                     .setStatus("Feedback exists");
             return ResponseEntity.ok(response);
         }
+        return notFound(id);
+    }
+
+    // Not changed in #710: the customerId still comes from the body here.
+    // 200, or 400 for a bad body (checked first), or 404 when the id in the path does not exist
+    @PutMapping("/{id}")
+    public ResponseEntity<FeedbackResponse> update(@PathVariable String id, @RequestBody FeedbackUpdateRequest request) {
+        if (isBlank(request.getMessage())) {
+            return badRequest(request.getMessage(), request.getCustomerId(), "message is required");
+        }
+        if (isBlank(request.getCustomerId())) {
+            return badRequest(request.getMessage(), request.getCustomerId(), "customerId is required");
+        }
+        if (!feedbackService.customerExists(request.getCustomerId())) {
+            return badRequest(request.getMessage(), request.getCustomerId(),
+                    "customer " + request.getCustomerId() + " does not exist");
+        }
+
+        Feedback changes = new Feedback(null, request.getMessage(), request.getCustomerId());
+        Optional<Feedback> result = feedbackService.update(id, changes);
+        if (result.isPresent()) {
+            Feedback updated = result.get();
+            FeedbackResponse response = new FeedbackResponse(updated.getId(), updated.getMessage(), updated.getCustomerId())
+                    .setStatus("Updated");
+            return ResponseEntity.ok(response);
+        }
+        return notFound(id);
+    }
+
+    // 202 Accepted, or 404 when the id in the path does not exist
+    @DeleteMapping("/{id}")
+    public ResponseEntity<String> deleteOne(@PathVariable String id) {
+        if (feedbackService.deleteOne(id)) {
+            return ResponseEntity.status(HttpStatus.ACCEPTED).body("Feedback " + id + " deleted");
+        }
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Feedback " + id + " not found");
+    }
+
+    private ResponseEntity<FeedbackResponse> badRequest(String message, String customerId, String problem) {
+        FeedbackResponse bad = new FeedbackResponse(null, message, customerId)
+                .setStatus(problem);
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(bad);
+    }
+
+    private ResponseEntity<FeedbackResponse> notFound(String id) {
         FeedbackResponse notFound = new FeedbackResponse(null, null, null)
                 .setStatus("Feedback " + id + " not found");
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(notFound);
     }
 
-    // not changed in this ticket
-    @PutMapping("/{id}")
-    public ResponseEntity<?> update(@PathVariable String id, @RequestBody Feedback updated) {
-        if (!feedbackService.customerExists(updated.getCustomerId())) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body("Refused: no customer with id " + updated.getCustomerId() + " exists");
-        }
-        Optional<Feedback> result = feedbackService.update(id, updated);
-        if (result.isPresent()) {
-            return ResponseEntity.ok(result.get());
-        }
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Feedback " + id + " not found");
-    }
-
-    // not changed in this ticket
-    @DeleteMapping("/{id}")
-    public ResponseEntity<?> deleteOne(@PathVariable String id) {
-        if (feedbackService.deleteOne(id)) {
-            return ResponseEntity.ok("Feedback " + id + " deleted");
-        }
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Feedback " + id + " not found");
+    private static boolean isBlank(String text) {
+        return text == null || text.isBlank();
     }
 }
