@@ -188,3 +188,35 @@ No blockers. The part that took the most care was separating the feedback's gene
 from the customer ID supplied with the feedback request.
 
 The DTO changes and verification notes were prepared with AI assistance.
+
+## Service Unit Tests — #708
+
+| Service | Tests passed |
+| --- | ---: |
+| `CustomerService` | 8 |
+| `EmployeeService` | 8 |
+| `FeedbackService` | 11 |
+
+Each test class creates fresh service instances with `new` in `@BeforeEach`.
+`FeedbackService` now receives its `CustomerService` through its constructor.
+This lets the tests use a real in-memory customer store without a Spring context.
+
+No bugs found. One detail the tests confirmed is that an unknown employee ID
+returns `null`, while unknown customer and feedback IDs throw a
+`ResponseStatusException` with status 404.
+
+No blockers.
+
+Maven output from `mvn -B -f experiments_area/from_abdullah/EmployeesApi/pom.xml clean test`
+
+```text
+[INFO] Tests run: 27, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
+
+The packaged API started successfully. `POST /customers` and `POST /feedback`
+both returned 201, and the feedback response contained the created customer's ID.
+
+Reference — [The trainer's FeedbackServiceTest](https://github.com/CodelineAtyab/RedStackExperimentProject/blob/feature/our-first-rest-api/experiments_area/from_atyab/desk-api/src/test/java/com/reddesk/desk_api/service/FeedbackServiceTest.java).
+
+The tests, constructor wiring, and verification notes were prepared with AI assistance.
