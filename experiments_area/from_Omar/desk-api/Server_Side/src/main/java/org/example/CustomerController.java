@@ -6,7 +6,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.NoSuchElementException;
 
 @RestController
 @RequestMapping("/customers")
@@ -20,27 +19,35 @@ public class CustomerController {
     }
 
     @GetMapping
-    public List<CustomerResponse> getAllCustomers() {
+    public ResponseEntity<List<CustomerResponse>> getAllCustomers() {
         List<CustomerResponse> result = new ArrayList<>();
         for (Customer c : customerService.getAllCustomers()) {
             result.add(new CustomerResponse(c.getId(), c.getName()).setMessage("Customer exists"));
         }
-        return result;
+        return ResponseEntity.ok(result);
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<CustomerResponse> getCustomerById(@PathVariable String id) {
-        try {
-            Customer c = customerService.getCustomerById(id);
-            return ResponseEntity.ok(new CustomerResponse(c.getId(), c.getName()).setMessage("Customer exists"));
-        } catch (NoSuchElementException e) {
+        Customer c = findCustomerOrNull(id);
+        if (c == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(new CustomerResponse(id, null).setMessage("Customer with ID " + id + " not found."));
+                    .body(new CustomerResponse(id, null).setMessage("Customer " + id + " not found"));
         }
+        return ResponseEntity.ok(new CustomerResponse(c.getId(), c.getName()).setMessage("Customer exists"));
     }
 
     @PostMapping
     public ResponseEntity<CustomerResponse> createCustomer(@RequestBody CustomerRequest req) {
+        if (req == null || isBlank(req.id)) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(new CustomerResponse(null, req != null ? req.name : null).setMessage("id is required"));
+        }
+        if (isBlank(req.name)) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(new CustomerResponse(req.id, null).setMessage("name is required"));
+        }
+
         Customer c = customerService.createCustomer(req.id, req.name);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(new CustomerResponse(c.getId(), c.getName()).setMessage("Created"));
@@ -48,46 +55,67 @@ public class CustomerController {
 
     @PutMapping("/{id}")
     public ResponseEntity<CustomerResponse> updateCustomer(@PathVariable String id, @RequestBody CustomerRequest req) {
-        try {
-            Customer c = customerService.updateCustomer(id, req.name);
-            return ResponseEntity.ok(new CustomerResponse(c.getId(), c.getName()).setMessage("Updated"));
-        } catch (NoSuchElementException e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(new CustomerResponse(id, null).setMessage("Customer with ID " + id + " not found."));
+        if (req == null || isBlank(req.name)) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(new CustomerResponse(id, null).setMessage("name is required"));
         }
+
+        Customer existing = findCustomerOrNull(id);
+        if (existing == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(new CustomerResponse(id, null).setMessage("Customer " + id + " not found"));
+        }
+
+        Customer c = customerService.updateCustomer(id, req.name);
+        return ResponseEntity.ok(new CustomerResponse(c.getId(), c.getName()).setMessage("Updated"));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<String> deleteCustomer(@PathVariable String id) {
-        try {
-            customerService.deleteCustomer(id);
-            List<Feedback> allFeedback = feedbackService.getAllFeedbacks();
-            for (int i = allFeedback.size() - 1; i >= 0; i--) {
-                if (allFeedback.get(i).getCustomerId().equals(id)) {
-                    allFeedback.remove(i);
-                }
-            }
-            return ResponseEntity.ok("Successfully deleted customer and their associated feedback.");
-        } catch (NoSuchElementException e) {
+        Customer existing = findCustomerOrNull(id);
+        if (existing == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body("Customer with ID " + id + " not found.");
+                    .body("Customer " + id + " not found");
         }
+
+        customerService.deleteCustomer(id);
+        List<Feedback> allFeedback = feedbackService.getAllFeedbacks();
+        for (int i = allFeedback.size() - 1; i >= 0; i--) {
+            if (id.equals(allFeedback.get(i).getCustomerId())) {
+                allFeedback.remove(i);
+            }
+        }
+        return ResponseEntity.status(HttpStatus.ACCEPTED)
+                .body("Customer " + id + " deleted");
     }
 
     @GetMapping("/{id}/feedback")
     public ResponseEntity<List<FeedbackResponse>> getFeedbackByCustomer(@PathVariable String id) {
-        try {
-            customerService.getCustomerById(id);
-        } catch (NoSuchElementException e) {
+        Customer existing = findCustomerOrNull(id);
+        if (existing == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
         }
 
         List<FeedbackResponse> result = new ArrayList<>();
         for (Feedback f : feedbackService.getAllFeedbacks()) {
-            if (f.getCustomerId().equals(id)) {
-                result.add(new FeedbackResponse(f.getId(), f.getMessage(), f.getCustomerId()).setStatusMessage("Feedback retrieved"));
+            if (id.equals(f.getCustomerId())) {
+                result.add(new FeedbackResponse(f.getId(), f.getMessage(), f.getCustomerId())
+                        .setStatusMessage("Feedback retrieved"));
             }
         }
         return ResponseEntity.ok(result);
+    }
+
+    private Customer findCustomerOrNull(String id) {
+        for (Customer c : customerService.getAllCustomers()) {
+            if (id.equals(c.getId())) {
+                return c;
+            }
+        }
+        return null;
+    }
+
+    private boolean isBlank(String value) {
+        return value == null || value.trim().isEmpty();
     }
 }

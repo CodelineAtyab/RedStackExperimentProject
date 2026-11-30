@@ -22,7 +22,11 @@ public class FeedbackService {
     }
 
     public Feedback createFeedback(String id, String message, String customerId) {
-        Feedback feedback = new Feedback(id, message, customerId);
+        return createFeedback(id, message, customerId, null);
+    }
+
+    public Feedback createFeedback(String id, String message, String customerId, FeedbackType type) {
+        Feedback feedback = new Feedback(id, message, customerId, type);
         feedbacks.add(feedback);
         return feedback;
     }
@@ -30,6 +34,15 @@ public class FeedbackService {
     public Feedback updateFeedback(String id, String message) {
         Feedback existing = getFeedbackById(id);
         existing.setMessage(message);
+        return existing;
+    }
+
+    public Feedback updateFeedback(String id, String message, FeedbackType type) {
+        Feedback existing = getFeedbackById(id);
+        existing.setMessage(message);
+        if (type != null) {
+            existing.setType(type);
+        }
         return existing;
     }
 
