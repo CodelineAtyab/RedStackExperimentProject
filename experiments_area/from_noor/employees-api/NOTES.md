@@ -270,3 +270,45 @@ I chose 400 Bad Request because the customerId is invalid. The error message was
 - Understanding how to connect FeedbackService with CustomerService using @Autowired.
 - Returning the correct status code and error message when the customer does not exist.
 - Receiving 404 Not Found when retrieving feedback. I fixed this by creating the feedback before testing the GET request.
+
+
+
+-------------------------------------
+
+---
+
+## Task #682 - Request and Response DTOs
+
+### What I Did
+I created four DTO classes:
+- CustomerRequest
+- CustomerResponse
+- FeedbackRequest
+- FeedbackResponse
+
+I updated CustomerController and FeedbackController to use DTOs.
+
+### Request vs Response DTO
+Request DTOs receive data from the client.
+Response DTOs return data to the client.
+The Model is used inside the application, while DTOs control the data sent and received through the API.
+
+### Object Chaining
+I used chainable setters in CustomerResponse and FeedbackResponse.
+
+Each setter returns `this`, allowing multiple setters to be called in one statement.
+
+### Postman Testing
+- POST /customers - 201 Created (Passed)
+- GET /customers - 200 OK (Passed)
+- POST /feedback - 201 Created (Passed)
+- GET /feedback - 200 OK (Passed)
+- GET /customers/999 - 404 Not Found (Passed)
+
+### Blockers
+Port 8081 was already in use, so the application failed to start.
+I changed the server port to 8082 and successfully ran the application using IntelliJ IDEA.
+
+### What I Learned
+I learned how to separate API request and response data from the Model.
+I also learned how to use object chaining when building response DTOs.

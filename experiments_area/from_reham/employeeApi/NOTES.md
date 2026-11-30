@@ -133,3 +133,26 @@ I learned about networking, SDLC, Agile, Scrum, Kanban, IAM and Active Directory
 7. [Microsoft Learn – Active Directory](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/active-directory-domain-services)
 8. [Microsoft Learn – IAM](https://learn.microsoft.com/en-us/entra/fundamentals/introduction-identity-access-management)
 9. [RFC 4511 – LDAP](https://www.rfc-editor.org/rfc/rfc4511)
+
+
+
+## DTOs
+
+## What I did
+- Created request DTOs for Customer and Feedback.
+- Created response DTOs for Customer and Feedback.
+- Updated the controllers to use the DTOs.
+- Changed the feedback ID to String.
+- Made the system create IDs automatically.
+- Tested the endpoints using Postman.
+
+## Why I used DTOs
+DTOs help control what data the client can send and receive. They also keep the model classes separate from the API.
+
+## What changed
+- The client does not need to send an ID when creating a customer or feedback.
+- The system creates the ID automatically.
+- The client receives response DTOs instead of the original model objects.
+
+## Blockers
+I had some difficulty understanding how request and response DTOs work, but after trying them, it became clearer.

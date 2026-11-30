@@ -5,6 +5,7 @@ import com.reddesk.desk_api.dto.FeedbackResponse;
 import com.reddesk.desk_api.model.Customer;
 import com.reddesk.desk_api.model.Feedback;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
@@ -30,7 +31,7 @@ public class FeedbackController {
             ).setFeedbackId(feedback.id));
         }
 
-        return ResponseEntity.ok(responses);
+        return ResponseEntity.status(HttpStatus.OK).body(responses);
     }
 
     @GetMapping(path = "/{id}")
@@ -45,7 +46,7 @@ public class FeedbackController {
                         "success"
                 ).setFeedbackId(feedback.id);
 
-                return ResponseEntity.ok(response);
+                return ResponseEntity.status(HttpStatus.OK).body(response);
             }
         }
 
@@ -55,12 +56,34 @@ public class FeedbackController {
                 "error"
         ).setFeedbackId(id);
 
-        return ResponseEntity.status(404).body(response);
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
     }
 
     @PostMapping
     public ResponseEntity<FeedbackResponse> registerFeedback(
             @RequestBody FeedbackRequest request) {
+
+        if (request.message == null || request.message.isBlank()) {
+
+            FeedbackResponse response = new FeedbackResponse(
+                    "Feedback message is required",
+                    request.customerId,
+                    "error"
+            );
+
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+        }
+
+        if (request.customerId == null || request.customerId.isBlank()) {
+
+            FeedbackResponse response = new FeedbackResponse(
+                    "Customer ID is required",
+                    request.customerId,
+                    "error"
+            );
+
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+        }
 
         Customer foundCustomer = null;
 
@@ -73,13 +96,14 @@ public class FeedbackController {
         }
 
         if (foundCustomer == null) {
+
             FeedbackResponse response = new FeedbackResponse(
-                    "Customer ID does not exist",
+                    "Customer " + request.customerId + " does not exist",
                     request.customerId,
                     "error"
             );
 
-            return ResponseEntity.badRequest().body(response);
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
         }
 
         String id = "f" + nextFeedbackId++;
@@ -98,13 +122,35 @@ public class FeedbackController {
                 "Feedback created"
         ).setFeedbackId(feedback.id);
 
-        return ResponseEntity.status(201).body(response);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @PutMapping(path = "/{id}")
     public ResponseEntity<FeedbackResponse> updateFeedback(
             @PathVariable String id,
             @RequestBody FeedbackRequest request) {
+
+        if (request.message == null || request.message.isBlank()) {
+
+            FeedbackResponse response = new FeedbackResponse(
+                    "Feedback message is required",
+                    request.customerId,
+                    "error"
+            ).setFeedbackId(id);
+
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+        }
+
+        if (request.customerId == null || request.customerId.isBlank()) {
+
+            FeedbackResponse response = new FeedbackResponse(
+                    "Customer ID is required",
+                    request.customerId,
+                    "error"
+            ).setFeedbackId(id);
+
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+        }
 
         Feedback foundFeedback = null;
 
@@ -116,13 +162,14 @@ public class FeedbackController {
         }
 
         if (foundFeedback == null) {
+
             FeedbackResponse response = new FeedbackResponse(
-                    "Feedback not found",
+                    "Feedback " + id + " not found",
                     request.customerId,
                     "error"
             ).setFeedbackId(id);
 
-            return ResponseEntity.status(404).body(response);
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
         }
 
         Customer foundCustomer = null;
@@ -136,13 +183,14 @@ public class FeedbackController {
         }
 
         if (foundCustomer == null) {
+
             FeedbackResponse response = new FeedbackResponse(
-                    "Customer ID does not exist",
+                    "Customer " + request.customerId + " does not exist",
                     request.customerId,
                     "error"
             ).setFeedbackId(id);
 
-            return ResponseEntity.badRequest().body(response);
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
         }
 
         foundFeedback.message = request.message;
@@ -154,7 +202,7 @@ public class FeedbackController {
                 "Feedback updated"
         ).setFeedbackId(foundFeedback.id);
 
-        return ResponseEntity.ok(response);
+        return ResponseEntity.status(HttpStatus.OK).body(response);
     }
 
     @DeleteMapping(path = "/{id}")
@@ -165,12 +213,11 @@ public class FeedbackController {
         );
 
         if (!removed) {
-            return ResponseEntity.status(404)
-                    .body(Map.of("message", "Feedback not found"));
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("message", "Feedback " + id + " not found"));
         }
 
-        return ResponseEntity.ok(
-                Map.of("message", "Feedback deleted")
-        );
+        return ResponseEntity.status(HttpStatus.ACCEPTED)
+                .body(Map.of("message", "Feedback " + id + " deleted"));
     }
 }

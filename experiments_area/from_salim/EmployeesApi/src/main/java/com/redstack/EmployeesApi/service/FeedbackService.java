@@ -13,8 +13,13 @@ public class FeedbackService {
     private int nextFeedbackId = 1;
     private final List<Feedback> feedbackItems = new ArrayList<>();
 
-    @Autowired
-    private CustomerService customerService;
+    //@Autowired
+    //private CustomerService customerService;
+    private final CustomerService customerService;
+
+    public FeedbackService(CustomerService customerService) {
+        this.customerService = customerService;
+    }
 
     public List<Feedback> getAllFeedback() {
         return feedbackItems;
