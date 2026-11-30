@@ -15,8 +15,9 @@ import java.util.ArrayList;
 public class CustomerController {
     public static ArrayList<Customer> listOfCustomers = new ArrayList<>();
     @GetMapping
-    public ArrayList<Customer> getAllCustomers() {
-        return listOfCustomers;
+    public ResponseEntity<ArrayList<Customer>> getAllCustomers() {
+
+        return ResponseEntity.ok(listOfCustomers);
     }
 
     @GetMapping(path = "/{id}")
@@ -33,7 +34,10 @@ public class CustomerController {
     }
 
     @PostMapping
-    public ResponseEntity<CustomerResponse> registerCustomer(@RequestBody CustomerRequest incomingCustomerObj) {
+    public ResponseEntity<?> registerCustomer(@RequestBody CustomerRequest incomingCustomerObj) {
+        if((incomingCustomerObj.id == null || incomingCustomerObj.id.isBlank()) || (incomingCustomerObj.name == null || incomingCustomerObj.name.isBlank())){
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Customer ID and name are required and cannot be blank.");
+        }
         Customer cust = new Customer(incomingCustomerObj.id,incomingCustomerObj.name);
         listOfCustomers.add(cust);
         CustomerResponse response = new CustomerResponse(incomingCustomerObj.id,incomingCustomerObj.name,"").setMsg("Customer Created Successfully.");
@@ -42,6 +46,9 @@ public class CustomerController {
 
     @PutMapping(path = "/{id}")
     public ResponseEntity<?> update(@PathVariable String id, @RequestBody Customer incomingCustomerObj){
+        if((incomingCustomerObj.name == null || incomingCustomerObj.name.isBlank())){
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Customer name is required and cannot be blank.");
+        }
         for (int i = 0; i < listOfCustomers.size(); i++) {
             if(listOfCustomers.get(i).id().equals(id)){
                 Customer xx = new Customer((String) listOfCustomers.get(i).id(), incomingCustomerObj.name);
@@ -63,7 +70,7 @@ public class CustomerController {
 
                 }
                 listOfCustomers.remove(i);
-                return ResponseEntity.ok(listOfCustomers);
+                return ResponseEntity.status(HttpStatus.ACCEPTED).body("Customer and associated feedback deleted successfully");
             }
         }
 
