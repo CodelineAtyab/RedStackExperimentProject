@@ -17,7 +17,9 @@ public class Feedback {
     public void setId(String id) { this.id = id; }
     public String getCustomerId() { return customerId; }
     public String getText() { return text; }
+    public void setText(String text) { this.text = text; }
     public int getRating() { return rating; }
+    public void setRating(int rating) { this.rating = rating; }
     public boolean isReviewed() { return reviewed; }
     public void setReviewed(boolean reviewed) { this.reviewed = reviewed; }
 }
