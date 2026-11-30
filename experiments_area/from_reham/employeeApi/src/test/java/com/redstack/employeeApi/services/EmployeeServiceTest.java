@@ -30,24 +30,18 @@ public class EmployeeServiceTest {
 
     @Test
     void getEmployee_existingId_returnsEmployee() {
-
         Employee employee = new Employee();
         employee.setId(1);
         employee.setName("sara");
-
         employeeService.addEmployee(employee);
-
         Employee result = employeeService.getEmployee(1);
-
         assertNotNull(result);
         assertSame(employee, result);
     }
 
     @Test
     void getEmployee_unknownId_returnsNull() {
-
         Employee result = employeeService.getEmployee(99);
-
         assertNull(result);
     }
 
@@ -62,9 +56,7 @@ public class EmployeeServiceTest {
         Employee updated = new Employee();
         updated.setId(1);
         updated.setName("Reham");
-
         Employee result = employeeService.updateEmployee(1, updated);
-
         assertEquals("Reham", result.getName());
     }
 
@@ -73,7 +65,6 @@ public class EmployeeServiceTest {
         Employee updated = new Employee();
         updated.setId(99);
         updated.setName("Reham");
-
         assertNull(employeeService.updateEmployee(99, updated));
     }
     //delete
@@ -82,9 +73,7 @@ public class EmployeeServiceTest {
         Employee employee = new Employee();
         employee.setId(1);
         employeeService.addEmployee(employee);
-
         employeeService.deleteEmployee(1);
-
         assertTrue(employeeService.getEmployees().isEmpty());
     }
 
@@ -99,9 +88,7 @@ public class EmployeeServiceTest {
         Employee employee = new Employee();
         employee.setId(1);
         employeeService.addEmployee(employee);
-
         employeeService.deleteAllEmployees();
-
         assertEquals(0, employeeService.getEmployees().size());
     }
 
