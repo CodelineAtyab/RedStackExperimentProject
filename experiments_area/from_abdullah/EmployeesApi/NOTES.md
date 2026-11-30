@@ -147,3 +147,192 @@ Also include the actual output from StreamPractice.
 Testing is pending. Record any exact errors here.
 After successful testing, replace this with No blockers and one
 thing that was harder than expected.
+
+## Request and Response DTOs — #682
+
+A data transfer object (DTO) defines the fields that travel between the client and the API.
+The request DTO lists what the client can send. The response DTO lists what the API sends back.
+On both create endpoints, the server generates the resource ID. Sending `"id":"client-choice"`
+does not set the customer or feedback ID. A feedback request can still send `customerId` to
+link the feedback to an existing customer.
+
+`CustomerResponse.setMessage(...)` returns the same response object. The customer controller
+uses that method in a chain when it builds its response, following the pattern practised in
+[Part 1 (#681)](https://github.com/CodelineAtyab/RedStackExperimentProject/issues/681).
+
+Reference — [Trainer's desk-api example, commit 43687de](https://github.com/CodelineAtyab/RedStackExperimentProject/tree/43687de/experiments_area/from_atyab/desk-api).
+
+### Verification
+
+`mvn clean package` passed. The Postman collection ran locally through Newman with
+8 requests and 16 passing assertions.
+
+The customer POST sent `{"id":"client-choice","name":"Sara"}`. The feedback POST sent
+`{"id":"client-choice","message":"Great service","customerId":"309c75e5-a2b9-44af-a14e-619da2273f27"}`. The last feedback POST sent
+`{"message":"Invalid customer","customerId":"client-choice"}`.
+
+| Request | HTTP status | Observed response |
+| --- | --- | --- |
+| `POST /customers` | 201 Created | `{"id":"309c75e5-a2b9-44af-a14e-619da2273f27","name":"Sara","message":"Created"}` |
+| `GET /customers/{customerId}` | 200 OK | `{"id":"309c75e5-a2b9-44af-a14e-619da2273f27","name":"Sara","message":"Customer exists"}` |
+| `GET /customers/client-choice` | 404 Not Found | `{"id":null,"name":null,"message":"Customer client-choice not found"}` |
+| `POST /feedback` | 201 Created | `{"id":"f958cf6a-2ace-40e0-81aa-1f0dc55f9331","message":"Great service","customerId":"309c75e5-a2b9-44af-a14e-619da2273f27"}` |
+| `GET /feedback/{feedbackId}` | 200 OK | `{"id":"f958cf6a-2ace-40e0-81aa-1f0dc55f9331","message":"Great service","customerId":"309c75e5-a2b9-44af-a14e-619da2273f27"}` |
+| `GET /feedback/client-choice` | 404 Not Found | `{"id":null,"message":"Feedback client-choice not found","customerId":null}` |
+| `POST /feedback` with unknown customer | 400 Bad Request | `{"timestamp":"2026-11-29T06:04:12.314Z","status":400,"error":"Bad Request","message":"Cannot save feedback: customer does not exist.","path":"/feedback"}` |
+| `GET /customers/{customerId}/feedback` | 200 OK | `[{"customerId":"309c75e5-a2b9-44af-a14e-619da2273f27","id":"f958cf6a-2ace-40e0-81aa-1f0dc55f9331","message":"Great service"}]` |
+
+### Blockers
+
+No blockers. The part that took the most care was separating the feedback's generated ID
+from the customer ID supplied with the feedback request.
+
+The DTO changes and verification notes were prepared with AI assistance.
+
+## Service Unit Tests — #708
+
+| Service | Tests passed |
+| --- | ---: |
+| `CustomerService` | 8 |
+| `EmployeeService` | 8 |
+| `FeedbackService` | 11 |
+
+Each test class creates fresh service instances with `new` in `@BeforeEach`.
+`FeedbackService` now receives its `CustomerService` through its constructor.
+This lets the tests use a real in-memory customer store without a Spring context.
+
+No bugs found. One detail the tests confirmed is that an unknown employee ID
+returns `null`, while unknown customer and feedback IDs throw a
+`ResponseStatusException` with status 404.
+
+No blockers.
+
+Maven output from `mvn -B -f experiments_area/from_abdullah/EmployeesApi/pom.xml clean test`
+
+```text
+[INFO] Tests run: 27, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
+
+The packaged API started successfully. `POST /customers` and `POST /feedback`
+both returned 201, and the feedback response contained the created customer's ID.
+
+Reference — [The trainer's FeedbackServiceTest](https://github.com/CodelineAtyab/RedStackExperimentProject/blob/feature/our-first-rest-api/experiments_area/from_atyab/desk-api/src/test/java/com/reddesk/desk_api/service/FeedbackServiceTest.java).
+
+The tests, constructor wiring, and verification notes were prepared with AI assistance.
+
+## Controller Refactor — #709
+
+### Endpoint checklist
+
+| Controller | Handler | HTTP route |
+| --- | --- | --- |
+| `CustomerController` | `addCustomer` | `POST /customers` |
+| `CustomerController` | `getAllCustomers` | `GET /customers` |
+| `CustomerController` | `getCustomer` | `GET /customers/{id}` |
+| `CustomerController` | `updateCustomer` | `PUT /customers/{id}` |
+| `CustomerController` | `deleteCustomer` | `DELETE /customers/{id}` |
+| `CustomerController` | `getCustomerFeedback` | `GET /customers/{id}/feedback` |
+| `EmployeeController` | `addEmployee` | `POST /employees` |
+| `EmployeeController` | `getAllEmployees` | `GET /employees` |
+| `EmployeeController` | `getEmployee` | `GET /employees/{id}` |
+| `EmployeeController` | `updateEmployee` | `PUT /employees/{id}` |
+| `EmployeeController` | `deleteEmployee` | `DELETE /employees/{id}` |
+| `EmployeeController` | `deleteAllEmployees` | `DELETE /employees?confirm=true` |
+| `FeedbackController` | `addFeedback` | `POST /feedback` |
+| `FeedbackController` | `getAllFeedback` | `GET /feedback` |
+| `FeedbackController` | `getFeedback` | `GET /feedback/{id}` |
+| `FeedbackController` | `updateFeedback` | `PUT /feedback/{id}` |
+| `FeedbackController` | `deleteFeedback` | `DELETE /feedback/{id}` |
+
+### HTTP status decisions
+
+Successful reads and updates return 200. A successful create returns 201, and a
+successful delete returns 202 with a message under the team convention.
+RFC 9110 describes 202 for a deletion that is still pending, 200 for a completed
+deletion with a status message, and 204 for a completed deletion with no response body.
+For this app outside the exercise, I would choose 200 because the deletion completes
+immediately and the API sends a message. [RFC 9110 §9.3.5](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.3.5)
+
+An invalid body field such as an unknown feedback `customerId` returns 400. A missing
+resource named by an ID in the URL returns 404. A customer with linked feedback still
+returns 409 on deletion, and bulk employee deletion requires `confirm=true`.
+
+`POST /feedback` and `PUT /feedback/{id}` require `message`, `customerId`, and `type`.
+The accepted types are `PRAISE`, `COMPLAIN`, and `SUGGESTION`. Posting `"type":"ANGRY"`
+returned 400 with a JSON parse error. Spring could not convert the value to `FeedbackType`
+during body binding, so the handler did not run.
+
+Reference — [Trainer's FeedbackController](https://github.com/CodelineAtyab/RedStackExperimentProject/blob/feature/our-first-rest-api/experiments_area/from_atyab/desk-api/src/main/java/com/reddesk/desk_api/controller/FeedbackController.java).
+
+### Verification
+
+Maven reported `BUILD SUCCESS` with 27 service tests, zero failures, zero errors,
+and zero skipped. A Postman collection run locally through Newman sent 53 requests
+and passed all 105 assertions. `{{cid}}` and `{{fid}}` were set from the create responses.
+
+| # | Request | JSON body | Observed status |
+| ---: | --- | --- | --- |
+| 1 | `GET /customers` | — | 200 OK |
+| 2 | `GET /employees` | — | 200 OK |
+| 3 | `GET /feedback` | — | 200 OK |
+| 4 | `POST /customers` | `{}` | 400 Bad Request |
+| 5 | `POST /customers` | `{"name":" "}` | 400 Bad Request |
+| 6 | `POST /customers` | — | 400 Bad Request |
+| 7 | `POST /customers` | `{"name":"Sara"}` | 201 Created |
+| 8 | `GET /customers/{{cid}}` | — | 200 OK |
+| 9 | `GET /customers/missing` | — | 404 Not Found |
+| 10 | `GET /customers/{{cid}}/feedback` | — | 200 OK |
+| 11 | `GET /customers/missing/feedback` | — | 404 Not Found |
+| 12 | `PUT /customers/{{cid}}` | `{"name":" "}` | 400 Bad Request |
+| 13 | `PUT /customers/missing` | `{"name":"Sara"}` | 404 Not Found |
+| 14 | `PUT /customers/{{cid}}` | `{"name":"Sara Updated","id":"ignored"}` | 200 OK |
+| 15 | `POST /employees` | `{"name":"Sara"}` | 400 Bad Request |
+| 16 | `POST /employees` | `{"id":"e709","name":" "}` | 400 Bad Request |
+| 17 | `POST /employees` | `{"id":"e709","name":"Sara"}` | 201 Created |
+| 18 | `GET /employees/e709` | — | 200 OK |
+| 19 | `GET /employees/missing` | — | 404 Not Found |
+| 20 | `PUT /employees/e709` | `{"name":" "}` | 400 Bad Request |
+| 21 | `PUT /employees/missing` | `{"name":"Valid"}` | 404 Not Found |
+| 22 | `PUT /employees/e709` | `{"name":"Sara Updated"}` | 200 OK |
+| 23 | `DELETE /employees/e709` | — | 202 Accepted |
+| 24 | `DELETE /employees/e709` | — | 404 Not Found |
+| 25 | `POST /employees` | `{"id":"e709","name":"Sara"}` | 201 Created |
+| 26 | `DELETE /employees` | — | 400 Bad Request |
+| 27 | `DELETE /employees?confirm=false` | — | 400 Bad Request |
+| 28 | `GET /employees/e709` | — | 200 OK |
+| 29 | `DELETE /employees?confirm=true` | — | 202 Accepted |
+| 30 | `GET /employees` | — | 200 OK |
+| 31 | `POST /feedback` | `{"message":" ","customerId":"{{cid}}","type":"PRAISE"}` | 400 Bad Request |
+| 32 | `POST /feedback` | `{"message":"Great","customerId":"{{cid}}"}` | 400 Bad Request |
+| 33 | `POST /feedback` | `{"message":"Great","customerId":"missing","type":"PRAISE"}` | 400 Bad Request |
+| 34 | `POST /feedback` | `{"message":"Great","customerId":" ","type":"PRAISE"}` | 400 Bad Request |
+| 35 | `POST /feedback` | `{"message":"Great","customerId":"{{cid}}","type":"ANGRY"}` | 400 Bad Request |
+| 36 | `POST /feedback` | `{"message":"Great","customerId":"{{cid}}","type":0}` | 400 Bad Request |
+| 37 | `POST /feedback` | `{"message":"Great","customerId":"{{cid}}","type":"PRAISE"}` | 201 Created |
+| 38 | `GET /feedback/{{fid}}` | — | 200 OK |
+| 39 | `GET /feedback/missing` | — | 404 Not Found |
+| 40 | `GET /feedback` | — | 200 OK |
+| 41 | `GET /customers/{{cid}}/feedback` | — | 200 OK |
+| 42 | `DELETE /customers/{{cid}}` | — | 409 Conflict |
+| 43 | `PUT /feedback/{{fid}}` | `{"message":" ","customerId":"{{cid}}","type":"PRAISE"}` | 400 Bad Request |
+| 44 | `PUT /feedback/{{fid}}` | `{"message":"Great","customerId":"{{cid}}"}` | 400 Bad Request |
+| 45 | `PUT /feedback/{{fid}}` | `{"message":"Great","customerId":"missing","type":"PRAISE"}` | 400 Bad Request |
+| 46 | `PUT /feedback/missing` | `{"message":"Great","customerId":"{{cid}}","type":"PRAISE"}` | 404 Not Found |
+| 47 | `PUT /feedback/{{fid}}` | `{"message":"Updated","customerId":"{{cid}}","type":"SUGGESTION"}` | 200 OK |
+| 48 | `DELETE /feedback/{{fid}}` | — | 202 Accepted |
+| 49 | `DELETE /feedback/{{fid}}` | — | 404 Not Found |
+| 50 | `GET /feedback` | — | 200 OK |
+| 51 | `DELETE /customers/{{cid}}` | — | 202 Accepted |
+| 52 | `DELETE /customers/{{cid}}` | — | 404 Not Found |
+| 53 | `GET /customers` | — | 200 OK |
+
+### Blockers
+
+No blockers. The first HTTP run reported `expected response to have status code 400 but got 201`
+for numeric `type` because Jackson treated `0` as an enum index. A Jackson deserialization
+property then prevented startup because `FAIL_ON_NUMBERS_FOR_ENUMS` was unavailable there.
+The property was removed and `FeedbackType` now parses only declared enum names. The
+full suite passed with the original assertions.
+
+The implementation and verification notes were prepared with AI assistance.

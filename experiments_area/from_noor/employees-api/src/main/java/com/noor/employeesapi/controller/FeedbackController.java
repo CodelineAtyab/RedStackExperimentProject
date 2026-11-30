@@ -1,110 +1,112 @@
 
 package com.noor.employeesapi.controller;
 
-import com.noor.employeesapi.model.Customer;
+import com.noor.employeesapi.dto.FeedbackRequest;
+import com.noor.employeesapi.dto.FeedbackResponse;
 import com.noor.employeesapi.model.Feedback;
+import com.noor.employeesapi.service.FeedbackService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/feedback")
 public class FeedbackController {
 
-    private final List<Feedback> feedbackList = new ArrayList<>();
-    private final CustomerController customerController;
+    @Autowired
+    private FeedbackService feedbackService;
 
-    public FeedbackController(CustomerController customerController) {
-        this.customerController = customerController;
+    private FeedbackResponse toResponse(Feedback feedback) {
+        return new FeedbackResponse()
+                .setId(feedback.getId())
+                .setCustomerId(feedback.getCustomerId())
+                .setMessage(feedback.getMessage())
+                .setRating(feedback.getRating());
     }
 
     @GetMapping
-    public List<Feedback> getAllFeedback() {
-        return feedbackList;
+    public List<FeedbackResponse> getAllFeedback() {
+        return feedbackService.getAllFeedback()
+                .stream()
+                .map(this::toResponse)
+                .toList();
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Feedback> getFeedbackById(@PathVariable int id) {
-        for (Feedback feedback : feedbackList) {
-            if (feedback.getId() == id) {
-                return ResponseEntity.ok(feedback);
-            }
+    public ResponseEntity<FeedbackResponse> getFeedbackById(
+            @PathVariable String id) {
+
+        Feedback feedback = feedbackService.getFeedbackById(id);
+
+        if (feedback == null) {
+            return ResponseEntity.notFound().build();
         }
-        return ResponseEntity.notFound().build();
+
+        return ResponseEntity.ok(toResponse(feedback));
     }
 
     @PostMapping
-    public ResponseEntity<Feedback> addFeedback(@RequestBody Feedback feedback) {
+    public ResponseEntity<FeedbackResponse> addFeedback(
+            @RequestBody FeedbackRequest request) {
 
-        ResponseEntity<Customer> customer =
-                customerController.getCustomerById(feedback.getCustomerId());
+        Feedback feedback = new Feedback(
+                UUID.randomUUID().toString(),
+                request.getCustomerId(),
+                request.getMessage(),
+                request.getRating()
+        );
 
-        if (!customer.getStatusCode().is2xxSuccessful()) {
-            return ResponseEntity.badRequest().build();
-        }
+        Feedback savedFeedback = feedbackService.addFeedback(feedback);
 
-        for (Feedback existing : feedbackList) {
-            if (existing.getId() == feedback.getId()) {
-                return ResponseEntity.status(409).build();
-            }
-        }
-
-        feedbackList.add(feedback);
-        return ResponseEntity.status(201).body(feedback);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(toResponse(savedFeedback));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Feedback> updateFeedback(
-            @PathVariable int id,
-            @RequestBody Feedback updated) {
+    public ResponseEntity<FeedbackResponse> updateFeedback(
+            @PathVariable String id,
+            @RequestBody FeedbackRequest request) {
 
-        if (!customerController.getCustomerById(updated.getCustomerId())
-                .getStatusCode().is2xxSuccessful()) {
-            return ResponseEntity.badRequest().build();
+        Feedback updated = new Feedback(
+                id,
+                request.getCustomerId(),
+                request.getMessage(),
+                request.getRating()
+        );
+
+        Feedback feedback = feedbackService.updateFeedback(id, updated);
+
+        if (feedback == null) {
+            return ResponseEntity.notFound().build();
         }
 
-        for (Feedback feedback : feedbackList) {
-            if (feedback.getId() == id) {
-                feedback.setCustomerId(updated.getCustomerId());
-                feedback.setMessage(updated.getMessage());
-                feedback.setRating(updated.getRating());
-                return ResponseEntity.ok(feedback);
-            }
-        }
-
-        return ResponseEntity.notFound().build();
+        return ResponseEntity.ok(toResponse(feedback));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteFeedback(@PathVariable int id) {
-        for (Feedback feedback : feedbackList) {
-            if (feedback.getId() == id) {
-                feedbackList.remove(feedback);
-                return ResponseEntity.noContent().build();
-            }
+    public ResponseEntity<Void> deleteFeedback(@PathVariable String id) {
+
+        if (feedbackService.deleteFeedback(id)) {
+            return ResponseEntity.noContent().build();
         }
+
         return ResponseEntity.notFound().build();
     }
 
     @GetMapping("/customer/{customerId}")
-    public ResponseEntity<List<Feedback>> getFeedbackByCustomer(
-            @PathVariable int customerId) {
+    public ResponseEntity<List<FeedbackResponse>> getFeedbackByCustomer(
+            @PathVariable String customerId) {
 
-        if (!customerController.getCustomerById(customerId)
-                .getStatusCode().is2xxSuccessful()) {
-            return ResponseEntity.notFound().build();
-        }
+        List<FeedbackResponse> responses =
+                feedbackService.getFeedbackByCustomer(customerId)
+                        .stream()
+                        .map(this::toResponse)
+                        .toList();
 
-        List<Feedback> result = new ArrayList<>();
-
-        for (Feedback feedback : feedbackList) {
-            if (feedback.getCustomerId() == customerId) {
-                result.add(feedback);
-            }
-        }
-
-        return ResponseEntity.ok(result);
+        return ResponseEntity.ok(responses);
     }
 }
