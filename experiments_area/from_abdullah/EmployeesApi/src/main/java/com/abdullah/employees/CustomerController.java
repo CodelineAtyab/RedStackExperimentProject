@@ -13,7 +13,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/customers")
@@ -27,7 +26,11 @@ public class CustomerController {
 
     @PostMapping
     public ResponseEntity<CustomerResponse> addCustomer(
-            @RequestBody CustomerRequest request) {
+            @RequestBody(required = false) CustomerRequest request) {
+        if (request == null || request.name == null || request.name.isBlank()) {
+            return ResponseEntity.badRequest().body(
+                    new CustomerResponse(null, null).setMessage("name is required"));
+        }
 
         Customer customer = new Customer();
         customer.id = UUID.randomUUID().toString();
@@ -45,42 +48,55 @@ public class CustomerController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<CustomerResponse> getCustomer(
-            @PathVariable("id") String id) {
-
-        try {
-            Customer customer = customerService.getCustomer(id);
-            CustomerResponse response = new CustomerResponse(customer.id, customer.name)
-                    .setMessage("Customer exists");
-            return ResponseEntity.ok(response);
-        } catch (ResponseStatusException exception) {
-            CustomerResponse response = new CustomerResponse(null, null)
-                    .setMessage(exception.getReason());
-            return ResponseEntity.status(exception.getStatusCode()).body(response);
+    public ResponseEntity<CustomerResponse> getCustomer(@PathVariable("id") String id) {
+        Customer customer = customerService.findCustomer(id).orElse(null);
+        if (customer == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(
+                    new CustomerResponse(null, null).setMessage(customerNotFound(id)));
         }
+
+        return ResponseEntity.ok(new CustomerResponse(customer.id, customer.name)
+                .setMessage("Customer exists"));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Customer> updateCustomer(
+    public ResponseEntity<?> updateCustomer(
             @PathVariable("id") String id,
-            @RequestBody Customer customer) {
+            @RequestBody(required = false) CustomerRequest request) {
+        if (request == null || request.name == null || request.name.isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "name is required"));
+        }
+        if (!customerService.customerExists(id)) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("message", customerNotFound(id)));
+        }
 
-        return ResponseEntity.ok(
-                customerService.updateCustomer(id, customer));
+        Customer customer = new Customer();
+        customer.name = request.name;
+        return ResponseEntity.ok(customerService.updateCustomer(id, customer));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Map<String, String>> deleteCustomer(
-            @PathVariable("id") String id) {
+    public ResponseEntity<Map<String, String>> deleteCustomer(@PathVariable("id") String id) {
+        if (!customerService.customerExists(id)) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("message", customerNotFound(id)));
+        }
 
-        return ResponseEntity.ok(feedbackService.deleteCustomer(id));
+        return ResponseEntity.accepted().body(feedbackService.deleteCustomer(id));
     }
 
     @GetMapping("/{id}/feedback")
-    public ResponseEntity<ArrayList<Feedback>> getCustomerFeedback(
-            @PathVariable("id") String id) {
+    public ResponseEntity<?> getCustomerFeedback(@PathVariable("id") String id) {
+        if (!customerService.customerExists(id)) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("message", customerNotFound(id)));
+        }
 
-        return ResponseEntity.ok(
-                feedbackService.getCustomerFeedback(id));
+        return ResponseEntity.ok(feedbackService.getCustomerFeedback(id));
+    }
+
+    private String customerNotFound(String id) {
+        return "Customer " + id + " not found";
     }
 }
