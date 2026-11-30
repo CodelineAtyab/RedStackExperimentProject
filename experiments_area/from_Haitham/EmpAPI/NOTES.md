@@ -147,6 +147,29 @@ I chose 400 Bad Request because the client provided an invalid customer ID refer
 No Blockers.
 
 ***
+#708 - Service unit tests
+
+- EmployeeServiceTest: 12 tests.
+- FeedbackServiceTest: 15 tests.
+- Total: 27 tests covering every public method of both @Service classes.
+- CustomerController was not tested because it is a controller, not a service.
+- Neither service has a @PostConstruct dummy-data method.
+- Assertions: assertEquals, assertSame, assertNotNull, assertTrue, assertFalse and assertNull.
+- No tests skipped. No Spring context, mocking or database used.
+
+Surprise / bugs
+
+FeedbackService stores feedback in a static list and validates customers against CustomerController's static list. Creating a new FeedbackService does not reset those lists, so the feedback tests clear them in @BeforeEach and @AfterEach to keep tests independent. Unknown IDs return null (lookup and update) or false (delete), rather than throwing. No service bugs were found in the tested behavior, and no service code needed changing.
+
+Verification
+
+All main and test Java files compiled with Java 17 and cached dependencies. A temporary direct runner invoked each @Test with its @BeforeEach and @AfterEach using the real JUnit assertions:
+
+    Direct assertion check: 27 tests, 0 failures
+
+
+no blockers
+***
  #709 - Controller status codes
 
 Branch: feature/709-haitham-controller-status-codes
