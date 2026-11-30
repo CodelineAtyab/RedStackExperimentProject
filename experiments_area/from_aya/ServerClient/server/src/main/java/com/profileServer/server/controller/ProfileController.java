@@ -13,8 +13,8 @@ public class ProfileController {
     @GetMapping("/profile")
     public Map<String,Object> getProfile(@RequestParam String name){
         List<Map<String ,Object>> favourites = List.of(
-                Map.of("id" ,1,"title","Sleep"),
-                Map.of("id" ,2,"title","Dance"),
+                Map.of("id" ,1,"title","Read"),
+                Map.of("id" ,2,"title","TV"),
                 Map.of("id" ,3,"title","Books")
 
         );
