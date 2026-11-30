@@ -39,23 +39,21 @@ public class FeedbackController {
     }
 
     @PostMapping
-    public ResponseEntity<?> createFeedback(
-            @RequestBody FeedbackRequest request) {
+    public ResponseEntity<?> createFeedback(@RequestHeader(value = "X-Customer-Id", required = false) String customerId, @RequestBody FeedbackRequest request) {
+
+        if (customerId == null || customerId.isBlank()) {
+            return badRequest("X-Customer-Id header is required");
+        }
 
         if (request == null || request.message == null || request.message.isBlank()) {
             return badRequest("Feedback message is required");
         }
 
-        if (request.customerId == null || request.customerId.isBlank()) {
-            return badRequest("Customer ID is required");
-        }
-
-        Feedback feedback = new Feedback(null, request.message, request.customerId);
-
+        Feedback feedback = new Feedback(null, request.message, customerId);
         Optional<Feedback> created = feedbackService.createFeedback(feedback);
 
         if (created.isEmpty()) {
-            return badRequest("Customer " + request.customerId + " does not exist");
+            return badRequest("Customer " + customerId + " does not exist");
         }
 
         Feedback saved = created.get();
