@@ -2,54 +2,39 @@ package org.example;
 
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
 
 @Service
 public class FeedbackService {
-
-    private final Datastore datastore;
-
-    public FeedbackService() {
-        this.datastore = new Datastore();
-    }
-
-    public FeedbackService(Datastore datastore) {
-        this.datastore = datastore;
-    }
+    private final List<Feedback> feedbacks = new ArrayList<>();
 
     public List<Feedback> getAllFeedbacks() {
-        return datastore.getFeedbackList();
+        return feedbacks;
     }
 
     public Feedback getFeedbackById(String id) {
-        return datastore.getFeedbackList().stream()
-                .filter(f -> f.id().equals(id))
+        return feedbacks.stream()
+                .filter(f -> f.getId().equals(id))
                 .findFirst()
                 .orElseThrow(() -> new NoSuchElementException("Feedback with ID " + id + " not found."));
     }
 
     public Feedback createFeedback(String id, String message, String customerId) {
         Feedback feedback = new Feedback(id, message, customerId);
-        datastore.getFeedbackList().add(feedback);
+        feedbacks.add(feedback);
         return feedback;
     }
 
     public Feedback updateFeedback(String id, String message) {
-        List<Feedback> feedbacks = datastore.getFeedbackList();
-        for (int i = 0; i < feedbacks.size(); i++) {
-            Feedback existing = feedbacks.get(i);
-            if (existing.id().equals(id)) {
-                Feedback updated = new Feedback(id, message, existing.customerId());
-                feedbacks.set(i, updated);
-                return updated;
-            }
-        }
-        throw new NoSuchElementException("Feedback with ID " + id + " not found.");
+        Feedback existing = getFeedbackById(id);
+        existing.setMessage(message);
+        return existing;
     }
 
     public void deleteFeedback(String id) {
-        boolean removed = datastore.getFeedbackList().removeIf(f -> f.id().equals(id));
+        boolean removed = feedbacks.removeIf(f -> f.getId().equals(id));
         if (!removed) {
             throw new NoSuchElementException("Feedback with ID " + id + " not found.");
         }

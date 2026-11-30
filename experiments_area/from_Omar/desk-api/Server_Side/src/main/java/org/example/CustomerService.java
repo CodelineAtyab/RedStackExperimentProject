@@ -2,56 +2,41 @@ package org.example;
 
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
 
 @Service
 public class CustomerService {
-
-    private final Datastore datastore;
-
-    public CustomerService() {
-        this.datastore = new Datastore();
-    }
-
-    public CustomerService(Datastore datastore) {
-        this.datastore = datastore;
-    }
+    private final List<Customer> customers = new ArrayList<>();
 
     public List<Customer> getAllCustomers() {
-        return datastore.getCustomers();
+        return customers;
     }
 
     public Customer getCustomerById(String id) {
-        return datastore.getCustomers().stream()
-                .filter(c -> c.id().equals(id))
+        return customers.stream()
+                .filter(c -> c.getId().equals(id))
                 .findFirst()
                 .orElseThrow(() -> new NoSuchElementException("Customer with ID " + id + " not found."));
     }
 
     public Customer createCustomer(String id, String name) {
         Customer customer = new Customer(id, name);
-        datastore.getCustomers().add(customer);
+        customers.add(customer);
         return customer;
     }
 
     public Customer updateCustomer(String id, String name) {
-        List<Customer> customers = datastore.getCustomers();
-        for (int i = 0; i < customers.size(); i++) {
-            if (customers.get(i).id().equals(id)) {
-                Customer updated = new Customer(id, name);
-                customers.set(i, updated);
-                return updated;
-            }
-        }
-        throw new NoSuchElementException("Customer with ID " + id + " not found.");
+        Customer existing = getCustomerById(id);
+        existing.setName(name);
+        return existing;
     }
 
     public void deleteCustomer(String id) {
-        boolean removed = datastore.getCustomers().removeIf(c -> c.id().equals(id));
+        boolean removed = customers.removeIf(c -> c.getId().equals(id));
         if (!removed) {
             throw new NoSuchElementException("Customer with ID " + id + " not found.");
         }
-        datastore.getFeedbackList().removeIf(f -> f.customerId().equals(id));
     }
 }

@@ -10,82 +10,79 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class CustomerServiceTest {
 
-    private CustomerService customerService;
+    private CustomerService service;
 
     @BeforeEach
     void setUp() {
-        customerService = new CustomerService();
+        service = new CustomerService();
     }
 
-    // ---------- CREATE ----------
-
     @Test
-    void createCustomer_validInput_addsCustomerToList() {
-        Customer created = customerService.createCustomer("C1", "Omar");
+    void createCustomer_addsAndReturnsCustomer() {
+        Customer created = service.createCustomer("C1", "Omar");
 
         assertNotNull(created);
-        assertEquals("C1", created.id());
-        assertEquals("Omar", created.name());
-        assertEquals(1, customerService.getAllCustomers().size());
-    }
-
-    // ---------- READ ----------
-
-    @Test
-    void getAllCustomers_whenEmpty_returnsEmptyList() {
-        List<Customer> customers = customerService.getAllCustomers();
-
-        assertNotNull(customers);
-        assertTrue(customers.isEmpty());
+        assertEquals("C1", created.getId());
+        assertEquals("Omar", created.getName());
+        assertEquals(1, service.getAllCustomers().size());
+        assertSame(created, service.getAllCustomers().get(0));
     }
 
     @Test
-    void getCustomerById_existingId_returnsSameCustomer() {
-        Customer created = customerService.createCustomer("C1", "Omar");
+    void getAllCustomers_returnsAllAddedCustomers() {
+        assertTrue(service.getAllCustomers().isEmpty());
 
-        Customer found = customerService.getCustomerById("C1");
+        Customer c1 = service.createCustomer("C1", "Omar");
+        Customer c2 = service.createCustomer("C2", "Ali");
+
+        List<Customer> all = service.getAllCustomers();
+        assertEquals(2, all.size());
+        assertTrue(all.contains(c1));
+        assertTrue(all.contains(c2));
+    }
+
+    @Test
+    void getCustomerById_existingId_returnsCustomer() {
+        Customer created = service.createCustomer("C1", "Omar");
+
+        Customer found = service.getCustomerById("C1");
 
         assertSame(created, found);
     }
 
     @Test
-    void getCustomerById_unknownId_throwsNoSuchElementException() {
-        assertThrows(NoSuchElementException.class, () -> customerService.getCustomerById("UNKNOWN"));
-    }
-
-    // ---------- UPDATE ----------
-
-    @Test
-    void updateCustomer_existingId_updatesNameAndKeepsId() {
-        customerService.createCustomer("C1", "Old Name");
-
-        Customer updated = customerService.updateCustomer("C1", "New Name");
-
-        assertNotNull(updated);
-        assertEquals("C1", updated.id());
-        assertEquals("New Name", updated.name());
+    void getCustomerById_missingId_throwsException() {
+        assertThrows(NoSuchElementException.class, () -> service.getCustomerById("MISSING"));
     }
 
     @Test
-    void updateCustomer_unknownId_throwsNoSuchElementException() {
-        assertThrows(
-                NoSuchElementException.class,
-                () -> customerService.updateCustomer("UNKNOWN", "New Name")
-        );
+    void updateCustomer_existingId_updatesName() {
+        Customer created = service.createCustomer("C1", "Old Name");
+
+        Customer updated = service.updateCustomer("C1", "New Name");
+
+        assertSame(created, updated);
+        assertEquals("New Name", updated.getName());
+        assertEquals("New Name", service.getCustomerById("C1").getName());
     }
 
-    // ---------- DELETE ----------
+    @Test
+    void updateCustomer_missingId_throwsException() {
+        assertThrows(NoSuchElementException.class, () -> service.updateCustomer("MISSING", "New Name"));
+    }
 
     @Test
     void deleteCustomer_existingId_removesCustomer() {
-        customerService.createCustomer("C1", "Omar");
+        service.createCustomer("C1", "Omar");
 
-        assertDoesNotThrow(() -> customerService.deleteCustomer("C1"));
-        assertTrue(customerService.getAllCustomers().isEmpty());
+        service.deleteCustomer("C1");
+
+        assertTrue(service.getAllCustomers().isEmpty());
+        assertThrows(NoSuchElementException.class, () -> service.getCustomerById("C1"));
     }
 
     @Test
-    void deleteCustomer_unknownId_throwsNoSuchElementException() {
-        assertThrows(NoSuchElementException.class, () -> customerService.deleteCustomer("UNKNOWN"));
+    void deleteCustomer_missingId_throwsException() {
+        assertThrows(NoSuchElementException.class, () -> service.deleteCustomer("MISSING"));
     }
 }

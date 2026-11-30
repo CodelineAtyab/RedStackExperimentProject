@@ -10,84 +10,80 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class FeedbackServiceTest {
 
-    private FeedbackService feedbackService;
+    private FeedbackService service;
 
     @BeforeEach
     void setUp() {
-        feedbackService = new FeedbackService();
+        service = new FeedbackService();
     }
 
-    // ---------- CREATE ----------
-
     @Test
-    void createFeedback_validInput_addsFeedbackToList() {
-        Feedback created = feedbackService.createFeedback("F1", "Great support", "C1");
+    void createFeedback_addsAndReturnsFeedback() {
+        Feedback created = service.createFeedback("F1", "Great service", "C1");
 
         assertNotNull(created);
-        assertEquals("F1", created.id());
-        assertEquals("Great support", created.message());
-        assertEquals("C1", created.customerId());
-        assertEquals(1, feedbackService.getAllFeedbacks().size());
-    }
-
-    // ---------- READ ----------
-
-    @Test
-    void getAllFeedbacks_whenEmpty_returnsEmptyList() {
-        List<Feedback> feedbacks = feedbackService.getAllFeedbacks();
-
-        assertNotNull(feedbacks);
-        assertTrue(feedbacks.isEmpty());
+        assertEquals("F1", created.getId());
+        assertEquals("Great service", created.getMessage());
+        assertEquals("C1", created.getCustomerId());
+        assertEquals(1, service.getAllFeedbacks().size());
+        assertSame(created, service.getAllFeedbacks().get(0));
     }
 
     @Test
-    void getFeedbackById_existingId_returnsSameFeedback() {
-        Feedback created = feedbackService.createFeedback("F1", "Great support", "C1");
+    void getAllFeedbacks_returnsAllAddedFeedbacks() {
+        assertTrue(service.getAllFeedbacks().isEmpty());
 
-        Feedback found = feedbackService.getFeedbackById("F1");
+        Feedback f1 = service.createFeedback("F1", "Great service", "C1");
+        Feedback f2 = service.createFeedback("F2", "Fast response", "C2");
+
+        List<Feedback> all = service.getAllFeedbacks();
+        assertEquals(2, all.size());
+        assertTrue(all.contains(f1));
+        assertTrue(all.contains(f2));
+    }
+
+    @Test
+    void getFeedbackById_existingId_returnsFeedback() {
+        Feedback created = service.createFeedback("F1", "Great service", "C1");
+
+        Feedback found = service.getFeedbackById("F1");
 
         assertSame(created, found);
     }
 
     @Test
-    void getFeedbackById_unknownId_throwsNoSuchElementException() {
-        assertThrows(NoSuchElementException.class, () -> feedbackService.getFeedbackById("UNKNOWN"));
-    }
-
-    // ---------- UPDATE ----------
-
-    @Test
-    void updateFeedback_existingId_updatesMessageAndKeepsCustomerId() {
-        feedbackService.createFeedback("F1", "Old message", "C1");
-
-        Feedback updated = feedbackService.updateFeedback("F1", "Updated message");
-
-        assertNotNull(updated);
-        assertEquals("F1", updated.id());
-        assertEquals("Updated message", updated.message());
-        assertEquals("C1", updated.customerId());
+    void getFeedbackById_missingId_throwsException() {
+        assertThrows(NoSuchElementException.class, () -> service.getFeedbackById("MISSING"));
     }
 
     @Test
-    void updateFeedback_unknownId_throwsNoSuchElementException() {
-        assertThrows(
-                NoSuchElementException.class,
-                () -> feedbackService.updateFeedback("UNKNOWN", "Updated message")
-        );
+    void updateFeedback_existingId_updatesMessage() {
+        Feedback created = service.createFeedback("F1", "Old message", "C1");
+
+        Feedback updated = service.updateFeedback("F1", "New message");
+
+        assertSame(created, updated);
+        assertEquals("New message", updated.getMessage());
+        assertEquals("New message", service.getFeedbackById("F1").getMessage());
     }
 
-    // ---------- DELETE ----------
+    @Test
+    void updateFeedback_missingId_throwsException() {
+        assertThrows(NoSuchElementException.class, () -> service.updateFeedback("MISSING", "New message"));
+    }
 
     @Test
     void deleteFeedback_existingId_removesFeedback() {
-        feedbackService.createFeedback("F1", "Remove me", "C1");
+        service.createFeedback("F1", "Great service", "C1");
 
-        assertDoesNotThrow(() -> feedbackService.deleteFeedback("F1"));
-        assertTrue(feedbackService.getAllFeedbacks().isEmpty());
+        service.deleteFeedback("F1");
+
+        assertTrue(service.getAllFeedbacks().isEmpty());
+        assertThrows(NoSuchElementException.class, () -> service.getFeedbackById("F1"));
     }
 
     @Test
-    void deleteFeedback_unknownId_throwsNoSuchElementException() {
-        assertThrows(NoSuchElementException.class, () -> feedbackService.deleteFeedback("UNKNOWN"));
+    void deleteFeedback_missingId_throwsException() {
+        assertThrows(NoSuchElementException.class, () -> service.deleteFeedback("MISSING"));
     }
 }
