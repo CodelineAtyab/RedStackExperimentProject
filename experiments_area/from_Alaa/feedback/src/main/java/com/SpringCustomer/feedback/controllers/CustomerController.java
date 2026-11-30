@@ -5,7 +5,6 @@ import com.SpringCustomer.feedback.services.CustomerService;
 import com.SpringCustomer.feedback.dto.CustomerRequest;
 import com.SpringCustomer.feedback.dto.CustomerResponse;
 
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,62 +21,98 @@ public class CustomerController {
 
     // GET - Get all customers
     @GetMapping
-    public ArrayList<Customer> getAllCustomers() {
-        return customerService.getAllCustomers();
+    public ResponseEntity<ArrayList<Customer>> getAllCustomers() {
+        return ResponseEntity.status(HttpStatus.OK).body(customerService.getAllCustomers());
     }
 
     // GET - Get a specific customer
     @GetMapping(path = "/{id}")
-    public ResponseEntity<CustomerResponse> getSpecificCustomer(@PathVariable String id){
+    public ResponseEntity<CustomerResponse> getSpecificCustomer(@PathVariable String id) {
         Customer fetchedCustomer = customerService.getSpecificCustomer(id);
-        if (fetchedCustomer==null){
+        if (fetchedCustomer == null) {// Check if customer exists
             CustomerResponse response = new CustomerResponse(id, null, null).setMessage("Customer not found");
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
         }
-        CustomerResponse response = new CustomerResponse(// Convert model to response DTO using object chaining
+
+        // Convert model to response DTO using object chaining
+        CustomerResponse response = new CustomerResponse(
                 fetchedCustomer.getId(),
                 fetchedCustomer.getName(),
                 null
-        ).setMessage("succesfull");
+        ).setMessage("Customer found successfully");
+
         return ResponseEntity.status(HttpStatus.OK).body(response);
     }
 
     // POST - Register a new customer
     @PostMapping
-    public ResponseEntity<CustomerResponse> registerCustomer(@RequestBody CustomerRequest request) {
-        Customer customer = new Customer(null, request.getName());//convert DTO to customer
+    public ResponseEntity<CustomerResponse> registerCustomer(@RequestBody(required = false) CustomerRequest request) {
+        // Validate the request body
+        if (request == null || request.getName() == null || request.getName().isBlank()) {
+            CustomerResponse response = new CustomerResponse(null, null, null).setMessage("Customer name is required");
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+        }
+
+        // Convert DTO to customer model
+        Customer customer = new Customer(null, request.getName());
         Customer registeredCustomer = customerService.registerCustomer(customer);
-        CustomerResponse response = new CustomerResponse(// Convert model to response DTO using object chaining
+
+        // Convert model to response DTO using object chaining
+        CustomerResponse response = new CustomerResponse(
                 registeredCustomer.getId(),
                 registeredCustomer.getName(),
                 null
         ).setMessage("Created");
+
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     // PATCH - Update an existing customer
     @PatchMapping(path = "/{id}")
-    public ResponseEntity<Customer> updateExistingCustomer(@PathVariable String id, @RequestBody Customer incomingCustomerObj) {
-        Customer updatedCustomer = customerService.updateExistingCustomer(id, incomingCustomerObj);
-        if (updatedCustomer == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+    public ResponseEntity<CustomerResponse> updateExistingCustomer(@PathVariable String id, @RequestBody(required = false) CustomerRequest request) {
+        if (request == null || request.getName() == null || request.getName().isBlank()) {
+            CustomerResponse response = new CustomerResponse(id, null, null).setMessage("Customer name is required");
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
         }
-        return ResponseEntity.status(HttpStatus.OK).body(updatedCustomer);
+
+        // Check if customer exists
+        if (!customerService.customerExists(id)) {
+            CustomerResponse response = new CustomerResponse(id, null, null).setMessage("Customer not found");
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+        }
+
+        // Convert request DTO to model
+        Customer incomingCustomerObj = new Customer(null, request.getName());
+        Customer updatedCustomer = customerService.updateExistingCustomer(id, incomingCustomerObj);
+
+        // Convert model to response DTO
+        CustomerResponse response = new CustomerResponse(
+                updatedCustomer.getId(),
+                updatedCustomer.getName(),
+                null
+        ).setMessage("Customer updated successfully");
+
+        return ResponseEntity.status(HttpStatus.OK).body(response);
     }
 
     // DELETE - Delete a specific customer
     @DeleteMapping(path = "/{id}")
-    public ResponseEntity<Boolean> deleteSpecific(@PathVariable String id) {
+    public ResponseEntity<String> deleteSpecific(@PathVariable String id) {
         Boolean deleted = customerService.deleteSpecific(id);
         if (!deleted) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(false);
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body("Customer not found");
         }
-        return ResponseEntity.status(HttpStatus.OK).body(true);
+
+        return ResponseEntity.status(HttpStatus.ACCEPTED)
+                .body("Customer deleted successfully");
     }
 
     // DELETE - Delete all customers
     @DeleteMapping
-    public Boolean deleteAll() {
-        return customerService.deleteAll();
+    public ResponseEntity<String> deleteAll() {
+        customerService.deleteAll();
+        return ResponseEntity.status(HttpStatus.ACCEPTED)
+                .body("All customers deleted successfully");
     }
 }
