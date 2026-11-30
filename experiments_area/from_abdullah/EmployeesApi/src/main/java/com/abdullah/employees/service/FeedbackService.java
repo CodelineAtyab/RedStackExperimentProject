@@ -4,6 +4,7 @@ import com.abdullah.employees.Feedback;
 
 import java.util.ArrayList;
 import java.util.Map;
+import java.util.Optional;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -31,12 +32,16 @@ public class FeedbackService {
     }
 
     public Feedback getFeedback(String id) {
-        return feedbackList.stream()
-                .filter(feedback -> id.equals(feedback.id))
-                .findFirst()
+        return findFeedback(id)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
                         "Feedback " + id + " not found"));
+    }
+
+    public Optional<Feedback> findFeedback(String id) {
+        return feedbackList.stream()
+                .filter(feedback -> id != null && id.equals(feedback.id))
+                .findFirst();
     }
 
     public Feedback updateFeedback(String id, Feedback updatedFeedback) {
@@ -46,6 +51,7 @@ public class FeedbackService {
 
         feedback.message = updatedFeedback.message;
         feedback.customerId = updatedFeedback.customerId;
+        feedback.type = updatedFeedback.type;
 
         return feedback;
     }
