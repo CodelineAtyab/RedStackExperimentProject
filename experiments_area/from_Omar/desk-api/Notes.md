@@ -17,3 +17,15 @@ Instead of sending and receiving the raw `Customer` and `Feedback` Java `record`
 No blockers
 
 One thing that was harder than expected was keeping all status codes (`201`, `200`, `404`) and manual DTO-to-model / model-to-DTO conversions consistent across both `CustomerController` and `FeedbackController` while returning `ResponseEntity` wrappers on every updated branch.
+
+# Service Unit Tests Notes (Issue #708)
+
+## Tests Written Per Service
+- `CustomerServiceTest`: 8 tests
+- `FeedbackServiceTest`: 8 tests
+
+## Bugs or Surprises Found
+- Added `CustomerService` and `FeedbackService` around `Datastore` since the initial codebase only had controllers, records, DTOs, and `Datastore`. (Or note any specific bug/surprise your test run caught.)
+
+## Blockers
+No blockers
