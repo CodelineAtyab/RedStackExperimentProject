@@ -14,8 +14,8 @@
 - Client: Maryam
 - Result:
         Name: Aya
-      1 - Sleep
-      2 - Dance
+      1 - Read
+      2 - TV
       3 - Books
 
 ## Something Harder Than Expected
