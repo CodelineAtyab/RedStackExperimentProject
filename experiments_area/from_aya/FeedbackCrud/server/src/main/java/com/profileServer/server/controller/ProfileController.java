@@ -1,3 +1,4 @@
+
 package com.profileServer.server.controller;
 
 import com.profileServer.server.model.Feedback;
@@ -18,6 +19,7 @@ public class ProfileController {
     // Post
     @PostMapping
     public ResponseEntity<Feedback> addFeedback(@RequestBody Feedback feedback) {
+
         feedback.setId(nextId);
         nextId++;
 
@@ -29,6 +31,7 @@ public class ProfileController {
     // Get
     @GetMapping
     public List<Feedback> getAllFeedback() {
+
         return feedbackList;
     }
 
@@ -36,12 +39,13 @@ public class ProfileController {
     @PutMapping("/{id}")
     public ResponseEntity<?> updateFeedback(
             @PathVariable int id,
-            @RequestBody Map<String, String> updateData) {
+            @RequestBody Feedback updateData) {
 
         for (Feedback feedback : feedbackList) {
 
             if (feedback.getId() == id) {
-                feedback.setMessage(updateData.get("message"));
+
+                feedback.setMessage(updateData.getMessage());
 
                 return ResponseEntity.ok(feedback);
             }
@@ -56,8 +60,11 @@ public class ProfileController {
     public ResponseEntity<?> deleteFeedback(@PathVariable int id) {
 
         for (Feedback feedback : feedbackList) {
+
             if (feedback.getId() == id) {
+
                 feedbackList.remove(feedback);
+
                 return ResponseEntity.ok(feedback);
             }
         }
