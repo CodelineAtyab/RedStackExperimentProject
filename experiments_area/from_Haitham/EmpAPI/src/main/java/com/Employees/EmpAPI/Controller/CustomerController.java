@@ -1,6 +1,8 @@
 package com.Employees.EmpAPI.Controller;
 
 
+import com.Employees.EmpAPI.DTO.CustomerRequest;
+import com.Employees.EmpAPI.DTO.CustomerResponse;
 import com.Employees.EmpAPI.Models.Customer;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -18,20 +20,24 @@ public class CustomerController {
     }
 
     @GetMapping(path = "/{id}")
-    public ResponseEntity<?> getSpecific(@PathVariable String id){
+    public ResponseEntity<CustomerResponse> getSpecific(@PathVariable String id){
+
         for (int i = 0; i < listOfCustomers.size(); i++) {
-            if(listOfCustomers.get(i).id().equals(id)){
-                return ResponseEntity.ok(listOfCustomers.get(i));
+            Customer cust = listOfCustomers.get(i);
+            if(cust.id.equals(id)){
+                CustomerResponse response =new CustomerResponse(cust.id, cust.name, "").setMsg("Customer found");
+                return ResponseEntity.ok(response);
             }
-        }return ResponseEntity
-                .status(HttpStatus.NOT_FOUND)
-                .body("Customer with ID " + id + " not found.");
+        }CustomerResponse response = new CustomerResponse(id,null,"").setMsg("Customer not found");
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
     }
 
     @PostMapping
-    public Customer registerCustomer(@RequestBody Customer incomingCustomerObj) {
-        listOfCustomers.add(incomingCustomerObj);
-        return incomingCustomerObj;
+    public ResponseEntity<CustomerResponse> registerCustomer(@RequestBody CustomerRequest incomingCustomerObj) {
+        Customer cust = new Customer(incomingCustomerObj.id,incomingCustomerObj.name);
+        listOfCustomers.add(cust);
+        CustomerResponse response = new CustomerResponse(incomingCustomerObj.id,incomingCustomerObj.name,"").setMsg("Customer Created Successfully.");
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @PutMapping(path = "/{id}")
