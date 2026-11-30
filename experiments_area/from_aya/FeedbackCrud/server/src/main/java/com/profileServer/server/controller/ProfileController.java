@@ -7,7 +7,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/feedback")
@@ -16,24 +15,24 @@ public class ProfileController {
     private List<Feedback> feedbackList = new ArrayList<>();
     private int nextId = 1;
 
-//Post
-  @PostMapping
-  public ResponseEntity<Feedback> addFeedback(@RequestBody Feedback feedback) {
-     feedback.setId(nextId);
-     nextId++;
-    feedbackList.add(feedback);
+    // Post
+    @PostMapping
+    public ResponseEntity<Feedback> addFeedback(@RequestBody Feedback feedback) {
+        feedback.setId(nextId);
+        nextId++;
 
-    return ResponseEntity.status(HttpStatus.CREATED).body(feedback);
-   }
+        feedbackList.add(feedback);
 
-//Get
+        return ResponseEntity.status(HttpStatus.CREATED).body(feedback);
+    }
+
+    // Get
     @GetMapping
     public List<Feedback> getAllFeedback() {
-
         return feedbackList;
     }
 
-//put
+    // Put
     @PutMapping("/{id}")
     public ResponseEntity<?> updateFeedback(
             @PathVariable int id,
@@ -42,7 +41,6 @@ public class ProfileController {
         for (Feedback feedback : feedbackList) {
 
             if (feedback.getId() == id) {
-
                 feedback.setMessage(updateData.get("message"));
 
                 return ResponseEntity.ok(feedback);
@@ -50,10 +48,10 @@ public class ProfileController {
         }
 
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(Map.of("error", "Feedback not found"));
+                .body("Feedback not found");
     }
 
-//delete 
+    // Delete
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteFeedback(@PathVariable int id) {
 
@@ -65,6 +63,6 @@ public class ProfileController {
         }
 
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(Map.of("error", "Feedback not found"));
+                .body("Feedback not found");
     }
 }
