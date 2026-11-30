@@ -312,3 +312,41 @@ I changed the server port to 8082 and successfully ran the application using Int
 ### What I Learned
 I learned how to separate API request and response data from the Model.
 I also learned how to use object chaining when building response DTOs.
+
+-----------------------------------------------------------------
+
+
+## Task #708 - Service Unit Tests
+
+### What I Did
+I wrote unit tests for EmployeeService, CustomerService, and FeedbackService using JUnit .
+I used @BeforeEach to create a fresh service before each test.
+
+### Testing Results
+- EmployeeService: 8 tests passed.
+- CustomerService: 7 tests passed.
+- FeedbackService: 3 tests passed.
+
+I ran ./mvnw test and all tests passed.
+
+Total tests: 19 (including the existing application test).
+Failures: 0
+Errors: 0
+BUILD SUCCESS
+
+### Skipped Methods
+- addFeedback()
+- updateFeedback()
+- getFeedbackByCustomer()
+These methods were not tested because they depend on CustomerService.
+
+### Bugs
+No bugs found .
+
+### Blockers
+I needed some time to understand the different assertions
+and how to test FeedbackService independently.
+
+### What I Learned
+I learned how to test service methods using JUnit 
+and check the expected results using different assertions.
