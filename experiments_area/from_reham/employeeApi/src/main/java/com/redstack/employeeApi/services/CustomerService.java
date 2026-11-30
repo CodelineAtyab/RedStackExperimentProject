@@ -11,6 +11,7 @@ import java.util.List;
 public class CustomerService {
 
     private final List<Customer> customers = new ArrayList<>();
+    private int nextId=1;
 
     // Get all customers
     public List<Customer> getCustomers() {
@@ -29,21 +30,22 @@ public class CustomerService {
 
     // Add customer
     public Customer addCustomer(Customer customer) {
+        customer.setId(String.valueOf(nextId++));
         customers.add(customer);
         return customer;
     }
 
     // Update customer
-    public Customer updateCustomer(String id, Customer updatedCustomer) {
-        Customer customer = getCustomerById(id);
+        public Customer updateCustomer(String id, Customer updatedCustomer) {
+            Customer customer = getCustomerById(id);
 
-        if (customer == null) {
-            return null;
+            if (customer == null) {
+                return null;
+            }
+
+            customer.setName(updatedCustomer.getName());
+            return customer;
         }
-
-        customer.setName(updatedCustomer.getName());
-        return customer;
-    }
 
     // Delete customer
     public boolean deleteCustomer(String id) {

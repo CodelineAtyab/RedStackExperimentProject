@@ -4,11 +4,13 @@ import com.redstack.employeeApi.Customer;
 import com.redstack.employeeApi.Feedback;
 import com.redstack.employeeApi.services.FeedbackService;
 import com.redstack.employeeApi.services.CustomerService;
+import com.redstack.employeeApi.dto.CustomerRequest;
+import com.redstack.employeeApi.dto.CustomerResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
+import java.util.ArrayList;
 import java.util.List;
 
 @RestController
@@ -24,33 +26,61 @@ public class CustomerController {
     //Get all customers
     @GetMapping
     public ResponseEntity<?> getAllCustomers() {
+
         List<Customer> customers = customerService.getCustomers();
 
-        if (customers.isEmpty()) {
-            return ResponseEntity.ok("No customers found");
-        }
+        List<CustomerResponse> responses = new ArrayList<>();
 
-        return ResponseEntity.ok(customers);
+        for (Customer customer : customers) {
+            CustomerResponse response = new CustomerResponse(
+                    customer.getId(),
+                    customer.getName(),
+                    "Customer exists"
+            );
+            responses.add(response);
+        }
+        return ResponseEntity.ok(responses);
     }
 
     //Get one customer
     @GetMapping("/{id}")
     public ResponseEntity<?> getCustomerById(@PathVariable String id) {
+
         Customer customer = customerService.getCustomerById(id);
 
         if (customer == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body("Customer with id " + id + " not found");
+            CustomerResponse response = new CustomerResponse(
+                    id, null, "Customer not found"
+            );
+
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
         }
 
-        return ResponseEntity.ok(customer);
+        CustomerResponse response = new CustomerResponse(
+                customer.getId(),
+                customer.getName(),
+                "Customer exists"
+        );
+
+        return ResponseEntity.ok(response);
     }
 
     //Add customer
     @PostMapping
-    public ResponseEntity<?> createCustomer(@RequestBody Customer customer) {
-        customerService.addCustomer(customer);
-        return ResponseEntity.ok("Customer created");
+    public ResponseEntity<CustomerResponse> createCustomer(
+            @RequestBody CustomerRequest request) {
+
+        Customer customer = new Customer(null, request.getName());
+
+        Customer savedCustomer = customerService.addCustomer(customer);
+
+        CustomerResponse response = new CustomerResponse(
+                savedCustomer.getId(),
+                savedCustomer.getName(),
+                "Created"
+        ).setMessage("Customer created successfully");
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     //Update customer (uses the id from the URL)
