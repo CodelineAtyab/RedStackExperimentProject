@@ -1,10 +1,6 @@
-A DTO transfers data between the client and API.
-Request and response DTOs are separate to control what the client can send and receive.
 
-Source: Trainer's CustomerResponse.java and DTO primer.
+Updated CustomerController and FeedbackController to use ResponseEntity with the correct HTTP status codes (200, 201, 202, 400, 404).
+Added validation for missing or blank fields and checked customer and feedback IDs before updating or deleting.
+Tested the endpoints in Postman for success and error cases. DELETE uses 202 Accepted as the team convention.
 
-The client can no longer send its own customer ID or see internal model fields.
-
-No blockers.
-
-Harder than expected: Converting models into response DTOs.
+No Blockers....

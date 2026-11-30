@@ -25,6 +25,44 @@ I moved the employee list and CRUD operations from EmployeeController to Employe
 Maven was not recognized in my terminal (`zsh: command not found: mvn`), so I ran the Spring Boot application using IntelliJ IDEA.
 
 The harder part was understanding how the controller calls the service using @Autowired.
+---------------------------------------------------------
+
+## Task #595 - ResponseEntity and Stream Practice
+
+### ResponseEntity
+
+ResponseEntity is used in Spring Boot to return an HTTP status code and a response body.
+I updated my EmployeeController methods to use ResponseEntity.
+
+### HTTP Status Codes
+200 OK – The request was successful.
+201 Created – A new employee was created.
+202 Accepted – The request was accepted but may not be completed yet.
+404 Not Found – The employee was not found.
+
+The difference between 201 and 202 is that 201 means the resource was created, while 202 means the request was accepted for processing.
+
+### Java Streams
+filter() – Selects employees based on a condition.
+map() – Gets specific information, like employee names.
+findFirst() – Finds the first matching employee.
+
+### Testing
+- GET all employees – 200 OK
+- GET employee by ID – 200 OK
+- GET missing employee – 404 Not Found
+- POST employee – 201 Created
+- DELETE all employees – 200 OK
+
+
+### Blockers
+The challenging part was understanding when to use different HTTP status codes, especially 201 and 202.
+I also needed some time to understand how filter() and map() work together in Java Streams.
+
+### References
+
+https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods/responseentity.html?utm_source=chatgpt.com
+https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status
 
 ---
 
@@ -232,3 +270,45 @@ I chose 400 Bad Request because the customerId is invalid. The error message was
 - Understanding how to connect FeedbackService with CustomerService using @Autowired.
 - Returning the correct status code and error message when the customer does not exist.
 - Receiving 404 Not Found when retrieving feedback. I fixed this by creating the feedback before testing the GET request.
+
+
+
+-------------------------------------
+
+---
+
+## Task #682 - Request and Response DTOs
+
+### What I Did
+I created four DTO classes:
+- CustomerRequest
+- CustomerResponse
+- FeedbackRequest
+- FeedbackResponse
+
+I updated CustomerController and FeedbackController to use DTOs.
+
+### Request vs Response DTO
+Request DTOs receive data from the client.
+Response DTOs return data to the client.
+The Model is used inside the application, while DTOs control the data sent and received through the API.
+
+### Object Chaining
+I used chainable setters in CustomerResponse and FeedbackResponse.
+
+Each setter returns `this`, allowing multiple setters to be called in one statement.
+
+### Postman Testing
+- POST /customers - 201 Created (Passed)
+- GET /customers - 200 OK (Passed)
+- POST /feedback - 201 Created (Passed)
+- GET /feedback - 200 OK (Passed)
+- GET /customers/999 - 404 Not Found (Passed)
+
+### Blockers
+Port 8081 was already in use, so the application failed to start.
+I changed the server port to 8082 and successfully ran the application using IntelliJ IDEA.
+
+### What I Learned
+I learned how to separate API request and response data from the Model.
+I also learned how to use object chaining when building response DTOs.
