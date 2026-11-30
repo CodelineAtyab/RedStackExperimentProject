@@ -6,6 +6,7 @@ import com.reddesk.desk_api.dto.FeedbackResponse;
 import com.reddesk.desk_api.model.Customer;
 import com.reddesk.desk_api.model.Feedback;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
@@ -31,7 +32,7 @@ public class CustomerController {
             ).setCustomerId(customer.id));
         }
 
-        return ResponseEntity.ok(responses);
+        return ResponseEntity.status(HttpStatus.OK).body(responses);
     }
 
     @GetMapping(path = "/{id}")
@@ -45,7 +46,7 @@ public class CustomerController {
                         "success"
                 ).setCustomerId(customer.id);
 
-                return ResponseEntity.ok(response);
+                return ResponseEntity.status(HttpStatus.OK).body(response);
             }
         }
 
@@ -55,12 +56,23 @@ public class CustomerController {
                 "error"
         ).setCustomerId(id);
 
-        return ResponseEntity.status(404).body(response);
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
     }
 
     @PostMapping
     public ResponseEntity<CustomerResponse> registerCustomer(
             @RequestBody CustomerRequest request) {
+
+        if (request.name == null || request.name.isBlank()) {
+
+            CustomerResponse response = new CustomerResponse(
+                    request.name,
+                    "Customer name is required",
+                    "error"
+            );
+
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+        }
 
         String id = "c" + nextCustomerId++;
 
@@ -73,36 +85,55 @@ public class CustomerController {
                 "success"
         ).setCustomerId(customer.id);
 
-        return ResponseEntity.status(201).body(response);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
+
 
     @PutMapping(path = "/{id}")
     public ResponseEntity<CustomerResponse> updateCustomer(
             @PathVariable String id,
             @RequestBody CustomerRequest request) {
 
+        if (request.name == null || request.name.isBlank()) {
+
+            CustomerResponse response = new CustomerResponse(
+                    request.name,
+                    "Customer name is required",
+                    "error"
+            ).setCustomerId(id);
+
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+        }
+
+        Customer foundCustomer = null;
+
         for (Customer customer : listOfCustomers) {
             if (customer.id != null && customer.id.equals(id)) {
-
-                customer.name = request.name;
-
-                CustomerResponse response = new CustomerResponse(
-                        customer.name,
-                        "Customer updated",
-                        "success"
-                ).setCustomerId(customer.id);
-
-                return ResponseEntity.ok(response);
+                foundCustomer = customer;
+                break;
             }
         }
 
-        CustomerResponse response = new CustomerResponse(
-                null,
-                "Customer not found",
-                "error"
-        ).setCustomerId(id);
+        if (foundCustomer == null) {
 
-        return ResponseEntity.status(404).body(response);
+            CustomerResponse response = new CustomerResponse(
+                    null,
+                    "Customer " + id + " not found",
+                    "error"
+            ).setCustomerId(id);
+
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+        }
+
+        foundCustomer.name = request.name;
+
+        CustomerResponse response = new CustomerResponse(
+                foundCustomer.name,
+                "Customer updated",
+                "success"
+        ).setCustomerId(foundCustomer.id);
+
+        return ResponseEntity.status(HttpStatus.OK).body(response);
     }
 
     @DeleteMapping(path = "/{id}")
@@ -122,9 +153,9 @@ public class CustomerController {
                         && feedback.customerId.equals(id)
         );
 
-        return ResponseEntity.ok(
-                Map.of("message", "Customer and their feedback deleted")
-        );
+        return ResponseEntity.status(HttpStatus.ACCEPTED)
+                .body(Map.of("message", "Customer " + id + " and their feedback deleted"));
+
     }
 
     @GetMapping(path = "/{id}/feedback")
@@ -140,8 +171,8 @@ public class CustomerController {
         }
 
         if (!customerExists) {
-            return ResponseEntity.status(404)
-                    .body(Map.of("message", "Customer not found"));
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("message", "Customer " + id + " not found"));
         }
 
         ArrayList<FeedbackResponse> responses = new ArrayList<>();
@@ -156,6 +187,6 @@ public class CustomerController {
             }
         }
 
-        return ResponseEntity.ok(responses);
+        return ResponseEntity.status(HttpStatus.OK).body(responses);
     }
 }
