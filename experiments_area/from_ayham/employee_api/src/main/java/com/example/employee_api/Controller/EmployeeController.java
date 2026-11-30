@@ -13,6 +13,7 @@ import java.util.List;
 
 import com.example.employee_api.Model.Employee;
 import com.example.employee_api.Service.EmployeeService;
+import com.example.employee_api.dto.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -48,9 +49,11 @@ public class EmployeeController {
     }
 
     @PostMapping
-    public ResponseEntity<Employee> createEmployee(@RequestBody Employee newEmployee) {
+    public ResponseEntity<EmployeeResponse> createEmployee(@RequestBody EmployeeRequest employeeRequest) {
+        Employee employee = employeeService.createEmployee(new Employee(null, employeeRequest.name));
+        EmployeeResponse employeeResponse = new EmployeeResponse(employee.getName(), employee.getId()).setMessage("Employee Created");
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(employeeService.createEmployee(newEmployee));
+                .body(employeeResponse);
     }
 
     @PutMapping("/{id}")
