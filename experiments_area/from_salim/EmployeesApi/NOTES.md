@@ -96,3 +96,18 @@ I recommend `server.address=0.0.0.0` so the server listens on all IPv4 interface
 - [Cloudflare: IAM](https://www.cloudflare.com/learning/access-management/what-is-identity-and-access-management/)
 - [LDAP](https://en.wikipedia.org/wiki/Lightweight_Directory_Access_Protocol)
 - [Microsoft Learn: Active Directory Domain Services](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/active-directory-domain-services)
+
+
+# issue #682 NOTES
+
+## DTOs
+
+A DTO (Data Transfer Object) carries data between the client and the API.
+Request DTOs describe what the client can send; response DTOs describe what
+the API returns. Keeping them separate means API fields can differ from
+internal model fields.
+
+Clients can no longer set customer or feedback IDs when creating records;
+the server generates those IDs.
+
+Blockers: No blockers.
