@@ -7,13 +7,13 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 @RestController
-public class Profile {
+public class ProfileController {
 
     public record Favourite(int id, String title) {}
     public record Greeting(String name, List<Favourite> favourites) {}
 
     @GetMapping("/profile")
-    Greeting profile(@RequestParam String name) {
+    public Greeting profile(@RequestParam String name) {
 
         List<Favourite> favouritesList = List.of(
                 new Favourite(1, "Read"),
