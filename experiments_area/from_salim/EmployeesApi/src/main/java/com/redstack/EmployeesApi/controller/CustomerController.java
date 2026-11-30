@@ -2,16 +2,14 @@ package com.redstack.EmployeesApi.controller;
 
 import com.redstack.EmployeesApi.dto.CustomerRequest;
 import com.redstack.EmployeesApi.dto.CustomerResponse;
-import com.redstack.EmployeesApi.service.CustomerService;
 import com.redstack.EmployeesApi.model.Customer;
+import com.redstack.EmployeesApi.service.CustomerService;
 import com.redstack.EmployeesApi.service.FeedbackService;
-import com.redstack.EmployeesApi.model.Feedback;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.beans.factory.annotation.Autowired;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -26,16 +24,17 @@ public class CustomerController {
     private FeedbackService feedbackService;
 
     @GetMapping
-    public List<Customer> getAllCustomers() {
-        return customerService.getAllCustomers();
+    public ResponseEntity<List<Customer>> getAllCustomers() {
+        return ResponseEntity.ok(customerService.getAllCustomers());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<CustomerResponse> getCustomer(@PathVariable String id) {
+    public ResponseEntity<?> getCustomer(@PathVariable String id) {
         Optional<Customer> customer = customerService.getCustomerById(id);
 
         if (customer.isEmpty()) {
             CustomerResponse response = new CustomerResponse(id, null).setMessage("Customer " + id + " not found", "ERROR");
+
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
         }
 
@@ -47,13 +46,18 @@ public class CustomerController {
     }
 
     @PostMapping
-    public ResponseEntity<CustomerResponse> createCustomer(
+    public ResponseEntity<?> createCustomer(
             @RequestBody CustomerRequest request) {
+
+        if (request == null || request.name == null || request.name.isBlank()) {
+            return badRequest("Customer name is required");
+        }
 
         Customer customer = new Customer(null, request.name);
         Customer createdCustomer = customerService.createCustomer(customer);
 
-        CustomerResponse response = new CustomerResponse(createdCustomer.id, createdCustomer.name).setMessage("Customer created", "INFO");
+        CustomerResponse response =
+                new CustomerResponse(createdCustomer.id, createdCustomer.name).setMessage("Customer created", "INFO");
 
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
@@ -63,14 +67,20 @@ public class CustomerController {
             @PathVariable String id,
             @RequestBody Customer replacement) {
 
-        Optional<Customer> updated =
-                customerService.updateCustomer(id, replacement);
+        if (replacement == null || replacement.name == null || replacement.name.isBlank()) {
+            return badRequest("Customer name is required");
+        }
 
-        if (updated.isEmpty()) {
+        Optional<Customer> existing = customerService.getCustomerById(id);
+
+        if (existing.isEmpty()) {
             return customerNotFound(id);
         }
 
-        return ResponseEntity.ok(updated.get());
+        Optional<Customer> updated =
+                customerService.updateCustomer(id, replacement);
+
+        return ResponseEntity.ok(updated.orElseThrow());
     }
 
     @DeleteMapping("/{id}")
@@ -84,7 +94,8 @@ public class CustomerController {
         feedbackService.deleteFeedbackForCustomer(id);
         customerService.deleteCustomer(id);
 
-        return ResponseEntity.ok(Map.of("message", "Customer " + id + " and their feedback deleted"));
+        return ResponseEntity.status(HttpStatus.ACCEPTED)
+                .body(Map.of("message", "Customer " + id + " and their feedback deleted"));
     }
 
     @GetMapping("/{id}/feedback")
@@ -98,5 +109,9 @@ public class CustomerController {
 
     private ResponseEntity<Map<String, String>> customerNotFound(String id) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "Customer " + id + " not found"));
+    }
+
+    private ResponseEntity<Map<String, String>> badRequest(String message) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("message", message));
     }
 }
