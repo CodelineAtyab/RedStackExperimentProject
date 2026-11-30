@@ -55,7 +55,6 @@ in `Feedback`). They are not in any response DTO, so the client never sees them.
 ## Source
 - Trainer's `CustomerResponse.java` and `CustomerController.java`
   (branch `feature/our-first-rest-api`, commit `43687de`)
-- <add any other page or video you actually used>
 
 ## Blockers
 1. Compile error when I first ran `mvn spring-boot:run`:
@@ -72,4 +71,14 @@ Cause: I renamed my main class to `EmpApiApplication`, but line 9 still said
    is in `com.example.empapi`. Spring Boot only scans the main class's package and
    the packages under it, so it did not find my controllers. Fixed by changing all
    package names to `com.example.empapi`.
+3. First `mvn test` gave 100 compile errors, for example:
+      [ERROR] .../src/main/java/com/example/empapi/service/CustomerServiceTest.java:[4,29]
+      package org.junit.jupiter.api does not exist
+      Cause: my test files were in src/main/java. Tests must be in src/test/java,
+      because JUnit is only available to test code. Fixed by moving them.
+
+4. The same run also showed:
+   [ERROR] .../EmpApiApplication.java:[3,32] package org.springframework.boot does not exist
+   Cause: my pom.xml dependencies were broken after I added the test
+   dependency. Fixed by putting both dependencies inside <dependencies>.
 
