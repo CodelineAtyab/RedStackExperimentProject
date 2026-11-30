@@ -38,14 +38,22 @@ public class EmployeeController {
 
 
     @PostMapping
-    public ResponseEntity<Employees> newFeedback(@RequestBody Employees newEmp){
-        Employees saved = employeeService.newFeedbackk(newEmp);
-        return ResponseEntity.status(HttpStatus.CREATED).body(saved);
+    public ResponseEntity<?> newFeedback(@RequestBody Employees newEmp){
+        if((newEmp.id == null || newEmp.id.isBlank()) || (newEmp.name == null || newEmp.name.isBlank())){
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Employee ID and name are required and cannot be blank.");
+        }
+        else {
+            Employees saved = employeeService.newFeedbackk(newEmp);
+            return ResponseEntity.status(HttpStatus.CREATED).body(saved);
+        }
     }
 
 
     @PutMapping(path = "/{id}")
     public ResponseEntity<?> update(@PathVariable String id,@RequestBody Employees newEmp){
+        if((newEmp.name == null || newEmp.name.isBlank())){
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Employee name is required and cannot be blank.");
+        }
         Employees updated = employeeService.updatee(id, newEmp);
         if(updated != null) {
             return ResponseEntity.ok(updated);
@@ -63,7 +71,7 @@ public class EmployeeController {
     public ResponseEntity<?> delete(@PathVariable String id) {
          boolean check = employeeService.deletee(id);
          if(check){
-            return ResponseEntity.ok("Employee " + id + " deleted.");
+            return ResponseEntity.status(HttpStatus.ACCEPTED).body("Employee " + id + " deleted.");
 
          }else {
              return ResponseEntity
@@ -82,7 +90,7 @@ public class EmployeeController {
                     .status(HttpStatus.BAD_REQUEST) // 400 Bad Request
                     .body("Confirmation required. Add ?confirm=true to delete all employees.");
         }else {
-            return ResponseEntity.ok("All employees deleted.");
+            return ResponseEntity.status(HttpStatus.ACCEPTED).body("All employees deleted.");
         }
 
     }
