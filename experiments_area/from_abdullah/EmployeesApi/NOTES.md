@@ -147,3 +147,44 @@ Also include the actual output from StreamPractice.
 Testing is pending. Record any exact errors here.
 After successful testing, replace this with No blockers and one
 thing that was harder than expected.
+
+## Request and Response DTOs — #682
+
+A data transfer object (DTO) defines the fields that travel between the client and the API.
+The request DTO lists what the client can send. The response DTO lists what the API sends back.
+On both create endpoints, the server generates the resource ID. Sending `"id":"client-choice"`
+does not set the customer or feedback ID. A feedback request can still send `customerId` to
+link the feedback to an existing customer.
+
+`CustomerResponse.setMessage(...)` returns the same response object. The customer controller
+uses that method in a chain when it builds its response, following the pattern practised in
+[Part 1 (#681)](https://github.com/CodelineAtyab/RedStackExperimentProject/issues/681).
+
+Reference — [Trainer's desk-api example, commit 43687de](https://github.com/CodelineAtyab/RedStackExperimentProject/tree/43687de/experiments_area/from_atyab/desk-api).
+
+### Verification
+
+`mvn clean package` passed. The Postman collection ran locally through Newman with
+8 requests and 16 passing assertions.
+
+The customer POST sent `{"id":"client-choice","name":"Sara"}`. The feedback POST sent
+`{"id":"client-choice","message":"Great service","customerId":"309c75e5-a2b9-44af-a14e-619da2273f27"}`. The last feedback POST sent
+`{"message":"Invalid customer","customerId":"client-choice"}`.
+
+| Request | HTTP status | Observed response |
+| --- | --- | --- |
+| `POST /customers` | 201 Created | `{"id":"309c75e5-a2b9-44af-a14e-619da2273f27","name":"Sara","message":"Created"}` |
+| `GET /customers/{customerId}` | 200 OK | `{"id":"309c75e5-a2b9-44af-a14e-619da2273f27","name":"Sara","message":"Customer exists"}` |
+| `GET /customers/client-choice` | 404 Not Found | `{"id":null,"name":null,"message":"Customer client-choice not found"}` |
+| `POST /feedback` | 201 Created | `{"id":"f958cf6a-2ace-40e0-81aa-1f0dc55f9331","message":"Great service","customerId":"309c75e5-a2b9-44af-a14e-619da2273f27"}` |
+| `GET /feedback/{feedbackId}` | 200 OK | `{"id":"f958cf6a-2ace-40e0-81aa-1f0dc55f9331","message":"Great service","customerId":"309c75e5-a2b9-44af-a14e-619da2273f27"}` |
+| `GET /feedback/client-choice` | 404 Not Found | `{"id":null,"message":"Feedback client-choice not found","customerId":null}` |
+| `POST /feedback` with unknown customer | 400 Bad Request | `{"timestamp":"2026-11-29T06:04:12.314Z","status":400,"error":"Bad Request","message":"Cannot save feedback: customer does not exist.","path":"/feedback"}` |
+| `GET /customers/{customerId}/feedback` | 200 OK | `[{"customerId":"309c75e5-a2b9-44af-a14e-619da2273f27","id":"f958cf6a-2ace-40e0-81aa-1f0dc55f9331","message":"Great service"}]` |
+
+### Blockers
+
+No blockers. The part that took the most care was separating the feedback's generated ID
+from the customer ID supplied with the feedback request.
+
+The DTO changes and verification notes were prepared with AI assistance.
