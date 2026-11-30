@@ -18,8 +18,14 @@ public class EmployeeController {
     private EmployeeService employeeService;
 
     @PostMapping
-    public ResponseEntity<Employee> addEmployee(
-            @RequestBody Employee employee) {
+    public ResponseEntity<?> addEmployee(
+            @RequestBody(required = false) Employee employee) {
+        if (employee == null || employee.getId() == null || employee.getId().isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "id is required"));
+        }
+        if (employee.getName() == null || employee.getName().isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "name is required"));
+        }
 
         Employee createdEmployee = employeeService.addEmployee(employee);
 
@@ -49,7 +55,11 @@ public class EmployeeController {
     @PutMapping("/{id}")
     public ResponseEntity<?> updateEmployee(
             @PathVariable("id") String id,
-            @RequestBody Employee updatedEmployee) {
+            @RequestBody(required = false) Employee updatedEmployee) {
+        if (updatedEmployee == null || updatedEmployee.getName() == null
+                || updatedEmployee.getName().isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "name is required"));
+        }
 
         Employee employee =
                 employeeService.updateEmployee(id, updatedEmployee);
@@ -73,7 +83,7 @@ public class EmployeeController {
                     .body(Map.of("message", "Employee " + id + " not found"));
         }
 
-        return ResponseEntity.ok(
+        return ResponseEntity.accepted().body(
                 Map.of("message", "Employee " + id + " deleted"));
     }
 
@@ -90,7 +100,7 @@ public class EmployeeController {
                             "Nothing deleted. Use ?confirm=true to delete all employees."));
         }
 
-        return ResponseEntity.ok(
+        return ResponseEntity.accepted().body(
                 Map.of("message", "All employees deleted"));
     }
 }
