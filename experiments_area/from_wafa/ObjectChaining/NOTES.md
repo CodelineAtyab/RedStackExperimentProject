@@ -1,21 +1,23 @@
 
--DTO stands for Data Transfer Object is  simple class used to transfer data between the client and the API without exposing the model directly.
+CustomerServiceTest: 14 tests
 
--request DTO contains the fields that the client is allowed to send.
+FeedbackServiceTest: 8 tests
 
--response DTO contains the fields that the API returns to the client.
+Total service tests: 22
 
-#Why do we separate them?
-separate request and response DTO because the client does not need to send or receive all the fields from the model.
+Testing Approach
 
-#Object Chaining: i used return this in CustomerResponse and FeedbackResponse to call multiple methods on the same object.
+Used JUnit 5.
 
-#What client no longer control: choose customer ID or feedback ID when creating an object because the service generates the ID automatically.
+Used @BeforeEach to create fresh service objects.
 
-#Source
--Trainer CustomerResponse.java
--Trainer CustomerController.java
+Used constructor injection to provide CustomerService to FeedbackService.
 
 
-#Blockers 
-no blocker 
+#Blockers
+no blockers
+
+#Test Results
+Tests run: 23, Failures: 0, Errors: 0, Skipped: 0
+
+BUILD SUCCESS
