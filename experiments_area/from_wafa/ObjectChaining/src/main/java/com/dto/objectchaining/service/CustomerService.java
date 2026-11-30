@@ -26,11 +26,19 @@ public class CustomerService {
         return foundCustomer != null;
     }
 
-    public ResponseEntity<List<Customer>> getAllCustomers() {
-        return ResponseEntity.status(200).body(customers);
+    public ResponseEntity<List<CustomerResponse>> getAllCustomers() {
+
+        List<CustomerResponse> responses = customers.stream()
+                .map(customer -> new CustomerResponse(customer.getName())
+                        .setCustomerId(customer.getId())
+                        .setMessage("Customers exists"))
+                .toList();
+
+        return ResponseEntity.status(200).body(responses);
     }
 
-    public ResponseEntity<?> getCustomer(String id) {
+    public ResponseEntity<CustomerResponse> getCustomer(String id) {
+
         Customer foundCustomer = customers.stream()
                 .filter(currCustomer -> currCustomer.getId().equals(id))
                 .findFirst()

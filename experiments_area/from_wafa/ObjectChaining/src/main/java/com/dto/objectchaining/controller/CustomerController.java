@@ -1,6 +1,5 @@
 package com.dto.objectchaining.controller;
 
-import com.dto.objectchaining.model.Customer;
 import com.dto.objectchaining.service.CustomerService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -17,12 +16,14 @@ import java.util.List;
         private CustomerService customerService;
 
         @GetMapping
-        public ResponseEntity<List<Customer>> getAllCustomers() {
+        public ResponseEntity<List<CustomerResponse>> getAllCustomers() {
             return customerService.getAllCustomers();
         }
 
         @GetMapping("/{id}")
-        public ResponseEntity<?> getCustomer(@PathVariable String id) {
+        public ResponseEntity<CustomerResponse> getCustomer(
+                @PathVariable String id) {
+
             return customerService.getCustomer(id);
         }
 
