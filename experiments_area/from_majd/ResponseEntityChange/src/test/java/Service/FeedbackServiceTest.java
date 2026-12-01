@@ -1,7 +1,7 @@
 
-package com.example.Service;
+package Service;
 
-import Service.FeedbackService;
+import com.example.Service.Feedback;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -26,7 +26,9 @@ public class FeedbackServiceTest {
 
         assertTrue(feedbackService.getFeedbackById("1").isPresent());
         assertEquals("Great service",
+
                 feedbackService.getFeedbackById("1").get().message);
+
     }
 
     @Test
