@@ -26,12 +26,13 @@ public class CustomerController {
 
     private int nextId = 1;   // the server creates ids, the client cannot send one
 
-    // not changed in this ticket
+    // 200, also when the list is empty
     @GetMapping
     public ResponseEntity<List<Customer>> getAll() {
         return ResponseEntity.ok(customerService.getAll());
     }
 
+    // 200, or 404 when the id in the path does not exist
     @GetMapping("/{id}")
     public ResponseEntity<CustomerResponse> getOne(@PathVariable String id) {
         Optional<Customer> found = customerService.getOne(id);
@@ -46,8 +47,15 @@ public class CustomerController {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(notFound);
     }
 
+    // 201, or 400 when name is missing or blank
     @PostMapping
     public ResponseEntity<CustomerResponse> create(@RequestBody CustomerRequest request) {
+        if (isBlank(request.getName())) {
+            CustomerResponse bad = new CustomerResponse(null, null)
+                    .setMessage("name is required");
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(bad);
+        }
+
         // request DTO -> model, by hand
         Customer customer = new Customer("c" + nextId++, request.getName());
         Customer created = customerService.create(customer);
@@ -58,7 +66,7 @@ public class CustomerController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
-    // not changed in this ticket
+    // 200 with the list (maybe empty), or 404 when the customer id in the path does not exist
     @GetMapping("/{id}/feedback")
     public ResponseEntity<?> getFeedbackOfCustomer(@PathVariable String id) {
         if (customerService.getOne(id).isEmpty()) {
@@ -68,5 +76,9 @@ public class CustomerController {
         return ResponseEntity.ok(result);
     }
 
-    // TODO: PUT /customers/{id} and DELETE /customers/{id}
+    // TODO: PUT /customers/{id} (200 / 400 / 404) and DELETE /customers/{id} (202 / 404)
+
+    private static boolean isBlank(String text) {
+        return text == null || text.isBlank();
+    }
 }
