@@ -1,11 +1,9 @@
 
 CustomerServiceTest: 14 tests
+FeedbackServiceTest: 10 tests
+Total service tests: 24
+Application test: 1
 
-FeedbackServiceTest: 8 tests
-
-Total service tests: 22
-
-Testing Approach
 
 Used JUnit 5.
 
@@ -18,6 +16,6 @@ Used constructor injection to provide CustomerService to FeedbackService.
 no blockers
 
 #Test Results
-Tests run: 23, Failures: 0, Errors: 0, Skipped: 0
+Tests run: 25, Failures: 0, Errors: 0, Skipped: 0
 
 BUILD SUCCESS

@@ -8,6 +8,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.ResponseEntity;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 public class FeedbackServiceTest {
@@ -33,6 +35,8 @@ public class FeedbackServiceTest {
 
         customerId = body.customerId;
     }
+
+
 
     @Test
     public void addFeedback_validFeedback_returns201() {
@@ -85,6 +89,39 @@ public class FeedbackServiceTest {
 
         assertEquals(404, response.getStatusCode().value());
     }
+
+
+    @Test
+    public void getAllFeedback_emptyList_returnsEmptyList() {
+
+        ResponseEntity<List<FeedbackResponse>> response =
+                feedbackService.getAllFeedback();
+
+        List<FeedbackResponse> body = response.getBody();
+
+        assertNotNull(body);
+        assertTrue(body.isEmpty());
+    }
+
+    @Test
+    public void getAllFeedback_afterAdding_returnsOneFeedback() {
+
+        FeedbackRequest request = new FeedbackRequest();
+        request.customerId = customerId;
+        request.message = "Excellent service";
+
+        feedbackService.addFeedback(request);
+
+        ResponseEntity<List<FeedbackResponse>> response =
+                feedbackService.getAllFeedback();
+
+        List<FeedbackResponse> body = response.getBody();
+
+        assertNotNull(body);
+        assertEquals(1, body.size());
+    }
+
+
 
     @Test
     public void getFeedback_existingId_returns200() {
