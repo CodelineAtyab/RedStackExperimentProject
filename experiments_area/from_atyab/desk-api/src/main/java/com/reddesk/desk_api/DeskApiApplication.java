@@ -9,7 +9,6 @@ public class DeskApiApplication {
 	public static void main(String[] args) {
 
 		SpringApplication.run(DeskApiApplication.class, args);
-		// GreetingsController controller = new GreetingsController();
 	}
 
 }
