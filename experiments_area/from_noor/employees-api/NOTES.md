@@ -428,5 +428,40 @@ I used 202 Accepted for DELETE because it was required in this task.
 I learned how to use ResponseEntity with different HTTP status codes.
 The challenging part was choosing the correct status code for each case.
 
+--------------------------
 
+
+## Task #710 - Customer Id in a Header
+
+### Automatic Postman Headers
+Postman automatically adds the following headers:
+- Host
+- User-Agent
+- Accept
+
+### What is @RequestHeader?
+I learned that @RequestHeader reads data from the header,
+while @RequestBody reads data from the body.
+
+### Postman Testing
+- Missing header: 400 Bad Request.
+- Valid header and body: 201 Created.
+- Blank header: 400 Bad Request.
+- Invalid customer ID: 400 Bad Request.
+- Missing message: 400 Bad Request.
+- Blank message: 400 Bad Request.
+- Missing rating: 400 Bad Request.
+- Lowercase header: 201 Created.
+- Customer ID in header and body: 201 Created.
+- GET feedback: 200 OK.
+
+### Header Case Sensitivity
+I tried changing X-Customer-Id to x-customer-id in Postman, and both worked.
+I learned that header names are not case-sensitive.
+
+### Observation
+I tried sending different customer IDs in the header
+and body. The API used the customer ID from the header
+and ignored the one in the body because we used
+@RequestHeader to read the customer ID.
 
