@@ -10,10 +10,12 @@
 package com.example.employee_api.Controller;
 
 import java.util.List;
+import java.util.Optional;
 
 import com.example.employee_api.Model.Employee;
 import com.example.employee_api.Service.EmployeeService;
-import com.example.employee_api.dto.*;
+import com.example.employee_api.dto.EmployeeRequest;
+import com.example.employee_api.dto.EmployeeResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -42,40 +44,59 @@ public class EmployeeController {
 
     @GetMapping("/{id}")
     public ResponseEntity<?> getEmployeeById(@PathVariable String id) {
-        return employeeService.getEmployeeById(id)
-                .<ResponseEntity<?>>map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND)
-                        .body("Employee with ID " + id + " not found."));
+        Optional<Employee> employee = employeeService.getEmployeeById(id);
+        if (employee.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Employee with ID " + id + " not found.");
+        }
+
+        return ResponseEntity.ok(employee.get());
     }
 
     @PostMapping
-    public ResponseEntity<EmployeeResponse> createEmployee(@RequestBody EmployeeRequest employeeRequest) {
+    public ResponseEntity<?> createEmployee(@RequestBody(required = false) EmployeeRequest employeeRequest) {
+        if (employeeRequest == null || employeeRequest.name == null || employeeRequest.name.isBlank()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Employee name is required.");
+        }
+
         Employee employee = employeeService.createEmployee(new Employee(null, employeeRequest.name));
-        EmployeeResponse employeeResponse = new EmployeeResponse(employee.getName(), employee.getId()).setMessage("Employee Created");
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(employeeResponse);
+        EmployeeResponse employeeResponse = new EmployeeResponse(employee.getName(), employee.getId());
+        employeeResponse.setMessage("Employee Created");
+        return ResponseEntity.status(HttpStatus.CREATED).body(employeeResponse);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<?> updateEmployee(@PathVariable String id, @RequestBody Employee updatedEmployee) {
-        return employeeService.updateEmployee(id, updatedEmployee)
-                .<ResponseEntity<?>>map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND)
-                        .body("Employee with ID " + id + " not found."));
+    public ResponseEntity<?> updateEmployee(
+            @PathVariable String id,
+            @RequestBody(required = false) Employee updatedEmployee) {
+        if (employeeService.getEmployeeById(id).isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Employee with ID " + id + " not found.");
+        }
+        if (updatedEmployee == null || updatedEmployee.getName() == null || updatedEmployee.getName().isBlank()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Employee name is required.");
+        }
+
+        Optional<Employee> employee = employeeService.updateEmployee(id, updatedEmployee);
+        if (employee.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Employee with ID " + id + " not found.");
+        }
+
+        return ResponseEntity.ok(employee.get());
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteEmployee(@PathVariable String id) {
-        return employeeService.deleteEmployee(id)
-                .<ResponseEntity<?>>map(employee -> ResponseEntity.ok(
-                        "Employee with ID " + employee.getId() + " deleted successfully."))
-                .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND)
-                        .body("Employee with ID " + id + " not found."));
+        Optional<Employee> employee = employeeService.deleteEmployee(id);
+        if (employee.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Employee with ID " + id + " not found.");
+        }
+
+        String message = "Employee with ID " + employee.get().getId() + " deleted successfully.";
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(message);
     }
 
     @DeleteMapping
     public ResponseEntity<String> deleteAllEmployees(
             @RequestParam(required = false, defaultValue = "false") boolean confirm) {
-        return ResponseEntity.ok(employeeService.deleteAllEmployees(confirm));
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(employeeService.deleteAllEmployees(confirm));
     }
 }

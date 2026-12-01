@@ -135,3 +135,73 @@ Issue #710 — Customer ID header
 - Postman tests: request—201; missing header—400; unknown customer ID—400; blank message—400; lowercase header—201; GET feedback list—200..
 
 Blockers: No blockers.
+
+# Issue #761 — Feedback enum and security
+
+## Part 2: Default Spring Security behaviour
+
+- Browser before login:Spring Security shows a login form when the browser requests `/feedback`.
+- Browser after login: After logging in as `user` with the generated password, the browser can access `/feedback` and see the feedback response.
+- Cookie name:`JSESSIONID` 
+- Postman GET without credentials: status `401 Unauthorized`.
+- Postman GET with Basic Auth user and generated password: status `200 OK`.
+- Removing the cookie or logging out: Removing the session cookie -> the browser is no longer recognized as logged in. Logging out ends the session; a later request requires login again.
+
+### Cookies and sessions
+
+A cookie is a small value a website asks the browser to store. The browser sends it back with later requests to that website.
+
+A session is data the server keeps for a client, such as whether the client has logged in. The cookie usually contains a session identifier, which the server uses to find the session.
+
+Session-based authentication works by having the user log in, after which the server creates an authenticated session and sends the browser a cookie with its identifier. The browser sends that cookie on later requests, and the server uses it to recognize the logged-in user.
+
+Sources:
+- [Spring Boot: Spring Security](https://docs.spring.io/spring-boot/reference/web/spring-security.html)
+- [MDN: HTTP cookies](https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies)
+
+
+# Part 3: Basic Auth and roles
+
+### Authentication and authorization
+
+Authentication checks **who you are**. Authorization checks **what you may do**. Missing or incorrect credentials return **401 Unauthorized**. A customer trying to delete feedback gets **403 Forbidden**.
+
+### RBAC
+
+RBAC assigns permissions to roles. In this API, both `ADMIN` and `CUSTOMER` can GET and POST feedback. Only `ADMIN` can DELETE feedback.
+
+### HTTP Basic and sessions
+
+HTTP Basic sends a Base64-encoded username and password with each request. Base64 is not encryption, so HTTPS is needed to protect the credentials.
+
+Session-based authentication sends a session cookie after login. The server uses it to find the user’s session.
+
+Basic Auth is easy to test, but sends credentials with every request. Sessions avoid resending the password, but require the server to keep session data and the client to keep the cookie.
+
+### JWT and OAuth
+
+**JWT:** A token with a header, payload, and signature. Its payload is encoded, not automatically secret. JWT is not implemented in this task.
+
+**OAuth:** Lets an application request limited access to someone’s resources without receiving their password. The client requests access, the resource owner owns the data, and the authorization server grants access. OAuth is not implemented in this task.
+
+Sources:
+- [Spring Security: Authorize HTTP requests](https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html)
+- [RFC 7519: JWT](https://www.rfc-editor.org/rfc/rfc7519)
+- [RFC 6749: OAuth 2.0](https://www.rfc-editor.org/rfc/rfc6749)
+
+
+
+## Part 3 Postman results
+
+| Method and URL | Authorization | Status |
+|---|---|---:|
+| GET /feedback | None | 401 |
+| GET /feedback | Basic Auth: wrong password | 401 |
+| GET /feedback | Basic Auth: customer | 200 |
+| GET /feedback | Basic Auth: admin | 200 |
+| POST /feedback | Basic Auth: customer | 201 |
+| POST /feedback | Basic Auth: admin | 201 |
+| DELETE /feedback/{id} | Basic Auth: customer | 403 |
+| DELETE /feedback/{id} | Basic Auth: admin | 202 |
+
+Blockers: No blockers.

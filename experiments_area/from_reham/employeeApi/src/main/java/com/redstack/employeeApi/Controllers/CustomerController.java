@@ -69,17 +69,19 @@ public class CustomerController {
     @PostMapping
     public ResponseEntity<CustomerResponse> createCustomer(
             @RequestBody CustomerRequest request) {
-
+        if (request.getName() == null || request.getName().isBlank()) {
+            CustomerResponse response = new CustomerResponse(
+                    null, null, "Name is required"
+            );
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+        }
         Customer customer = new Customer(null, request.getName());
-
         Customer savedCustomer = customerService.addCustomer(customer);
-
         CustomerResponse response = new CustomerResponse(
                 savedCustomer.getId(),
                 savedCustomer.getName(),
                 "Created"
         ).setMessage("Customer created successfully");
-
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
@@ -88,6 +90,9 @@ public class CustomerController {
     public ResponseEntity<?> updateCustomer(
             @PathVariable String id,
             @RequestBody Customer customer) {
+        if (customer.getName() == null || customer.getName().isBlank()) {
+            return ResponseEntity.badRequest().body("Customer name is required");
+        }
 
         Customer updatedCustomer = customerService.updateCustomer(id, customer);
 
@@ -95,7 +100,6 @@ public class CustomerController {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body("Customer with id " + id + " not found");
         }
-
         return ResponseEntity.ok("Customer updated");
     }
 
@@ -111,7 +115,7 @@ public class CustomerController {
 
         customerService.deleteCustomer(id);
 
-        return ResponseEntity.ok("Customer deleted");
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body("Customer deleted");
     }
 
 
