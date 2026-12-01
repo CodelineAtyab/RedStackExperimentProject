@@ -1,3 +1,4 @@
+
 # Customer and Feedback API — Development Notes
 
 # Part 1 — Request and Response DTOs (#682)
@@ -120,7 +121,7 @@ In this task, I used JUnit to test the service methods directly without starting
 
 A total of 22 service unit tests were implemented. The additional test was the existing Spring Boot application test.
 
-All 23 tests passed in my separate development project.
+All 23 tests passed in both my separate development project and the Git repository, with no failures, errors or skipped tests.
 
 ## Bugs and Observations
 
@@ -144,7 +145,7 @@ Maven could not delete the generated files inside the target directory. The susp
 
 **Solution:**
 
-After troubleshooting the target directory issue, I reran the tests successfully using the Maven wrapper.
+After troubleshooting the target directory issue, I reran the tests successfully.
 
 ### 2. Maven Wrapper Not Found
 
@@ -226,9 +227,12 @@ This indicates that two dependencies provide the same JSONObject class. The warn
 
 ## Maven Test Output
 
-The following output was obtained from my separate development project:
+The following output was obtained after running the tests inside the Git repository:
 
 ```text
+[INFO] Running com.SpringCustomer.feedback.FeedbackApplicationTests
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+
 [INFO] Running com.SpringCustomer.feedback.services.CustomerServiceTest
 [INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0
 
@@ -239,6 +243,7 @@ The following output was obtained from my separate development project:
 [INFO] Tests run: 23, Failures: 0, Errors: 0, Skipped: 0
 
 [INFO] BUILD SUCCESS
+[INFO] Total time: 6.115 s
 ```
 
 ## What I Learned
@@ -250,3 +255,7 @@ The following output was obtained from my separate development project:
 - How to troubleshoot Maven compilation and build errors.
 - How to use Git stash and merge dependent feature branches without losing my work.
 
+## Sources
+
+- Trainer's Service Unit Testing assignment (#708).
+- Trainer's FeedbackServiceTest example on the `feature/our-first-rest-api` branch.
