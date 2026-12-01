@@ -4,11 +4,13 @@ package com.noor.employeesapi.controller;
 import com.noor.employeesapi.dto.FeedbackRequest;
 import com.noor.employeesapi.dto.FeedbackResponse;
 import com.noor.employeesapi.model.Feedback;
+import com.noor.employeesapi.service.CustomerService;
 import com.noor.employeesapi.service.FeedbackService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import com.noor.employeesapi.dto.FeedbackCreateRequest;
 
 import java.util.List;
 import java.util.UUID;
@@ -19,6 +21,8 @@ public class FeedbackController {
 
     @Autowired
     private FeedbackService feedbackService;
+    @Autowired
+    private CustomerService customerService;
 
     private FeedbackResponse toResponse(Feedback feedback) {
         return new FeedbackResponse()
@@ -29,33 +33,73 @@ public class FeedbackController {
     }
 
     @GetMapping
-    public List<FeedbackResponse> getAllFeedback() {
-        return feedbackService.getAllFeedback()
-                .stream()
-                .map(this::toResponse)
-                .toList();
+    public ResponseEntity<List<FeedbackResponse>> getAllFeedback() {
+        return ResponseEntity.ok(
+                feedbackService.getAllFeedback()
+                        .stream()
+                        .map(this::toResponse)
+                        .toList());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<FeedbackResponse> getFeedbackById(
+    public ResponseEntity<?> getFeedbackById(
             @PathVariable String id) {
 
-        Feedback feedback = feedbackService.getFeedbackById(id);
+        Feedback feedback = feedbackService.
+                getFeedbackById(id);
 
         if (feedback == null) {
-            return ResponseEntity.notFound().build();
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body("Feedback not found");
         }
 
         return ResponseEntity.ok(toResponse(feedback));
     }
+    @GetMapping("/customer/{customerId}")
+    public ResponseEntity<?> getFeedbackByCustomer(
+            @PathVariable String customerId) {
 
+        if (customerService.getCustomerById(customerId) == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body("Customer not found");
+        }
+
+        List<FeedbackResponse> responses =
+                feedbackService.getFeedbackByCustomer(customerId)
+                        .stream()
+                        .map(this::toResponse)
+                        .toList();
+
+        return ResponseEntity.ok(responses);
+    }
     @PostMapping
-    public ResponseEntity<FeedbackResponse> addFeedback(
-            @RequestBody FeedbackRequest request) {
+    public ResponseEntity<?> addFeedback(
+            @RequestHeader(value = "X-Customer-Id", required = false) String customerId,
+            @RequestBody FeedbackCreateRequest request) {
+
+        if (customerId == null || customerId.isBlank()) {
+            return ResponseEntity.badRequest()
+                    .body("X-Customer-Id header is required");
+        }
+
+        if (request.getMessage() == null || request.getMessage().isBlank()) {
+            return ResponseEntity.badRequest()
+                    .body("Message is required");
+        }
+
+        if (request.getRating() == null) {
+            return ResponseEntity.badRequest()
+                    .body("Rating is required");
+        }
+
+        if (customerService.getCustomerById(customerId) == null) {
+            return ResponseEntity.badRequest()
+                    .body("customer " + customerId + " does not exist");
+        }
 
         Feedback feedback = new Feedback(
                 UUID.randomUUID().toString(),
-                request.getCustomerId(),
+                customerId,
                 request.getMessage(),
                 request.getRating()
         );
@@ -67,9 +111,20 @@ public class FeedbackController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<FeedbackResponse> updateFeedback(
+    public ResponseEntity<?> updateFeedback(
             @PathVariable String id,
             @RequestBody FeedbackRequest request) {
+
+        if (request.getCustomerId() == null || request.getCustomerId().isBlank()
+                || request.getMessage() == null || request.getMessage().isBlank()) {
+            return ResponseEntity.badRequest()
+                    .body("Customer ID and message are required");
+        }
+
+        if (customerService.getCustomerById(request.getCustomerId()) == null) {
+            return ResponseEntity.badRequest()
+                    .body("Customer not found");
+        }
 
         Feedback updated = new Feedback(
                 id,
@@ -81,32 +136,24 @@ public class FeedbackController {
         Feedback feedback = feedbackService.updateFeedback(id, updated);
 
         if (feedback == null) {
-            return ResponseEntity.notFound().build();
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body("Feedback not found");
         }
 
         return ResponseEntity.ok(toResponse(feedback));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteFeedback(@PathVariable String id) {
+    public ResponseEntity<String> deleteFeedback(@PathVariable String id) {
 
         if (feedbackService.deleteFeedback(id)) {
-            return ResponseEntity.noContent().build();
+            return ResponseEntity.accepted()
+                    .body("Feedback deleted successfully");
         }
 
-        return ResponseEntity.notFound().build();
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body("Feedback not found");
     }
 
-    @GetMapping("/customer/{customerId}")
-    public ResponseEntity<List<FeedbackResponse>> getFeedbackByCustomer(
-            @PathVariable String customerId) {
 
-        List<FeedbackResponse> responses =
-                feedbackService.getFeedbackByCustomer(customerId)
-                        .stream()
-                        .map(this::toResponse)
-                        .toList();
-
-        return ResponseEntity.ok(responses);
-    }
 }
