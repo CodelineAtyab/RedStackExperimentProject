@@ -4,97 +4,83 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.NoSuchElementException;
 
 @RestController
 @RequestMapping("/feedback")
 public class FeedbackController {
+    private final FeedbackService feedbackService;
+    private final CustomerService customerService;
 
-    private final Datastore store;
-
-    public FeedbackController(Datastore store) {
-        this.store = store;
+    public FeedbackController(FeedbackService feedbackService, CustomerService customerService) {
+        this.feedbackService = feedbackService;
+        this.customerService = customerService;
     }
 
     @GetMapping
     public List<FeedbackResponse> getAllFeedback() {
-        return store.getFeedbackList().stream()
-                .map(f -> new FeedbackResponse(f.id(), f.message(), f.customerId())
-                        .setStatusMessage("Feedback exists"))
-                .toList();
+        List<FeedbackResponse> result = new ArrayList<>();
+        for (Feedback f : feedbackService.getAllFeedbacks()) {
+            result.add(new FeedbackResponse(f.getId(), f.getMessage(), f.getCustomerId()).setStatusMessage("Feedback exists"));
+        }
+        return result;
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<FeedbackResponse> getFeedbackById(@PathVariable String id) {
-        Feedback feedback = store.getFeedbackList().stream()
-                .filter(f -> f.id().equals(id))
-                .findFirst()
-                .orElse(null);
-
-        if (feedback == null) {
-            FeedbackResponse notFound = new FeedbackResponse(id, null, null)
-                    .setStatusMessage("Feedback with ID " + id + " not found.");
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(notFound);
+        try {
+            Feedback f = feedbackService.getFeedbackById(id);
+            return ResponseEntity.ok(new FeedbackResponse(f.getId(), f.getMessage(), f.getCustomerId()).setStatusMessage("Feedback exists"));
+        } catch (NoSuchElementException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(new FeedbackResponse(id, null, null).setStatusMessage("Feedback with ID " + id + " not found."));
         }
-
-        FeedbackResponse response = new FeedbackResponse(feedback.id(), feedback.message(), feedback.customerId())
-                .setStatusMessage("Feedback exists");
-        return ResponseEntity.ok(response);
     }
 
     @PostMapping
-    public ResponseEntity<FeedbackResponse> createFeedback(@RequestBody FeedbackRequest request) {
-        boolean customerExists = store.getCustomers().stream()
-                .anyMatch(c -> c.id().equals(request.customerId));
-
-        if (!customerExists) {
-            FeedbackResponse missingCustomer = new FeedbackResponse(request.id, request.message, request.customerId)
-                    .setStatusMessage("Customer ID '" + request.customerId + "' does not exist.");
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(missingCustomer);
+    public ResponseEntity<FeedbackResponse> createFeedback(@RequestBody FeedbackRequest req) {
+        try {
+            customerService.getCustomerById(req.customerId);
+        } catch (NoSuchElementException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(new FeedbackResponse(req.id, req.message, req.customerId)
+                            .setStatusMessage("Customer ID '" + req.customerId + "' does not exist."));
         }
 
-        Feedback feedback = new Feedback(request.id, request.message, request.customerId);
-        store.getFeedbackList().add(feedback);
-
-        FeedbackResponse response = new FeedbackResponse(feedback.id(), feedback.message(), feedback.customerId())
-                .setStatusMessage("Created");
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        Feedback f = feedbackService.createFeedback(req.id, req.message, req.customerId);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(new FeedbackResponse(f.getId(), f.getMessage(), f.getCustomerId()).setStatusMessage("Created"));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<FeedbackResponse> updateFeedback(@PathVariable String id, @RequestBody FeedbackRequest incoming) {
-        boolean customerExists = store.getCustomers().stream()
-                .anyMatch(c -> c.id().equals(incoming.customerId));
-
-        if (!customerExists) {
-            FeedbackResponse missingCustomer = new FeedbackResponse(id, incoming.message, incoming.customerId)
-                    .setStatusMessage("Associated Customer ID '" + incoming.customerId + "' does not exist.");
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(missingCustomer);
+    public ResponseEntity<FeedbackResponse> updateFeedback(@PathVariable String id, @RequestBody FeedbackRequest req) {
+        try {
+            customerService.getCustomerById(req.customerId);
+        } catch (NoSuchElementException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(new FeedbackResponse(id, req.message, req.customerId)
+                            .setStatusMessage("Associated Customer ID '" + req.customerId + "' does not exist."));
         }
 
-        List<Feedback> list = store.getFeedbackList();
-        for (int i = 0; i < list.size(); i++) {
-            if (list.get(i).id().equals(id)) {
-                Feedback updated = new Feedback(id, incoming.message, incoming.customerId);
-                list.set(i, updated);
-
-                FeedbackResponse response = new FeedbackResponse(updated.id(), updated.message(), updated.customerId())
-                        .setStatusMessage("Updated");
-                return ResponseEntity.ok(response);
-            }
+        try {
+            Feedback f = feedbackService.updateFeedback(id, req.message);
+            return ResponseEntity.ok(new FeedbackResponse(f.getId(), f.getMessage(), f.getCustomerId()).setStatusMessage("Updated"));
+        } catch (NoSuchElementException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(new FeedbackResponse(id, null, null).setStatusMessage("Feedback with ID " + id + " not found."));
         }
-
-        FeedbackResponse notFound = new FeedbackResponse(id, null, null)
-                .setStatusMessage("Feedback with ID " + id + " not found.");
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(notFound);
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<String> deleteFeedback(@PathVariable String id) {
-        boolean removed = store.getFeedbackList().removeIf(f -> f.id().equals(id));
-        if (!removed) {
-            return ResponseEntity.status(404).body("Feedback with ID " + id + " not found.");
+        try {
+            feedbackService.deleteFeedback(id);
+            return ResponseEntity.ok("Successfully deleted feedback with ID: " + id);
+        } catch (NoSuchElementException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body("Feedback with ID " + id + " not found.");
         }
-        return ResponseEntity.ok("Successfully deleted feedback with ID: " + id);
     }
 }

@@ -222,3 +222,17 @@ Handling null and blank values correctly required attention to the order of chec
 
 No blockers.
 
+
+***
+#710 - Customer ID in a header
+
+- Postman headers: Content-Type, User-Agent and Accept (confirm in Postman).
+- @RequestHeader reads X-Customer-Id from the header instead of the body.
+- Required header: Spring returns 400 if missing; setting required to false lets me return my own message (original response body: confirm in Postman).
+- Lowercase header: header names are case-insensitive, so it should work the same.
+- Conflicting IDs: only the header ID is used if the extra body field is accepted.
+- Expected results: valid request 201, invalid header or body 400, GET 200.
+- Hardest part: checking id if blank or null, it has to be in a certain order
+- no blockers
+
+Source: [Spring RequestHeader](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods/requestheader.html)

@@ -46,13 +46,16 @@ public class FeedbackController {
 
 
     @PostMapping
-    public ResponseEntity<?> newFeedback(@RequestBody FeedbackRequest newFeed){
-        if((newFeed.id == null || newFeed.id.isBlank()) || (newFeed.message == null || newFeed.message.isBlank()) || (newFeed.customerId == null || newFeed.customerId.isBlank())){
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Feedback ID, message and customer ID are required and cannot be blank.");
+    public ResponseEntity<?> newFeedback(@RequestBody FeedbackRequest newFeed, @RequestHeader(value = "X-Customer-Id", required = false) String customerId){
+        if(customerId == null || customerId.isBlank() ){
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("X-Customer-Id header is required and cannot be blank.");
+        }
+        if((newFeed.id == null || newFeed.id.isBlank()) || (newFeed.message == null || newFeed.message.isBlank())){
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Feedback ID and message are required and cannot be blank.");
         }
         boolean found = false;
         for(Customer customer : listOfCustomers){
-            if(customer.id.equals(newFeed.customerId)){
+            if(customer.id.equals(customerId)){
                 found = true;
                 break;
             }
@@ -62,7 +65,7 @@ public class FeedbackController {
                     .status(HttpStatus.BAD_REQUEST)
                     .body("Customer does not exist.");
         }
-        Feedback feed =new Feedback(newFeed.id,newFeed.message,newFeed.customerId);
+        Feedback feed =new Feedback(newFeed.id,newFeed.message,customerId);
         listOfFeedback.add(feed);
         FeedbackResponse response = new FeedbackResponse(feed.message,feed.customerId, feed.id);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
