@@ -50,7 +50,7 @@ public class FeedbackService {
     public FeedbackController.Feedback updatee(String id, FeedbackController.Feedback newFeed){
         for (int i = 0; i < listOfFeedback.size(); i++) {
             if(listOfFeedback.get(i).id().equals(id)){
-                FeedbackController.Feedback xx = new FeedbackController.Feedback(listOfFeedback.get(i).id(), newFeed.message(), listOfFeedback.get(i).customerId());
+                FeedbackController.Feedback xx = new FeedbackController.Feedback(listOfFeedback.get(i).id(), newFeed.message(), listOfFeedback.get(i).customerId(),newFeed.type());
                 listOfFeedback.set(i,xx);
                 return xx;
             }

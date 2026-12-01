@@ -1,10 +1,9 @@
 package com.employee.api.controllers;
 
 import com.employee.api.models.Employee;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
+import com.employee.api.services.EmployeesServices;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.ArrayList;
 
@@ -12,97 +11,44 @@ import java.util.ArrayList;
 @RequestMapping(path = "/employees")
 public class EmployeeControllers {
 
-    // Stores employees in an ArrayList
-    ArrayList<Employee> employees = new ArrayList<>();
+    @Autowired
+    EmployeesServices employeeService;
 
-    // Adding and returning an employee
+    // Add and return an employee
     @PostMapping
-    public Employee AddEmloyee(@RequestBody Employee newEmployee) {
-        employees.add(newEmployee); // Add the new employee to the list
-        return newEmployee; // Return the added employee
+    public Employee addEmployee(@RequestBody Employee newEmployee) {
+        return employeeService.addEmployee(newEmployee);
     }
 
-    // Listing all employees
+    // List all employees
     @GetMapping
     public ArrayList<Employee> getListEmployee() {
-        return employees; // Return the entire employee list
+        return employeeService.getAllEmployees();
     }
 
-    // Getting an employee by ID
+    // Get an employee by ID
     @GetMapping(path = "/{id}")
-    public Employee getEmployeeByid(@PathVariable String id) {
-
-        // Search for an employee whose ID matches the provided ID
-        Employee employee = employees.stream()
-                .filter(e -> e.id.equals(id))
-                .findFirst()
-                .orElse(null);
-
-        // If the employee does not exist, return 404 Not Found
-        if (employee == null) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Employee not found");
-        }
-
-        return employee; // Return the found employee (200 OK)
+    public Employee getEmployeeById(@PathVariable String id) {
+        return employeeService.getEmployeeById(id);
     }
 
-    // Updating an employee's name by ID
+    // Update an employee's name by ID
     @PutMapping(path = "/{id}")
-    public Employee updateEmployeeid(@PathVariable String id, @RequestBody Employee updateEmployee) {
-
-        // Search for the employee that needs to be updated
-        Employee findEmployee = employees.stream()
-                .filter(e -> e.id.equals(id))
-                .findFirst()
-                .orElse(null);
-
-        // If the employee does not exist, return 404 Not Found
-        if (findEmployee == null) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Employee not found");
-        }
-
-        // Update the existing employee's name
-        findEmployee.name = updateEmployee.name;
-
-        return findEmployee; // Return the updated employee (200 OK)
+    public Employee updateEmployee(@PathVariable String id,
+                                   @RequestBody Employee updateEmployee) {
+        return employeeService.updateEmployee(id, updateEmployee);
     }
 
-    // Deleting an employee by ID
+    // Delete an employee by ID
     @DeleteMapping(path = "/{id}")
-    public String deleteEmployeeid(@PathVariable String id) {
-
-        // Search for the employee to be deleted
-        Employee deleteEmployee = employees.stream()
-                .filter(e -> e.id.equals(id))
-                .findFirst()
-                .orElse(null);
-
-        // If the employee does not exist, return 404 Not Found
-        if (deleteEmployee == null) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Employee not found");
-        }
-
-        // Remove the employee from the list
-        employees.remove(deleteEmployee);
-
-        return deleteEmployee.name + " removed"; // Return a confirmation message (200 OK)
+    public String deleteEmployee(@PathVariable String id) {
+        return employeeService.deleteEmployee(id);
     }
 
-    // Emptying the entire employee list (requires confirmation)
+    // Delete all employees (requires ?confirm=true)
     @DeleteMapping
-    public ResponseEntity<String> deleteAllEmployees(
+    public String deleteAllEmployees(
             @RequestParam(defaultValue = "false") boolean confirm) {
-
-        // If confirmation is not true do not delete anything.
-        if (!confirm) {
-            return ResponseEntity.badRequest()
-                    .body("Deletion not allowed. Please use ?confirm=true to delete all employees.");
-        }
-
-        // If confirmation is true, clear the entire employee list
-        employees.clear();
-
-        // Return a successful response
-        return ResponseEntity.ok("All employees have been deleted successfully.");
+        return employeeService.deleteAllEmployees(confirm);
     }
 }

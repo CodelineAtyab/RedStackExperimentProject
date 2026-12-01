@@ -222,3 +222,45 @@ Handling null and blank values correctly required attention to the order of chec
 
 No blockers.
 
+
+***
+#710 - Customer ID in a header
+
+- Postman headers: Content-Type, User-Agent and Accept (confirm in Postman).
+- @RequestHeader reads X-Customer-Id from the header instead of the body.
+- Required header: Spring returns 400 if missing; setting required to false lets me return my own message (original response body: confirm in Postman).
+- Lowercase header: header names are case-insensitive, so it should work the same.
+- Conflicting IDs: only the header ID is used if the extra body field is accepted.
+- Expected results: valid request 201, invalid header or body 400, GET 200.
+- Hardest part: checking id if blank or null, it has to be in a certain order
+- no blockers
+
+Source: [Spring RequestHeader](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods/requestheader.html)
+
+***
+#761 - Enum and Spring Security
+
+- Enum: FeedbackType limits feedback to PRAISE, COMPLAIN and SUGGESTION.
+- Invalid type: banana returned 400 Bad Request with Spring's generic error body.
+- Default login: Spring showed a login page before authentication and the feedback list after login.
+- Cookie: the server creates a cookie, the client stores it and sends it back with matching requests.
+- Session: the server stores login state and uses the JSESSIONID cookie to identify the session.
+- Postman: without credentials returned 401, and GET with the generated credentials returned 200.
+- Authentication vs authorization: authentication checks who I am (401 on failure), while authorization checks what I can do (403 when access is denied).
+- RBAC: ADMIN and CUSTOMER can read and create feedback, but only ADMIN can delete it, making permissions easier to manage by role.
+- HTTP Basic: sends the username and password as Base64 in the Authorization header, which is encoding, not encryption, so HTTPS is needed.
+- Basic vs session: Basic sends credentials with each request, while session authentication sends a session ID and requires server-side session storage.
+- JWT: a typical signed JWT contains a header, payload and signature, allowing claims to be verified without storing a session for each token.
+- OAuth: lets a client obtain limited access to resources on behalf of the resource owner through an authorization server without sharing the owner's password.
+- CSRF: protects against unwanted requests, and I added a CSRF endpoint to obtain valid tokens for Postman while keeping protection enabled.
+- Blocker encountered: POST returned 401 Unauthorized even though authenticated GET returned 200 OK; CSRF token handling was added to address this.
+- Hardest part: understanding CSRF and the difference between authentication and authorization.
+
+Sources:
+- [MDN - Cookies](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies)
+- [MDN - Session management](https://developer.mozilla.org/en-US/docs/Web/Security/Authentication/Session_management)
+- [Spring Security - Basic authentication](https://docs.spring.io/spring-security/reference/servlet/authentication/passwords/basic.html)
+- [Spring Security - Authorization](https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html)
+- [Spring Security - CSRF](https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html)
+- [RFC 7519 - JWT](https://www.rfc-editor.org/rfc/rfc7519)
+- [RFC 6749 - OAuth](https://www.rfc-editor.org/rfc/rfc6749)
