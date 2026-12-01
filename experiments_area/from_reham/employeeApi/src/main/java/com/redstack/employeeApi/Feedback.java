@@ -1,6 +1,6 @@
 package com.redstack.employeeApi;
 
-import com.redstack.employeeApi.dto.FeedbackType;
+import com.redstack.employeeApi.enums.FeedbackType;
 
 public class Feedback {
     private String id;

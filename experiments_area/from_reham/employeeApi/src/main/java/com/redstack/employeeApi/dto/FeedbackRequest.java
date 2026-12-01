@@ -1,6 +1,8 @@
 
 package com.redstack.employeeApi.dto;
 
+import com.redstack.employeeApi.enums.FeedbackType;
+
 public class FeedbackRequest {
 
     private String comment;
