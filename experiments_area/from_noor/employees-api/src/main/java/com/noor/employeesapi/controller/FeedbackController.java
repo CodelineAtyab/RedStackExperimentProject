@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import com.noor.employeesapi.dto.FeedbackCreateRequest;
 
 import java.util.List;
 import java.util.UUID;
@@ -71,24 +72,34 @@ public class FeedbackController {
 
         return ResponseEntity.ok(responses);
     }
-
     @PostMapping
-    public ResponseEntity<?> addFeedback(@RequestBody FeedbackRequest request) {
+    public ResponseEntity<?> addFeedback(
+            @RequestHeader(value = "X-Customer-Id", required = false) String customerId,
+            @RequestBody FeedbackCreateRequest request) {
 
-        if (request.getCustomerId() == null || request.getCustomerId().isBlank()
-                || request.getMessage() == null || request.getMessage().isBlank()) {
+        if (customerId == null || customerId.isBlank()) {
             return ResponseEntity.badRequest()
-                    .body("Customer ID and message are required");
+                    .body("X-Customer-Id header is required");
         }
 
-        if (customerService.getCustomerById(request.getCustomerId()) == null) {
+        if (request.getMessage() == null || request.getMessage().isBlank()) {
             return ResponseEntity.badRequest()
-                    .body("Customer not found");
+                    .body("Message is required");
+        }
+
+        if (request.getRating() == null) {
+            return ResponseEntity.badRequest()
+                    .body("Rating is required");
+        }
+
+        if (customerService.getCustomerById(customerId) == null) {
+            return ResponseEntity.badRequest()
+                    .body("customer " + customerId + " does not exist");
         }
 
         Feedback feedback = new Feedback(
                 UUID.randomUUID().toString(),
-                request.getCustomerId(),
+                customerId,
                 request.getMessage(),
                 request.getRating()
         );
@@ -98,7 +109,6 @@ public class FeedbackController {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(toResponse(savedFeedback));
     }
-
 
     @PutMapping("/{id}")
     public ResponseEntity<?> updateFeedback(
