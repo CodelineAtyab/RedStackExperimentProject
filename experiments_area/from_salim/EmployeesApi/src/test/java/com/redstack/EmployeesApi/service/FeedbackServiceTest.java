@@ -1,5 +1,6 @@
 package com.redstack.EmployeesApi.service;
 
+import com.redstack.EmployeesApi.enums.FeedbackType;
 import com.redstack.EmployeesApi.model.Customer;
 import com.redstack.EmployeesApi.model.Feedback;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,14 +31,14 @@ public class FeedbackServiceTest {
 
     @Test
     void createFeedback_knownCustomer_assignsId() {
-        Feedback result = service.createFeedback(new Feedback(null, "Great", "C1")).orElseThrow();
+        Feedback result = service.createFeedback(new Feedback(null, "Great", "C1", FeedbackType.PRAISE)).orElseThrow();
 
         assertEquals("F1", result.id);
     }
 
     @Test
     void updateFeedback_unknownId_returnsEmptyOptional() {
-        assertTrue(service.updateFeedback("missing", new Feedback(null, "Text", "C1")).isEmpty());
+        assertTrue(service.updateFeedback("missing", new Feedback(null, "Text", "C1", FeedbackType.SUGGESTION)).isEmpty());
     }
 
     @Test
