@@ -17,6 +17,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 
 import java.util.List;
 
@@ -36,7 +38,8 @@ public class FeedbackController {
     public ResponseEntity<List<FeedbackResponse>> getAllFeedback() {
         List<FeedbackResponse> responses = feedbackService.findAll().stream()
                 .map((feedback) -> new FeedbackResponse(
-                        feedback.getId(), feedback.getCustomerId(), feedback.getText(), feedback.getRating()))
+                        feedback.getId(), feedback.getCustomerId(), feedback.getText(),
+                        feedback.getRating(), feedback.getType()))
                 .toList();
         return ResponseEntity.ok(responses);
     }
@@ -45,56 +48,83 @@ public class FeedbackController {
     public ResponseEntity<FeedbackResponse> getFeedback(@PathVariable String id) {
         Feedback feedback = feedbackService.findById(id);
         if (feedback == null) {
-            FeedbackResponse notFound = new FeedbackResponse(id, null, null, 0)
+            FeedbackResponse notFound = new FeedbackResponse(id, null, null, 0, null)
                     .setMessage("Feedback " + id + " not found");
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(notFound);
         }
         FeedbackResponse response = new FeedbackResponse(
-                feedback.getId(), feedback.getCustomerId(), feedback.getText(), feedback.getRating())
+                feedback.getId(), feedback.getCustomerId(), feedback.getText(),
+                feedback.getRating(), feedback.getType())
                 .setMessage("Feedback exists");
         return ResponseEntity.ok(response);
     }
 
     @PostMapping
     public ResponseEntity<FeedbackResponse> addFeedback(
-            @RequestHeader("X-Customer-Id") String customerId,
+            @RequestHeader(value = "X-Customer-Id", required = false) String customerId,
             @RequestBody FeedbackRequest request) {
         if (customerId == null || customerId.isBlank()) {
-            return badRequest("X-Customer-Id header is required");
+            FeedbackResponse badRequest = new FeedbackResponse(null, null, null, 0, null)
+                    .setMessage("X-Customer-Id header is required");
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(badRequest);
         }
-        ResponseEntity<FeedbackResponse> bodyProblem = checkTextAndRating(request);
-        if (bodyProblem != null) {
-            return bodyProblem;
+        if (request.text == null || request.text.isBlank()) {
+            FeedbackResponse badRequest = new FeedbackResponse(null, null, null, 0, null)
+                    .setMessage("text is required");
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(badRequest);
+        }
+        if (request.rating == null) {
+            FeedbackResponse badRequest = new FeedbackResponse(null, null, null, 0, null)
+                    .setMessage("rating is required");
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(badRequest);
+        }
+        if (request.type == null) {
+            FeedbackResponse badRequest = new FeedbackResponse(null, null, null, 0, null)
+                    .setMessage("type is required");
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(badRequest);
         }
         if (customerService.findById(customerId) == null) {
-            return badRequest("customer " + customerId + " does not exist");
+            FeedbackResponse badRequest = new FeedbackResponse(null, null, null, 0, null)
+                    .setMessage("customer " + customerId + " does not exist");
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(badRequest);
         }
 
-        Feedback feedback = new Feedback(customerId, request.text, request.rating);
+        Feedback feedback = new Feedback(customerId, request.text, request.rating, request.type);
         Feedback saved = feedbackService.create(feedback);
 
-        FeedbackResponse response = new FeedbackResponse(
-                saved.getId(), saved.getCustomerId(), saved.getText(), saved.getRating())
+        FeedbackResponse created = new FeedbackResponse(
+                saved.getId(), saved.getCustomerId(), saved.getText(), saved.getRating(), saved.getType())
                 .setMessage("Created");
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
     @PatchMapping("/{id}")
     public ResponseEntity<FeedbackResponse> updateFeedback(@PathVariable String id,
                                                            @RequestBody FeedbackRequest request) {
-        ResponseEntity<FeedbackResponse> bodyProblem = checkTextAndRating(request);
-        if (bodyProblem != null) {
-            return bodyProblem;
+        if (request.text == null || request.text.isBlank()) {
+            FeedbackResponse badRequest = new FeedbackResponse(null, null, null, 0, null)
+                    .setMessage("text is required");
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(badRequest);
+        }
+        if (request.rating == null) {
+            FeedbackResponse badRequest = new FeedbackResponse(null, null, null, 0, null)
+                    .setMessage("rating is required");
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(badRequest);
+        }
+        if (request.type == null) {
+            FeedbackResponse badRequest = new FeedbackResponse(null, null, null, 0, null)
+                    .setMessage("type is required");
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(badRequest);
         }
         if (feedbackService.findById(id) == null) {
-            FeedbackResponse notFound = new FeedbackResponse(id, null, null, 0)
+            FeedbackResponse notFound = new FeedbackResponse(id, null, null, 0, null)
                     .setMessage("Feedback " + id + " not found");
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(notFound);
         }
 
-        Feedback updated = feedbackService.update(id, request.text, request.rating);
+        Feedback updated = feedbackService.update(id, request.text, request.rating, request.type);
         FeedbackResponse response = new FeedbackResponse(
-                updated.getId(), updated.getCustomerId(), updated.getText(), updated.getRating())
+                updated.getId(), updated.getCustomerId(), updated.getText(), updated.getRating(), updated.getType())
                 .setMessage("Updated");
         return ResponseEntity.ok(response);
     }
@@ -113,19 +143,10 @@ public class FeedbackController {
         feedbackService.deleteAll();
         return ResponseEntity.status(HttpStatus.ACCEPTED).body("All feedback deleted");
     }
-
-    private ResponseEntity<FeedbackResponse> checkTextAndRating(FeedbackRequest request) {
-        if (request.text == null || request.text.isBlank()) {
-            return badRequest("text is required");
-        }
-        if (request.rating == null) {
-            return badRequest("rating is required");
-        }
-        return null;
-    }
-
-    private ResponseEntity<FeedbackResponse> badRequest(String message) {
-        FeedbackResponse response = new FeedbackResponse(null, null, null, 0).setMessage(message);
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<FeedbackResponse> handleUnreadableBody() {
+        FeedbackResponse badRequest = new FeedbackResponse(null, null, null, 0, null)
+                .setMessage("Invalid request body: type must be PRAISE, COMPLAIN or SUGGESTION and rating must be a number");
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(badRequest);
     }
 }
