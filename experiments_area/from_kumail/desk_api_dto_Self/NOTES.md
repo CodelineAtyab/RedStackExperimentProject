@@ -38,3 +38,32 @@ When sending a valid `X-Customer-Id` header (e.g., `c1`) along with a different 
 ## 6. Blockers / What Was Harder Than Expected
 No blockers.
 One thing that was harder than expected: `updateFeedback` (`PUT /feedback/{id}`) also shared the `FeedbackRequest` DTO and previously read `request.customerId`, so removing `customerId` from `FeedbackRequest` would have broken compilation unless `updateFeedback` was adjusted to keep the existing `foundFeedback.customerId` instead of reading it from `FeedbackRequest`.
+
+
+---
+
+# Notes - FeedbackType Enum & Default Spring Security (Part 1 & Part 2)
+
+## 1. Part 2: Default Spring Security Behaviour Test
+After adding `spring-boot-starter-security` to `pom.xml` (with no custom `SecurityConfig` yet) and starting the app on port `8081`:
+- **Console output:** Spring printed a generated password for the default user `user`:
+  `Using generated security password: f9397cbb-62b5-4c3d-a660-dc90d1f84dea`
+- **Browser-like request (`Accept: text/html`) before login:** Calling `GET http://localhost:8081/feedbacks` (or `http://localhost:8081/` for `index.html`) returned **`302 Found`** with `Location: http://localhost:8081/login` (the default Spring Security login form) and set a session cookie:
+  `Set-Cookie: JSESSIONID=...; Path=/; HttpOnly`
+  After logging in with `user` and the generated password, opening `/feedbacks` returned `200 OK` with `[]` while the `JSESSIONID` cookie remained stored in the browser. Removing the cookie (or logging out via `/logout`) invalidates the session and redirects back to `/login`.
+- **Postman / API request (`Accept: */*`) without credentials:** `GET http://localhost:8081/feedbacks` returned **`401 Unauthorized`** with `WWW-Authenticate: Basic realm="Realm", charset="UTF-8"`.
+- **Postman / API request with Basic Auth (`user` + generated password):**
+  - `GET http://localhost:8081/feedbacks` returned **`200 OK`** (`[]`).
+  - `POST http://localhost:8081/feedbacks` without a CSRF token was rejected (returns **`403 Forbidden`** when authenticated via session cookie, or **`401 Unauthorized`** with Basic Auth before `CsrfFilter` sees an authenticated session) because Spring Security's CSRF protection is enabled by default for state-changing requests (`POST`, `PUT`, `DELETE`).
+
+## 2. Cookies and Sessions
+- **Cookie:** A small piece of key-value data created by the server (via the `Set-Cookie` HTTP response header), stored by the browser, and automatically sent back to the same server on subsequent requests (via the `Cookie` HTTP request header).
+- **Session:** Server-side state (stored in server memory or a session store) that tracks an authenticated user across multiple HTTP requests, since HTTP itself is stateless. The `JSESSIONID` cookie only holds the opaque session ID—not the user's password or full profile—so the server can look up the matching session on each request.
+- **Session-based auth flow:** On first login (`POST /login`), the server verifies credentials, creates a session in memory with the user's `SecurityContext`, and sends `Set-Cookie: JSESSIONID=...`. On later requests, the browser sends `Cookie: JSESSIONID=...`, and the server restores the authenticated user from that session.
+- **Sources:**
+  - [MDN Web Docs - Using HTTP cookies](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies)
+  - [Spring Security Reference - Servlet Architecture & Session Management](https://docs.spring.io/spring-security/reference/servlet/authentication/session-management.html)
+
+## 3. Blockers / What Was Harder Than Expected
+No blockers.
+One thing that was harder than expected: CSRF protection is enabled by default in Spring Security, so `POST` requests fail without a CSRF token even after authenticating. Also, handling invalid enum values (like `"banana"`) cleanly required an `@ExceptionHandler(HttpMessageNotReadableException.class)` so Jackson's enum deserialization error returns a clear `400 Bad Request` JSON body instead of a generic error.
