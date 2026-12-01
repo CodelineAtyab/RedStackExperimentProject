@@ -50,5 +50,45 @@
 ## Harder Than Expected
 - Hard to implement cleanly—ordering bad body/enum/customer checks (`400`) and missing path id checks (`404`) across every method and updating DTOs, services, and tests without broken signatures took careful work.
 
+---
+
+# Notes - Issue #710
+
+- Branch: `feature/710-om4rk1ng-customer-id-header`
+- Folder: `experiments_area/from_om4rk1ng/`
+
+## What Is Happening in This Task
+- Updated `FeedbackRequest` to accept only `comment` and `type` in the JSON request body (removing `customerId` and `id`).
+- Updated `POST /feedback` in `FeedbackController` to read the customer ID from the `X-Customer-Id` request header using `@RequestHeader(value = "X-Customer-Id", required = false)`.
+- Updated `FeedbackResponse` and controller response mapping (`POST`, `GET`, and `PUT`) to include `type` alongside `id`, `message`, `customerId`, and `statusMessage` so created and fetched feedback return the linked customer ID and feedback type.
+
+## Postman Auto-Generated Headers
+- Three headers Postman sends automatically on requests: `Content-Type`, `User-Agent`, and `Accept` (alongside `Host`, `Accept-Encoding`, and `Connection`).
+
+## Reading Request Headers in Spring
+- Spring MVC binds an incoming HTTP header to a controller method parameter using `@RequestHeader("Header-Name")`.
+- By default (`required = true`), if the header is omitted from the request, Spring throws `MissingRequestHeaderException` and returns `400 Bad Request` with Spring's default error response before the controller method executes.
+- Setting `@RequestHeader(value = "X-Customer-Id", required = false)` passes `null` when the header is missing, allowing our plain `if` check to catch missing or blank values and return our custom `400 Bad Request` message (`"X-Customer-Id header is required"`).
+- Source: [Spring Framework `@RequestHeader` Javadoc](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/bind/annotation/RequestHeader.html)
+
+## Case-Sensitivity Check
+- Sending `x-customer-id` in lowercase still matched `@RequestHeader("X-Customer-Id")` and returned `201 Created`, confirming HTTP header names are case-insensitive.
+
+## Extra Observation (`belongsToId` in Body vs. `X-Customer-Id` Header)
+- Sent `POST /feedback` with `X-Customer-Id: cust-1` in the header while including `"belongsToId": "cust-2"` inside the JSON request body.
+- Result: The created feedback linked to `cust-1` (from the `X-Customer-Id` header), because `FeedbackRequest` only maps `comment` and `type` (unmapped JSON fields are ignored) and `createFeedback` reads the customer ID exclusively from the header.
+
+## Test & Postman Results
+- `mvn test`: Passed.
+- `POST /feedback` with `X-Customer-Id: cust-1` and `{"comment": "Great service", "type": "PRAISE"}`: `201 Created` returning `"customerId": "cust-1"` and `"type": "PRAISE"`.
+- `POST /feedback` with lowercase `x-customer-id: cust-1`: `201 Created` linked to `cust-1`.
+- `POST /feedback` with missing or blank `X-Customer-Id`: `400 Bad Request` (`"X-Customer-Id header is required"`).
+- `POST /feedback` with unknown `X-Customer-Id`: `400 Bad Request` (`"customer {id} does not exist"`).
+- `POST /feedback` with blank `comment` or missing `type`: `400 Bad Request` (`"comment is required"` / `"type is required"`).
+- `GET /feedback` and `GET /feedback/{id}`: `200 OK` returning the created feedback items with their linked customer IDs and `type` values.
+
+## Harder Than Expected
+- Aligning `FeedbackRequest` across `POST` and `PUT` endpoints, passing `FeedbackType` through `FeedbackResponse` across `POST`, `GET`, and `PUT` so `type` wouldn't serialize as `null`, and using `required = false` on `@RequestHeader` so our custom `400` validation message ran instead of Spring's default `MissingRequestHeaderException` payload.
+
 ## Blockers
 - No blockers

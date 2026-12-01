@@ -21,35 +21,58 @@ public class FeedbackController {
 
     // GET - Get all feedback
     @GetMapping
-    public ArrayList<Feedback> getAllFeedback() {
-        return feedbackService.getAllFeedback();
+    public ResponseEntity<ArrayList<Feedback>> getAllFeedback() {
+        return ResponseEntity.status(HttpStatus.OK).body(feedbackService.getAllFeedback());
     }
 
     // GET - Get specific feedback by ID
     @GetMapping(path = "/{id}")
     public ResponseEntity<FeedbackResponse> getSpecificFeedback(@PathVariable String id) {
         Feedback fetchedFeedback = feedbackService.getSpecificFeedback(id);
+        // Check if feedback exists
         if (fetchedFeedback == null) {
             FeedbackResponse response = new FeedbackResponse(id, null, null, null).setStatusMessage("Feedback not found");
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
         }
+
         // Convert model to response DTO using object chaining
         FeedbackResponse response = new FeedbackResponse(
                 fetchedFeedback.getId(),
                 fetchedFeedback.getName(),
                 fetchedFeedback.getMessage(),
                 null
-        ).setStatusMessage("Feedback exists");
-        return ResponseEntity.status(HttpStatus.OK).body(response);
+        ).setStatusMessage("Feedback found successfully");
 
+        return ResponseEntity.status(HttpStatus.OK).body(response);
     }
 
     // POST - Register new feedback
     @PostMapping
-    public ResponseEntity<FeedbackResponse> registerFeedback(@RequestBody FeedbackRequest request) {
+    public ResponseEntity<FeedbackResponse> registerFeedback(
+            @RequestBody(required = false) FeedbackRequest request) {
+
+        // Validate the request body and name
+        if (request == null || request.getName() == null || request.getName().isBlank()) {
+            FeedbackResponse response = new FeedbackResponse(null, null, null, null).setStatusMessage("Name is required");
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+        }
+
+        // Validate the feedback message
+        if (request.getMessage() == null || request.getMessage().isBlank()) {
+            FeedbackResponse response = new FeedbackResponse(null, null, null, null).setStatusMessage("Feedback message is required");
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+        }
+
         // Convert request DTO to model
-        Feedback feedback = new Feedback(null, request.getName(), request.getMessage());
-        Feedback registeredFeedback = feedbackService.registerFeedback(feedback);// Register feedback using the service
+        Feedback feedback = new Feedback(
+                null,
+                request.getName(),
+                request.getMessage()
+        );
+
+        // Register feedback using the service
+        Feedback registeredFeedback = feedbackService.registerFeedback(feedback);
+
         // Convert model to response DTO using object chaining
         FeedbackResponse response = new FeedbackResponse(
                 registeredFeedback.getId(),
@@ -63,27 +86,60 @@ public class FeedbackController {
 
     // PATCH - Update existing feedback
     @PatchMapping(path = "/{id}")
-    public ResponseEntity<Feedback> updateExistingFeedback(@PathVariable String id, @RequestBody Feedback incomingFeedbackObj) {
-        Feedback updatedFeedback = feedbackService.updateExistingFeedback(id, incomingFeedbackObj);
-        if (updatedFeedback == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+    public ResponseEntity<FeedbackResponse> updateExistingFeedback(
+            @PathVariable String id,
+            @RequestBody(required = false) FeedbackRequest request) {
+
+        // Validate the feedback message
+        if (request == null || request.getMessage() == null || request.getMessage().isBlank()) {
+            FeedbackResponse response = new FeedbackResponse(id, null, null, null).setStatusMessage("Feedback message is required");
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
         }
-        return ResponseEntity.status(HttpStatus.OK).body(updatedFeedback);
+
+        // Check if feedback exists
+        Feedback existingFeedback = feedbackService.getSpecificFeedback(id);
+        if (existingFeedback == null) {
+            FeedbackResponse response = new FeedbackResponse(id, null, null, null).setStatusMessage("Feedback not found");
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+        }
+
+        // Convert request DTO to model
+        Feedback incomingFeedbackObj = new Feedback(
+                null,
+                existingFeedback.getName(),
+                request.getMessage()
+        );
+
+        Feedback updatedFeedback = feedbackService.updateExistingFeedback(id, incomingFeedbackObj);
+
+        // Convert model to response DTO
+        FeedbackResponse response = new FeedbackResponse(
+                updatedFeedback.getId(),
+                updatedFeedback.getName(),
+                updatedFeedback.getMessage(),
+                null
+        ).setStatusMessage("Feedback updated successfully");
+
+        return ResponseEntity.status(HttpStatus.OK).body(response);
     }
 
     // DELETE - Delete specific feedback
     @DeleteMapping(path = "/{id}")
-    public ResponseEntity<Boolean> deleteSpecific(@PathVariable String id) {
+    public ResponseEntity<String> deleteSpecific(@PathVariable String id) {
         Boolean deleted = feedbackService.deleteSpecific(id);
         if (!deleted) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(false);
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body("Feedback not found");
         }
-        return ResponseEntity.status(HttpStatus.OK).body(true);
+        return ResponseEntity.status(HttpStatus.ACCEPTED)
+                .body("Feedback deleted successfully");
     }
 
     // DELETE - Delete all feedback
     @DeleteMapping
-    public Boolean deleteAll() {
-        return feedbackService.deleteAll();
+    public ResponseEntity<String> deleteAll() {
+        feedbackService.deleteAll();
+        return ResponseEntity.status(HttpStatus.ACCEPTED)
+                .body("All feedback deleted successfully");
     }
 }
