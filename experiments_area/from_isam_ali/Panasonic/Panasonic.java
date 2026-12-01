@@ -1,6 +1,6 @@
 import java.util.Scanner;
 
-public class PanasonicRemote {
+public class Panasonic {
 
     public static void main(String[] args) {
 
