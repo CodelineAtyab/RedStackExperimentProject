@@ -97,7 +97,6 @@ server.address=0.0.0.0
 
 - Changed `Customer.id` to String to match `Feedback.customerId`.
 - Created `CustomerService` to handle customer operations.
-- Updated `FeedbackService` to check if a customer exists before adding feedback.
 - Updated the controllers to use the services.
 - Added an error message when the customer ID does not exist.
 - Deleting a customer also deletes their feedback.
