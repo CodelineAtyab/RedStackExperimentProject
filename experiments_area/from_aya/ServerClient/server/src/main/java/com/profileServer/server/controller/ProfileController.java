@@ -5,6 +5,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.ArrayList;
 
 @RestController
 public class ProfileController {
@@ -15,11 +16,11 @@ public class ProfileController {
     @GetMapping("/profile")
     public Greeting profile(@RequestParam String name) {
 
-        List<Favourite> favouritesList = List.of(
-                new Favourite(1, "Read"),
-                new Favourite(2, "TV"),
-                new Favourite(3, "Books")
-        );
+        List<Favourite> favouritesList = new ArrayList<>();
+
+        favouritesList.add(new Favourite(1, "Read"));
+        favouritesList.add(new Favourite(2, "TV"));
+        favouritesList.add(new Favourite(3, "Books"));
 
         return new Greeting(name, favouritesList);
     }
