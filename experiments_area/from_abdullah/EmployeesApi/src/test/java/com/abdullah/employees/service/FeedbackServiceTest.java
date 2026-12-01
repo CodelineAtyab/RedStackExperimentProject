@@ -2,6 +2,7 @@ package com.abdullah.employees.service;
 
 import com.abdullah.employees.Customer;
 import com.abdullah.employees.Feedback;
+import com.abdullah.employees.FeedbackType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -71,10 +72,15 @@ class FeedbackServiceTest {
     void updateFeedback_knownFeedbackAndCustomer_updatesFieldsAndKeepsId() {
         addCustomer("c1");
         addCustomer("c2");
-        feedbackService.addFeedback(feedback("f1", "Old", "c1"));
+        Feedback original = feedback("f1", "Old", "c1");
+        original.type = FeedbackType.COMPLAIN;
+        feedbackService.addFeedback(original);
 
-        Feedback updated = feedbackService.updateFeedback("f1", feedback("f2", "New", "c2"));
+        Feedback replacement = feedback("f2", "New", "c2");
+        replacement.type = FeedbackType.PRAISE;
+        Feedback updated = feedbackService.updateFeedback("f1", replacement);
 
+        assertEquals(FeedbackType.PRAISE, updated.type);
         assertEquals("New", updated.message);
         assertEquals("c2", updated.customerId);
         assertEquals("f1", updated.id);

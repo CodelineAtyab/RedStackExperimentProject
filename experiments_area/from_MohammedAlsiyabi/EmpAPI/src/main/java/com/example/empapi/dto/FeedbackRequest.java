@@ -1,17 +1,18 @@
 package com.example.empapi.dto;
 
-/** Incoming JSON for POST /feedback and PATCH /feedback/{id}. */
+import com.example.empapi.enums.FeedbackType;
+
 public class FeedbackRequest {
-    public String customerId;
     public String text;
-    public Integer rating; // Integer (not int) so a missing rating is null and we can answer 400
+    public Integer rating;
+    public FeedbackType type;
 
     public FeedbackRequest() {
     }
 
-    public FeedbackRequest(String customerId, String text, Integer rating) {
-        this.customerId = customerId;
+    public FeedbackRequest(String text, Integer rating, FeedbackType type) {
         this.text = text;
         this.rating = rating;
+        this.type = type;
     }
 }
