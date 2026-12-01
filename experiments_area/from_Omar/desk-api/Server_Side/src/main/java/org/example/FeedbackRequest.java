@@ -1,16 +1,14 @@
 package org.example;
 
 public class FeedbackRequest {
-    public String id;
-    public String message;
-    public String customerId;
+    public String comment;
+    public FeedbackType type;
 
     public FeedbackRequest() {
     }
 
-    public FeedbackRequest(String id, String message, String customerId) {
-        this.id = id;
-        this.message = message;
-        this.customerId = customerId;
+    public FeedbackRequest(String comment, FeedbackType type) {
+        this.comment = comment;
+        this.type = type;
     }
 }
