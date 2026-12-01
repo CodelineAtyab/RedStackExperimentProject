@@ -1,5 +1,6 @@
 package com.example.empapi.service;
 
+import com.example.empapi.enums.FeedbackType;
 import com.example.empapi.model.Feedback;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,7 +25,7 @@ class FeedbackServiceTest {
 
     @Test
     void create_firstFeedback_assignsIdF1() {
-        Feedback saved = feedbackService.create(new Feedback("c1", "Great service", 5));
+        Feedback saved = feedbackService.create(new Feedback("c1", "Great service", 5, FeedbackType.PRAISE));
 
         assertNotNull(saved.getId());
         assertEquals("f1", saved.getId());
@@ -32,8 +33,8 @@ class FeedbackServiceTest {
 
     @Test
     void create_twoFeedbacks_assignDifferentIds() {
-        Feedback first = feedbackService.create(new Feedback("c1", "Great", 5));
-        Feedback second = feedbackService.create(new Feedback("c1", "Slow", 2));
+        Feedback first = feedbackService.create(new Feedback("c1", "Great", 5, FeedbackType.PRAISE));
+        Feedback second = feedbackService.create(new Feedback("c1", "Slow", 2, FeedbackType.PRAISE));
 
         assertEquals("f1", first.getId());
         assertEquals("f2", second.getId());
@@ -41,7 +42,7 @@ class FeedbackServiceTest {
 
     @Test
     void create_feedback_keepsCustomerIdTextAndRating() {
-        Feedback saved = feedbackService.create(new Feedback("c1", "Great service", 5));
+        Feedback saved = feedbackService.create(new Feedback("c1", "Great service", 5, FeedbackType.PRAISE));
 
         assertEquals("c1", saved.getCustomerId());
         assertEquals("Great service", saved.getText());
@@ -50,7 +51,7 @@ class FeedbackServiceTest {
 
     @Test
     void create_newFeedback_isNotReviewedYet() {
-        Feedback saved = feedbackService.create(new Feedback("c1", "Great service", 5));
+        Feedback saved = feedbackService.create(new Feedback("c1", "Great service", 5, FeedbackType.PRAISE));
 
         assertFalse(saved.isReviewed());
     }
@@ -59,7 +60,7 @@ class FeedbackServiceTest {
 
     @Test
     void findById_existingId_returnsTheSameObject() {
-        Feedback saved = feedbackService.create(new Feedback("c1", "Great service", 5));
+        Feedback saved = feedbackService.create(new Feedback("c1", "Great service", 5, FeedbackType.PRAISE));
 
         Feedback found = feedbackService.findById("f1");
 
