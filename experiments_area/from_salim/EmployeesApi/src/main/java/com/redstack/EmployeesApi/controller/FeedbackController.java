@@ -1,7 +1,10 @@
 package com.redstack.EmployeesApi.controller;
 
-import com.redstack.EmployeesApi.model.Customer;
+import com.redstack.EmployeesApi.dto.FeedbackRequest;
+import com.redstack.EmployeesApi.dto.FeedbackResponse;
 import com.redstack.EmployeesApi.model.Feedback;
+import com.redstack.EmployeesApi.service.FeedbackService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -10,83 +13,98 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import static com.redstack.EmployeesApi.controller.CustomerController.customers;
-import static com.redstack.EmployeesApi.controller.CustomerController.feedback;
-
 @RestController
 @RequestMapping("/feedback")
 public class FeedbackController {
+    @Autowired
+    private FeedbackService feedbackService;
 
     @GetMapping
-    public List<Feedback> getAllFeedback() {
-        return feedback;
+    public ResponseEntity<List<Feedback>> getAllFeedback() {
+        return ResponseEntity.ok(feedbackService.getAllFeedback());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<?> getFeedback(@PathVariable String id) {
-        Optional<Feedback> found = findFeedback(id);
+    public ResponseEntity<?> getFeedbackById(@PathVariable String id) {
+        Optional<Feedback> feedback = feedbackService.getFeedbackById(id);
 
-        if (found.isEmpty()) {
+        if (feedback.isEmpty()) {
             return feedbackNotFound(id);
         }
 
-        return ResponseEntity.ok(found.get());
+        Feedback found = feedback.get();
+        FeedbackResponse response = new FeedbackResponse(found.id, found.message, found.customerId).setStatusMessage("Feedback exists", "INFO");
+
+        return ResponseEntity.ok(response);
     }
 
     @PostMapping
-    public ResponseEntity<?> createFeedback(@RequestBody Feedback newFeedback) {
-        if (findCustomer(newFeedback.customerId).isEmpty()) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Customer " + newFeedback.customerId + " does not exist"));
+    public ResponseEntity<?> createFeedback(@RequestHeader(value = "X-Customer-Id", required = false) String customerId, @RequestBody FeedbackRequest request) {
+
+        if (customerId == null || customerId.isBlank()) {
+            return badRequest("X-Customer-Id header is required");
         }
 
-        feedback.add(newFeedback);
-        return ResponseEntity.ok(newFeedback);
+        if (request == null || request.message == null || request.message.isBlank()) {
+            return badRequest("Feedback message is required");
+        }
+
+        Feedback feedback = new Feedback(null, request.message, customerId);
+        Optional<Feedback> created = feedbackService.createFeedback(feedback);
+
+        if (created.isEmpty()) {
+            return badRequest("Customer " + customerId + " does not exist");
+        }
+
+        Feedback saved = created.get();
+        FeedbackResponse response = new FeedbackResponse(saved.id, saved.message, saved.customerId).setStatusMessage("Feedback created", "INFO");
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<?> updateFeedback(
-            @PathVariable String id,
-            @RequestBody Feedback replacement) {
+    public ResponseEntity<?> updateFeedback(@PathVariable String id, @RequestBody Feedback replacement) {
 
-        Optional<Feedback> existing = findFeedback(id);
+        if (replacement == null || replacement.message == null || replacement.message.isBlank()) {
+            return badRequest("Feedback message is required");
+        }
 
-        if (existing.isEmpty()) {
+        if (replacement.customerId == null || replacement.customerId.isBlank()) {
+            return badRequest("Customer ID is required");
+        }
+
+        if (feedbackService.getFeedbackById(id).isEmpty()) {
             return feedbackNotFound(id);
         }
 
-        if (findCustomer(replacement.customerId).isEmpty()) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Customer " + replacement.customerId + " does not exist"));
+        Optional<Feedback> updated = feedbackService.updateFeedback(id, replacement);
+
+        if (updated.isEmpty()) {
+            return badRequest("Customer " + replacement.customerId + " does not exist");
         }
 
-        replacement.id = id;
-        int index = feedback.indexOf(existing.get());
-        feedback.set(index, replacement);
+        Feedback saved = updated.get();
+        FeedbackResponse response = new FeedbackResponse(saved.id, saved.message, saved.customerId).setStatusMessage("Feedback updated", "INFO");
 
-        return ResponseEntity.ok(replacement);
+        return ResponseEntity.ok(response);
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteFeedback(@PathVariable String id) {
-        Optional<Feedback> found = findFeedback(id);
+        Optional<Feedback> deleted = feedbackService.deleteFeedback(id);
 
-        if (found.isEmpty()) {
+        if (deleted.isEmpty()) {
             return feedbackNotFound(id);
         }
 
-        feedback.remove(found.get());
-
-        return ResponseEntity.ok(Map.of("message", "Feedback " + id + " deleted"));
-    }
-
-    private Optional<Feedback> findFeedback(String id) {
-        return feedback.stream().filter(item -> item.id.equals(id)).findFirst();
-    }
-
-    private Optional<Customer> findCustomer(String id) {
-        return customers.stream().filter(customer -> customer.id.equals(id)).findFirst();
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(Map.of("message", "Feedback " + id + " deleted"));
     }
 
     private ResponseEntity<Map<String, String>> feedbackNotFound(String id) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "Feedback " + id + " not found"));
+    }
+
+    private ResponseEntity<Map<String, String>> badRequest(String message) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("message", message));
     }
 }
