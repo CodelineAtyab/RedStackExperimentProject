@@ -13,19 +13,21 @@ import org.springframework.http.ResponseEntity;
 @RequestMapping("/employees")
 public class EmployeeController {
 
+    @Autowired
+    private EmployeeService employeeService;
 
-   // 2. POST - Add employee
+    // POST - Add employee
     @PostMapping
-    public ResponseEntity<Employee> addEmployee(@RequestBody Employee employee) {
+    public ResponseEntity<?> addEmployee(@RequestBody Employee employee) {
+        if (employee.getName() == null || employee.getName().isBlank()) {
+            return ResponseEntity.badRequest().body("Employee name is required");
+        }
+
         return new ResponseEntity<>(
                 employeeService.addEmployee(employee),
                 HttpStatus.CREATED
         );
     }
-
-    @Autowired
-    private EmployeeService employeeService;
-
     @GetMapping
     public ResponseEntity<List<Employee>> getEmployees() {
         return ResponseEntity.ok(employeeService.getEmployees());
@@ -76,7 +78,7 @@ public class EmployeeController {
                     .body("Employee not found");
         }
 
-        return ResponseEntity.ok(
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(
                 "Employee " + employee.getName() + " deleted successfully"
         );
     }
@@ -95,8 +97,8 @@ public class EmployeeController {
 
         employeeService.deleteAllEmployees();
 
-        return ResponseEntity.ok("All employees deleted successfully");
-    }
+        return ResponseEntity.status(HttpStatus.ACCEPTED)
+                .body("All employees deleted successfully");    }
 }
 
 

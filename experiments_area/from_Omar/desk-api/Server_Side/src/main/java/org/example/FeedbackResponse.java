@@ -23,11 +23,6 @@ public class FeedbackResponse {
         this.type = type;
     }
 
-    public FeedbackResponse setType(FeedbackType type) {
-        this.type = type;
-        return this;
-    }
-
     public FeedbackResponse setStatusMessage(String statusMessage) {
         this.statusMessage = statusMessage;
         return this;
