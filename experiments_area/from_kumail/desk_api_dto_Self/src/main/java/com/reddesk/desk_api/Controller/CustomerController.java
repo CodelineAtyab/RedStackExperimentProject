@@ -183,7 +183,7 @@ public class CustomerController {
                         feedback.message,
                         feedback.customerId,
                         "success"
-                ).setFeedbackId(feedback.id));
+                ).setFeedbackId(feedback.id).setType(feedback.type));
             }
         }
 

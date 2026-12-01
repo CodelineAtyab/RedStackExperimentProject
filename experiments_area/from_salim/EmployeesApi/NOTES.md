@@ -121,3 +121,17 @@ Blockers: No blockers.
 - Maven: 19 tests run, 0 failures, 0 errors. `BUILD SUCCESS`.
 
 Blockers: No blockers.
+
+Issue #710 — Customer ID header
+
+- Spring reads a named request header with `@RequestHeader` on a controller method parameter.
+- Source: https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods/requestheader.html
+
+
+- Headers Postman sent automatically: Content-Type, User-Agent, Accept, Postman-Token.
+- Lowercase `x-customer-id` result: 201 created.
+- Missing-header response before my custom check: 400 Bad request.
+- After making the header optional and adding my check: 400 Bad Request with `X-Customer-Id header is required`.
+- Postman tests: request—201; missing header—400; unknown customer ID—400; blank message—400; lowercase header—201; GET feedback list—200..
+
+Blockers: No blockers.
