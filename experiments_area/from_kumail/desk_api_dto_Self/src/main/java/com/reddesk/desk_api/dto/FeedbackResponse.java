@@ -1,9 +1,12 @@
 package com.reddesk.desk_api.dto;
 
+import com.reddesk.desk_api.enums.FeedbackType;
+
 public class FeedbackResponse {
 
     public String feedbackId;
     public String message;
+    public FeedbackType type;
     public String customerId;
     public String messageType;
 
@@ -15,6 +18,11 @@ public class FeedbackResponse {
 
     public FeedbackResponse setFeedbackId(String feedbackId) {
         this.feedbackId = feedbackId;
+        return this;
+    }
+
+    public FeedbackResponse setType(FeedbackType type) {
+        this.type = type;
         return this;
     }
 }
