@@ -52,4 +52,14 @@ public class FeedbackService {
             throw new NoSuchElementException("Feedback with ID " + id + " not found.");
         }
     }
+
+    public List<Feedback> getFeedbackByCustomerId(String customerId) {
+        List<Feedback> matches = new ArrayList<>();
+        for (Feedback f : feedbacks) {
+            if (customerId.equals(f.getCustomerId())) {
+                matches.add(f);
+            }
+        }
+        return matches;
+    }
 }

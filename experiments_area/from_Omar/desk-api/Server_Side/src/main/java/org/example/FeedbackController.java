@@ -41,7 +41,7 @@ public class FeedbackController {
 
     @PostMapping
     public ResponseEntity<FeedbackResponse> createFeedback(@RequestBody FeedbackRequest req) {
-        if (req == null || isBlank(req.id)) {
+        if (req == null || req.message == null || req.message.isBlank()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(new FeedbackResponse(null, req != null ? req.message : null, req != null ? req.customerId : null)
                             .setStatusMessage("id is required"));
@@ -56,6 +56,13 @@ public class FeedbackController {
                     .body(new FeedbackResponse(req.id, req.message, null)
                             .setStatusMessage("customerId is required"));
         }
+
+        if (req.type == null) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(new FeedbackResponse(req.id, req.message, req.customerId)
+                            .setStatusMessage("type is required"));
+        }
+
         if (findCustomerOrNull(req.customerId) == null) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(new FeedbackResponse(req.id, req.message, req.customerId)

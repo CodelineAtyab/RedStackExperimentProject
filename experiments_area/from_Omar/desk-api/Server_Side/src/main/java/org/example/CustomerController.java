@@ -89,21 +89,16 @@ public class CustomerController {
                 .body("Customer " + id + " deleted");
     }
 
-    @GetMapping("/{id}/feedback")
-    public ResponseEntity<List<FeedbackResponse>> getFeedbackByCustomer(@PathVariable String id) {
-        Customer existing = findCustomerOrNull(id);
-        if (existing == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
-        }
 
-        List<FeedbackResponse> result = new ArrayList<>();
-        for (Feedback f : feedbackService.getAllFeedbacks()) {
-            if (id.equals(f.getCustomerId())) {
-                result.add(new FeedbackResponse(f.getId(), f.getMessage(), f.getCustomerId())
-                        .setStatusMessage("Feedback retrieved"));
-            }
+    @GetMapping("/{id}/feedback")
+    public ResponseEntity<?> getFeedbackByCustomerId(@PathVariable String id) {
+        Customer c = findCustomerOrNull(id);
+        if (c == null) {
+
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(new CustomerResponse(id, null).setMessage("Customer " + id + " not found"));
         }
-        return ResponseEntity.ok(result);
+        return ResponseEntity.ok(feedbackService.getFeedbackByCustomerId(id));
     }
 
     private Customer findCustomerOrNull(String id) {
