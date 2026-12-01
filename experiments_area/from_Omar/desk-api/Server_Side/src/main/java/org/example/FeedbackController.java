@@ -86,8 +86,8 @@ public class FeedbackController {
                     .body(new FeedbackResponse(id, null, null).setStatusMessage("Feedback " + id + " not found"));
         }
 
-        Feedback f = feedbackService.updateFeedback(id, req.comment);
-        return ResponseEntity.ok(new FeedbackResponse(f.getId(), f.getMessage(), f.getCustomerId())
+        Feedback f = feedbackService.updateFeedback(id, req.comment, req.type);
+        return ResponseEntity.ok(new FeedbackResponse(f.getId(), f.getMessage(), f.getCustomerId(), f.getType())
                 .setStatusMessage("Updated"));
     }
 
