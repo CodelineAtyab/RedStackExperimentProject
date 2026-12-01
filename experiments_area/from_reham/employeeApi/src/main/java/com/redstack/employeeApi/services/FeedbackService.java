@@ -44,30 +44,22 @@ public class FeedbackService {
     }
 
     // Update feedback
-    public boolean updateFeedback(String id, Feedback updatedFeedback) {        Feedback feedback = getFeedbackById(id);
-
+    public boolean updateFeedback(String id, Feedback updatedFeedback) {
+        Feedback feedback = getFeedbackById(id);
         if (feedback == null) {
             return false;
         }
-
-        if (!customerService.customerExists(updatedFeedback.getCustomerId())) {
-            return false;
-        }
-
-        feedback.setMessage(updatedFeedback.getMessage());
+        feedback.setComment(updatedFeedback.getComment());
+        feedback.setType(updatedFeedback.getType());
         feedback.setCustomerId(updatedFeedback.getCustomerId());
-
         return true;
     }
-
     // Delete feedback by id
     public boolean deleteFeedback(String id) {
         Feedback feedback = getFeedbackById(id);
-
         if (feedback == null) {
             return false;
         }
-
         feedbacks.remove(feedback);
         return true;
     }
