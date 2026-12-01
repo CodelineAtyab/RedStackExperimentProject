@@ -27,7 +27,6 @@ public class CustomerController {
         this.customerService = customerService;
     }
 
-    // GET /customers -> 200 (an empty list is still 200)
     @GetMapping
     public ResponseEntity<List<CustomerResponse>> getAllCustomers() {
         List<CustomerResponse> responses = customerService.findAll().stream()
@@ -36,7 +35,6 @@ public class CustomerController {
         return ResponseEntity.ok(responses);
     }
 
-    // GET /customers/{id} -> 200 or 404
     @GetMapping("/{id}")
     public ResponseEntity<CustomerResponse> getSpecificCustomer(@PathVariable String id) {
         Customer customer = customerService.findById(id);
@@ -50,7 +48,6 @@ public class CustomerController {
         return ResponseEntity.ok(response);
     }
 
-    // POST /customers -> 201 or 400
     @PostMapping
     public ResponseEntity<CustomerResponse> registerCustomer(@RequestBody CustomerRequest request) {
         if (request.name == null || request.name.isBlank()) {
@@ -59,17 +56,14 @@ public class CustomerController {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(badRequest);
         }
 
-        // request DTO -> model (by hand)
         Customer customer = new Customer(request.name);
         Customer saved = customerService.create(customer);
 
-        // model -> response DTO (by hand), using the chained method
         CustomerResponse response = new CustomerResponse(saved.getId(), saved.getName())
                 .setMessage("Created");
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
-    // PATCH /customers/{id} -> 200, 400 or 404 (400 check first, then 404)
     @PatchMapping("/{id}")
     public ResponseEntity<CustomerResponse> updateCustomer(@PathVariable String id,
                                                            @RequestBody CustomerRequest request) {
@@ -90,7 +84,6 @@ public class CustomerController {
         return ResponseEntity.ok(response);
     }
 
-    // DELETE /customers/{id} -> 202 or 404
     @DeleteMapping("/{id}")
     public ResponseEntity<String> deleteCustomer(@PathVariable String id) {
         if (customerService.findById(id) == null) {
@@ -100,7 +93,6 @@ public class CustomerController {
         return ResponseEntity.status(HttpStatus.ACCEPTED).body("Customer " + id + " deleted");
     }
 
-    // DELETE /customers -> 202
     @DeleteMapping
     public ResponseEntity<String> deleteAllCustomers() {
         customerService.deleteAll();
