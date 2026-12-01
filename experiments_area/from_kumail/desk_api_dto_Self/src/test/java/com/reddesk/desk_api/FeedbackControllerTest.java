@@ -11,10 +11,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
-import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -43,19 +42,33 @@ class FeedbackControllerTest {
     }
 
     @Test
-    @WithMockUser
-    void getFeedbacksWhenAuthenticatedReturns200WithEnumType() throws Exception {
-        mockMvc.perform(get("/feedbacks"))
+    void getFeedbacksWithWrongPasswordReturns401() throws Exception {
+        mockMvc.perform(get("/feedbacks")
+                        .with(httpBasic("admin", "wrongpassword")))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void getFeedbacksAsCustomerReturns200() throws Exception {
+        mockMvc.perform(get("/feedbacks")
+                        .with(httpBasic("customer", "customer123")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].type").value("PRAISE"))
                 .andExpect(jsonPath("$[0].message").value("Great service!"));
     }
 
     @Test
-    @WithMockUser
-    void postFeedbackWithValidEnumReturns201() throws Exception {
+    void getFeedbacksAsAdminReturns200() throws Exception {
+        mockMvc.perform(get("/feedbacks")
+                        .with(httpBasic("admin", "admin123")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].type").value("PRAISE"));
+    }
+
+    @Test
+    void postFeedbackAsCustomerReturns201() throws Exception {
         mockMvc.perform(post("/feedbacks")
-                        .with(csrf())
+                        .with(httpBasic("customer", "customer123"))
                         .header("X-Customer-Id", "c1")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"message\":\"Add dark mode\",\"type\":\"SUGGESTION\"}"))
@@ -65,10 +78,21 @@ class FeedbackControllerTest {
     }
 
     @Test
-    @WithMockUser
+    void postFeedbackAsAdminReturns201() throws Exception {
+        mockMvc.perform(post("/feedbacks")
+                        .with(httpBasic("admin", "admin123"))
+                        .header("X-Customer-Id", "c1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"message\":\"Admin note\",\"type\":\"PRAISE\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.type").value("PRAISE"))
+                .andExpect(jsonPath("$.messageType").value("success"));
+    }
+
+    @Test
     void postFeedbackWithInvalidEnumReturns400WithClearMessage() throws Exception {
         mockMvc.perform(post("/feedbacks")
-                        .with(csrf())
+                        .with(httpBasic("customer", "customer123"))
                         .header("X-Customer-Id", "c1")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"message\":\"x\",\"type\":\"banana\"}"))
@@ -78,19 +102,22 @@ class FeedbackControllerTest {
     }
 
     @Test
-    @WithMockUser
-    void postFeedbackWithoutCsrfReturns403ByDefault() throws Exception {
-        mockMvc.perform(post("/feedbacks")
-                        .header("X-Customer-Id", "c1")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"message\":\"No CSRF token\",\"type\":\"COMPLAIN\"}"))
+    void deleteFeedbackAsCustomerReturns403() throws Exception {
+        mockMvc.perform(delete("/feedbacks/f1")
+                        .with(httpBasic("customer", "customer123")))
                 .andExpect(status().isForbidden());
     }
 
     @Test
-    @WithMockUser
-    void deleteFeedbackWhenAuthenticatedReturns202() throws Exception {
-        mockMvc.perform(delete("/feedbacks/f1").with(csrf()))
+    void deleteFeedbackWithoutCredentialsReturns401() throws Exception {
+        mockMvc.perform(delete("/feedbacks/f1"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void deleteFeedbackAsAdminReturns202() throws Exception {
+        mockMvc.perform(delete("/feedbacks/f1")
+                        .with(httpBasic("admin", "admin123")))
                 .andExpect(status().isAccepted())
                 .andExpect(jsonPath("$.message").value("Feedback f1 deleted"));
     }
