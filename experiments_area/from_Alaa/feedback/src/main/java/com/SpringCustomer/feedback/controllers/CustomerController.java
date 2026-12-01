@@ -48,7 +48,7 @@ public class CustomerController {
     @PostMapping
     public ResponseEntity<CustomerResponse> registerCustomer(@RequestBody(required = false) CustomerRequest request) {
         // Validate the request body
-        if (request == null || request.getName() == null || request.getName().isBlank()) {
+        if (request == null || reques() == null || request.getName().isBlank()) {
             CustomerResponse response = new CustomerResponse(null, null, null).setMessage("Customer name is required");
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
         }
