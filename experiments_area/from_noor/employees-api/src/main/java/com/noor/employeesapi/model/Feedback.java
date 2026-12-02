@@ -1,4 +1,5 @@
 package com.noor.employeesapi.model;
+import com.noor.employeesapi.enums.FeedbackType;
 
 public class Feedback {
 
@@ -6,15 +7,17 @@ public class Feedback {
     private String customerId;
     private String message;
     private int rating;
+    private FeedbackType type;
 
     public Feedback() {
     }
 
-    public Feedback(String id, String customerId, String message, int rating) {
+    public Feedback(String id, String customerId, String message, int rating , FeedbackType type) {
         this.id = id;
         this.customerId = customerId;
         this.message = message;
         this.rating = rating;
+        this.type = type;
     }
 
     public String getId() {
@@ -48,4 +51,13 @@ public class Feedback {
     public void setRating(int rating) {
         this.rating = rating;
     }
+
+    public FeedbackType getType() {
+        return type;
+    }
+
+    public void setType(FeedbackType type) {
+        this.type = type;
+    }
 }
+
