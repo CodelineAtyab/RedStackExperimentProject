@@ -9,8 +9,10 @@ import com.example.employee_api.Model.Feedback;
 import com.example.employee_api.Service.FeedbackService;
 import com.example.employee_api.dto.FeedbackRequest;
 import com.example.employee_api.dto.FeedbackResponse;
+import com.example.employee_api.enums.FeedbackType;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -57,7 +59,7 @@ public class FeedbackController {
         if (request == null || request.comment == null || request.comment.isBlank()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("comment is required");
         }
-        if (request.type == null || request.type.isBlank()) {
+        if (request.type == null) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("type is required");
         }
 
@@ -78,7 +80,7 @@ public class FeedbackController {
         if (updatedFeedback == null || updatedFeedback.message == null || updatedFeedback.message.isBlank()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("comment is required");
         }
-        if (updatedFeedback.type == null || updatedFeedback.type.isBlank()) {
+        if (updatedFeedback.type == null) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("type is required");
         }
         if (updatedFeedback.customerId == null || updatedFeedback.customerId.isBlank()) {
@@ -103,6 +105,11 @@ public class FeedbackController {
     @ExceptionHandler(InvalidFeedbackCustomerException.class)
     public ResponseEntity<String> handleInvalidFeedbackCustomer(InvalidFeedbackCustomerException exception) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(exception.getMessage());
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<String> handleUnreadableFeedbackBody(HttpMessageNotReadableException exception) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid feedback body. type must be PRAISE, COMPLAIN, or SUGGESTION.");
     }
 
     private FeedbackResponse toResponse(Feedback feedback) {

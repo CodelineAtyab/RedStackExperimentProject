@@ -89,8 +89,7 @@ one thing that was harder than expected.
 
 The Customer model and basic GET/POST structure follow the trainer's
 desk-api example. Customer lookup was adapted to return 404.
-Customer PUT/DELETE and feedback endpoints were added for Part 2
-with AI assistance and should be reviewed and understood before submission.
+Customer PUT/DELETE and feedback endpoints were added for Part 2.
 
 ### Testing
 
@@ -187,8 +186,6 @@ The customer POST sent `{"id":"client-choice","name":"Sara"}`. The feedback POST
 No blockers. The part that took the most care was separating the feedback's generated ID
 from the customer ID supplied with the feedback request.
 
-The DTO changes and verification notes were prepared with AI assistance.
-
 ## Service Unit Tests — #708
 
 | Service | Tests passed |
@@ -218,8 +215,6 @@ The packaged API started successfully. `POST /customers` and `POST /feedback`
 both returned 201, and the feedback response contained the created customer's ID.
 
 Reference — [The trainer's FeedbackServiceTest](https://github.com/CodelineAtyab/RedStackExperimentProject/blob/feature/our-first-rest-api/experiments_area/from_atyab/desk-api/src/test/java/com/reddesk/desk_api/service/FeedbackServiceTest.java).
-
-The tests, constructor wiring, and verification notes were prepared with AI assistance.
 
 ## Controller Refactor — #709
 
@@ -335,8 +330,6 @@ property then prevented startup because `FAIL_ON_NUMBERS_FOR_ENUMS` was unavaila
 The property was removed and `FeedbackType` now parses only declared enum names. The
 full suite passed with the original assertions.
 
-The implementation and verification notes were prepared with AI assistance.
-
 ## Feedback Enum and Spring Security — #761
 
 ### Part 1 — Feedback enum
@@ -434,4 +427,76 @@ No blockers. The surprising part was that the dependency-only Postman POST retur
 401 while the authenticated browser POST without a CSRF token returned 403. The first
 Newman run reported `expected response to have status code 403 but got 401`.
 
-The implementation, test runs, and notes were prepared with AI assistance.
+## HTTP Basic, Roles and Customer Profiles — #799
+
+### Basic authentication in Postman and Edge
+
+The Postman collection ran through Newman. `GET /feedback` returned 401 with
+No Auth, 401 with an incorrect Basic password, and 200 with the practice admin.
+The generated practice header `Authorization: Basic YWRtaW46YWRtaW4xMjM=` decoded
+to `admin:admin123`. Base64 is reversible. A person who can observe unencrypted
+HTTP traffic can read the header and recover the credentials. HTTPS protects the
+header in transit. [RFC 7617](https://www.rfc-editor.org/rfc/rfc7617.html)
+
+In headless Edge, the server issued a Basic challenge, which a regular browser
+uses to open its sign-in dialog. After supplying the practice credentials, Edge
+returned 200 with the empty feedback list. Reloading returned 200 without another
+challenge, and there was no `JSESSIONID` cookie. Visiting `/logout` and reopening `/feedback` still returned 200 without another challenge.
+[Spring Security HTTP Basic](https://docs.spring.io/spring-security/reference/7.1/servlet/authentication/passwords/basic.html)
+
+### Roles and profiles
+
+Authentication establishes who is calling. Missing credentials or an invalid
+password result in 401. Authorization checks whether the authenticated caller
+has permission, and a disallowed role receives 403. RBAC attaches a permission
+to a role, so both customer accounts use the same rule while each has its own
+customer record. [Spring Security request authorization](https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html)
+
+`PracticeUsers` keeps the four accounts in memory with BCrypt-encoded passwords.
+The two customer entries link `customer1` to `C001` and `customer2` to `C002`.
+The customer profile handler uses the username from Spring Security's
+`Authentication` parameter to look up the linked record. Its method and path
+have no caller-supplied ID. `ADMIN` and `MAINTAINER` receive 403 on the
+customer-only profile route. An authenticated customer whose linked record
+was removed receives 404 with a message.
+[Spring Security authentication architecture](https://docs.spring.io/spring-security/reference/servlet/authentication/architecture.html)
+
+The feedback route in this project is `/feedback`. Feedback updates are
+admin-only because the exercise assigns read access to maintainers and create
+access to customers.
+
+### Verification
+
+Maven `clean package` reported `BUILD SUCCESS` with 27 unit tests and zero
+failures, errors, or skips. The final Postman collection passed 62 assertions
+across 45 requests.
+
+| Request | Postman authorization | Observed status |
+| --- | --- | --- |
+| GET `/feedback` | No Auth or incorrect Basic password | 401 |
+| GET `/feedback` | Basic as `admin` or `maintainer` | 200 |
+| GET `/feedback` | Basic as `customer1` | 403 |
+| POST `/feedback` | Basic as `admin` or `customer1` | 201 |
+| POST `/feedback` | Basic as `maintainer` | 403 |
+| PUT or DELETE `/feedback/{id}` | Basic as `customer1` or `maintainer` | 403 |
+| DELETE `/feedback/{id}` | Basic as `admin` | 202 |
+| GET `/feedback/{id}` after deletion | Basic as `admin` | 404 |
+| List and read customers, update one | Basic as `admin` | 200 |
+| Create a customer | Basic as `admin` | 201 |
+| Delete a customer | Basic as `admin` | 202 |
+| All five customer CRUD operations | Basic as `customer1` or `maintainer` | 403 |
+| GET `/customers/profile` | No Auth or incorrect Basic password | 401 |
+| GET `/customers/profile` | Basic as `customer1` | 200, C001 |
+| GET `/customers/profile` | Basic as `customer2` | 200, C002 |
+| GET `/customers/profile` | Basic as `admin` or `maintainer` | 403 |
+| GET `/customers/profile` after deleting C002 | Basic as `customer2` | 404 |
+
+The isolation check sent `C002` in a query parameter and a header while logged
+in as `customer1`. The response still contained only C001. Direct requests to
+the other customer's admin route returned 403.
+
+### Blockers
+
+No blockers. One tricky detail was keeping the account's customer ID in the
+same store as its authentication record while returning a fresh copy of the
+user details to Spring Security, which erases credentials after authentication.

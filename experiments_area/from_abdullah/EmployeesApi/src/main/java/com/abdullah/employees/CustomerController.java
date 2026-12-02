@@ -12,7 +12,9 @@ import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/customers")
@@ -23,6 +25,19 @@ public class CustomerController {
 
     @Autowired
     private FeedbackService feedbackService;
+
+    @Autowired
+    private PracticeUsers practiceUsers;
+
+    @GetMapping("/profile")
+    public ResponseEntity<CustomerResponse> getOwnProfile(Authentication authentication) {
+        Customer customer = practiceUsers.customerIdFor(authentication.getName())
+                .flatMap(customerService::findCustomer)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "No customer profile is linked to this account"));
+
+        return ResponseEntity.ok(new CustomerResponse(customer.id, customer.name));
+    }
 
     @PostMapping
     public ResponseEntity<CustomerResponse> addCustomer(
