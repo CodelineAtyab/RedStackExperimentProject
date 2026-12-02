@@ -2,10 +2,13 @@ package com.reddesk.desk_api.Controller;
 
 import com.reddesk.desk_api.dto.FeedbackRequest;
 import com.reddesk.desk_api.dto.FeedbackResponse;
+import com.reddesk.desk_api.enums.FeedbackType;
 import com.reddesk.desk_api.model.Customer;
 import com.reddesk.desk_api.model.Feedback;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
@@ -19,6 +22,7 @@ public class FeedbackController {
     private static int nextFeedbackId = 1;
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'MAINTAINER')")
     public ResponseEntity<ArrayList<FeedbackResponse>> getAllFeedback() {
 
         ArrayList<FeedbackResponse> responses = new ArrayList<>();
@@ -28,13 +32,14 @@ public class FeedbackController {
                     feedback.message,
                     feedback.customerId,
                     "success"
-            ).setFeedbackId(feedback.id));
+            ).setFeedbackId(feedback.id).setType(feedback.type));
         }
 
         return ResponseEntity.status(HttpStatus.OK).body(responses);
     }
 
     @GetMapping(path = "/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MAINTAINER')")
     public ResponseEntity<FeedbackResponse> getSpecificFeedback(@PathVariable String id) {
 
         for (Feedback feedback : listOfFeedback) {
@@ -44,7 +49,7 @@ public class FeedbackController {
                         feedback.message,
                         feedback.customerId,
                         "success"
-                ).setFeedbackId(feedback.id);
+                ).setFeedbackId(feedback.id).setType(feedback.type);
 
                 return ResponseEntity.status(HttpStatus.OK).body(response);
             }
@@ -60,6 +65,7 @@ public class FeedbackController {
     }
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'CUSTOMER')")
     public ResponseEntity<FeedbackResponse> registerFeedback(
             @RequestHeader(value = "X-Customer-Id", required = false) String customerId,
             @RequestBody(required = false) FeedbackRequest request) {
@@ -79,6 +85,17 @@ public class FeedbackController {
 
             FeedbackResponse response = new FeedbackResponse(
                     "Feedback message is required",
+                    customerId,
+                    "error"
+            );
+
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+        }
+
+        if (request.type == null) {
+
+            FeedbackResponse response = new FeedbackResponse(
+                    "Feedback type is required (PRAISE, COMPLAIN, SUGGESTION)",
                     customerId,
                     "error"
             );
@@ -112,6 +129,7 @@ public class FeedbackController {
         Feedback feedback = new Feedback(
                 id,
                 request.message,
+                request.type,
                 foundCustomer.id
         );
 
@@ -121,12 +139,13 @@ public class FeedbackController {
                 feedback.message,
                 feedback.customerId,
                 "success"
-        ).setFeedbackId(feedback.id);
+        ).setFeedbackId(feedback.id).setType(feedback.type);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @PutMapping(path = "/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<FeedbackResponse> updateFeedback(
             @PathVariable String id,
             @RequestBody(required = false) FeedbackRequest request) {
@@ -163,17 +182,21 @@ public class FeedbackController {
         }
 
         foundFeedback.message = request.message;
+        if (request.type != null) {
+            foundFeedback.type = request.type;
+        }
 
         FeedbackResponse response = new FeedbackResponse(
                 foundFeedback.message,
                 foundFeedback.customerId,
                 "success"
-        ).setFeedbackId(foundFeedback.id);
+        ).setFeedbackId(foundFeedback.id).setType(foundFeedback.type);
 
         return ResponseEntity.status(HttpStatus.OK).body(response);
     }
 
     @DeleteMapping(path = "/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> deleteFeedback(@PathVariable String id) {
 
         boolean removed = listOfFeedback.removeIf(
@@ -187,5 +210,15 @@ public class FeedbackController {
 
         return ResponseEntity.status(HttpStatus.ACCEPTED)
                 .body(Map.of("message", "Feedback " + id + " deleted"));
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<FeedbackResponse> handleInvalidJson(HttpMessageNotReadableException ex) {
+        FeedbackResponse response = new FeedbackResponse(
+                "Invalid request body or feedback type. Allowed types: PRAISE, COMPLAIN, SUGGESTION",
+                null,
+                "error"
+        );
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
 }

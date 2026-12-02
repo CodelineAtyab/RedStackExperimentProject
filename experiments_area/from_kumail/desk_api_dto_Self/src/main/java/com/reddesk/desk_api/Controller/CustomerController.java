@@ -5,19 +5,70 @@ import com.reddesk.desk_api.dto.CustomerResponse;
 import com.reddesk.desk_api.dto.FeedbackResponse;
 import com.reddesk.desk_api.model.Customer;
 import com.reddesk.desk_api.model.Feedback;
+import com.reddesk.desk_api.security.InMemoryUserStore;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
 import java.util.Map;
+import java.util.Optional;
 
 @RestController
 @RequestMapping(path = "/customers")
+@PreAuthorize("hasRole('ADMIN')")
 public class CustomerController {
 
     public static ArrayList<Customer> listOfCustomers = new ArrayList<>();
     private static int nextCustomerId = 1;
+
+    static {
+        listOfCustomers.add(new Customer("C001", "Customer One"));
+        listOfCustomers.add(new Customer("C002", "Customer Two"));
+    }
+
+    private final InMemoryUserStore userStore;
+
+    public CustomerController(InMemoryUserStore userStore) {
+        this.userStore = userStore;
+    }
+
+    @GetMapping(path = "/profile")
+    @PreAuthorize("hasRole('CUSTOMER')")
+    public ResponseEntity<CustomerResponse> getProfile(Authentication authentication) {
+        String username = authentication.getName();
+        Optional<String> customerIdOpt = userStore.findCustomerIdByUsername(username);
+
+        if (customerIdOpt.isEmpty()) {
+            CustomerResponse response = new CustomerResponse(
+                    null,
+                    "No customer ID associated with user " + username,
+                    "error"
+            );
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response);
+        }
+
+        String customerId = customerIdOpt.get();
+        for (Customer customer : listOfCustomers) {
+            if (customer.id != null && customer.id.equals(customerId)) {
+                CustomerResponse response = new CustomerResponse(
+                        customer.name,
+                        "Customer profile found",
+                        "success"
+                ).setCustomerId(customer.id);
+                return ResponseEntity.status(HttpStatus.OK).body(response);
+            }
+        }
+
+        CustomerResponse response = new CustomerResponse(
+                null,
+                "Customer " + customerId + " not found",
+                "error"
+        ).setCustomerId(customerId);
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+    }
 
     @GetMapping
     public ResponseEntity<ArrayList<CustomerResponse>> getAllCustomers() {
@@ -183,7 +234,7 @@ public class CustomerController {
                         feedback.message,
                         feedback.customerId,
                         "success"
-                ).setFeedbackId(feedback.id));
+                ).setFeedbackId(feedback.id).setType(feedback.type));
             }
         }
 

@@ -4,14 +4,16 @@ public class Feedback {
     private String id;
     private String message;
     private String customerId;
+    private FeedbackType type;
 
     public Feedback() {
     }
 
-    public Feedback(String id, String message, String customerId) {
+    public Feedback(String id, String message, String customerId, FeedbackType type) {
         this.id = id;
         this.message = message;
         this.customerId = customerId;
+        this.type = type;
     }
 
     public String getId() {
@@ -36,5 +38,13 @@ public class Feedback {
 
     public void setCustomerId(String customerId) {
         this.customerId = customerId;
+    }
+
+    public FeedbackType getType() {
+        return type;
+    }
+
+    public void setType(FeedbackType type) {
+        this.type = type;
     }
 }
