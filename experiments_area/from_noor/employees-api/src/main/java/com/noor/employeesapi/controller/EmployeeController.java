@@ -1,86 +1,100 @@
-
 package com.noor.employeesapi.controller;
 
 import com.noor.employeesapi.model.Employee;
+import com.noor.employeesapi.service.EmployeeService;
+
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @RestController
 @RequestMapping("/employees")
 public class EmployeeController {
 
-    private final List<Employee> employees = new ArrayList<>();
+    @Autowired
+    private EmployeeService employeeService;
 
     // GET all employees
     @GetMapping
-    public List<Employee> getAllEmployees() {
-        return employees;
+    public ResponseEntity<List<Employee>> getAllEmployees() {
+        return ResponseEntity.ok(employeeService.getAllEmployees());
     }
 
     // GET employee by ID
     @GetMapping("/{id}")
-    public ResponseEntity<Employee> getEmployeeById(
-            @PathVariable int id) {
+    public ResponseEntity<?> getEmployeeById(@PathVariable int id) {
+        Employee employee = employeeService.getEmployeeById(id);
 
-        for (Employee employee : employees) {
-            if (employee.getId() == id) {
-                return ResponseEntity.ok(employee);
-            }
+        if (employee == null) {
+            return ResponseEntity.status(404)
+                    .body("Employee " + id + " not found");
         }
 
-        return ResponseEntity.notFound().build();
+        return ResponseEntity.ok(employee);
     }
 
     // POST create employee
     @PostMapping
-    public ResponseEntity<Employee> addEmployee(
-            @RequestBody Employee employee) {
+    public ResponseEntity<?> addEmployee(@RequestBody Employee employee) {
 
-        for (Employee existing : employees) {
-            if (existing.getId() == employee.getId()) {
-                return ResponseEntity.status(HttpStatus.CONFLICT).build();
-            }
+        if (employee.getName() == null || employee.getName().isBlank()
+                || employee.getDepartment() == null || employee.getDepartment().isBlank()) {
+            return ResponseEntity.badRequest()
+                    .body("Name and department are required");
         }
 
-        employees.add(employee);
+        Employee created = employeeService.addEmployee(employee);
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(employee);
+        if (created == null) {
+            return ResponseEntity.badRequest()
+                    .body("Employee " + employee.getId() + " already exists");
+        }
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
     // PUT update employee
     @PutMapping("/{id}")
-    public ResponseEntity<Employee> updateEmployee(
+    public ResponseEntity<?> updateEmployee(
             @PathVariable int id,
             @RequestBody Employee updatedEmployee) {
 
-        for (Employee employee : employees) {
-            if (employee.getId() == id) {
-                employee.setName(updatedEmployee.getName());
-                employee.setDepartment(updatedEmployee.getDepartment());
-
-                return ResponseEntity.ok(employee);
-            }
+        if (updatedEmployee.getName() == null || updatedEmployee.getName().isBlank()
+                || updatedEmployee.getDepartment() == null || updatedEmployee.getDepartment().isBlank()) {
+            return ResponseEntity.badRequest()
+                    .body("Name and department are required");
         }
 
-        return ResponseEntity.notFound().build();
+        Employee employee = employeeService.updateEmployee(id, updatedEmployee);
+
+        if (employee == null) {
+            return ResponseEntity.status(404)
+                    .body("Employee " + id + " not found");
+        }
+
+        return ResponseEntity.ok(employee);
     }
 
     // DELETE employee
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteEmployee(
-            @PathVariable int id) {
+    public ResponseEntity<String> deleteEmployee(@PathVariable int id) {
+        String result = employeeService.deleteEmployee(id);
 
-        for (int i = 0; i < employees.size(); i++) {
-            if (employees.get(i).getId() == id) {
-                employees.remove(i);
-                return ResponseEntity.noContent().build();
-            }
+        if ("Employee not found".equals(result)) {
+            return ResponseEntity.status(404)
+                    .body("Employee " + id + " not found");
         }
 
-        return ResponseEntity.notFound().build();
+        return ResponseEntity.accepted().body(result);
+    }
+
+    // DELETE all employees
+    @DeleteMapping
+    public ResponseEntity<String> deleteAllEmployees() {
+        return ResponseEntity.accepted()
+                .body(employeeService.deleteAllEmployees());
     }
 }
