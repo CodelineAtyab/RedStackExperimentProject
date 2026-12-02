@@ -29,7 +29,8 @@ public class FeedbackController {
                 .setId(feedback.getId())
                 .setCustomerId(feedback.getCustomerId())
                 .setMessage(feedback.getMessage())
-                .setRating(feedback.getRating());
+                .setRating(feedback.getRating())
+                .setType(feedback.getType());
     }
 
     @GetMapping
@@ -91,6 +92,10 @@ public class FeedbackController {
             return ResponseEntity.badRequest()
                     .body("Rating is required");
         }
+        if (request.getType() == null) {
+            return ResponseEntity.badRequest()
+                    .body("Type is required");
+        }
 
         if (customerService.getCustomerById(customerId) == null) {
             return ResponseEntity.badRequest()
@@ -101,7 +106,8 @@ public class FeedbackController {
                 UUID.randomUUID().toString(),
                 customerId,
                 request.getMessage(),
-                request.getRating()
+                request.getRating(),
+                request.getType()
         );
 
         Feedback savedFeedback = feedbackService.addFeedback(feedback);
@@ -114,6 +120,11 @@ public class FeedbackController {
     public ResponseEntity<?> updateFeedback(
             @PathVariable String id,
             @RequestBody FeedbackRequest request) {
+
+        if (request.getType() == null) {
+            return ResponseEntity.badRequest()
+                    .body("Type is required");
+        }
 
         if (request.getCustomerId() == null || request.getCustomerId().isBlank()
                 || request.getMessage() == null || request.getMessage().isBlank()) {
@@ -130,7 +141,8 @@ public class FeedbackController {
                 id,
                 request.getCustomerId(),
                 request.getMessage(),
-                request.getRating()
+                request.getRating(),
+                request.getType()
         );
 
         Feedback feedback = feedbackService.updateFeedback(id, updated);
@@ -139,6 +151,7 @@ public class FeedbackController {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body("Feedback not found");
         }
+
 
         return ResponseEntity.ok(toResponse(feedback));
     }
