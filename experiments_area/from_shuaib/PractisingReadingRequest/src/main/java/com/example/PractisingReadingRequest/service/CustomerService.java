@@ -37,6 +37,12 @@ public class CustomerService {
         return customer;
     }
 
+    public Customer createWithId(String id, String name) {
+        Customer customer = new Customer(id, name);
+        customers.put(id, customer);
+        return customer;
+    }
+
     public boolean delete(String id) {
         return customers.remove(id) != null;
     }
