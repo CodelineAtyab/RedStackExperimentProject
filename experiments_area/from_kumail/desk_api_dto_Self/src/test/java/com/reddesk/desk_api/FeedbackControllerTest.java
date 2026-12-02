@@ -17,6 +17,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -31,8 +32,9 @@ class FeedbackControllerTest {
     void setUp() {
         CustomerController.listOfCustomers.clear();
         FeedbackController.listOfFeedback.clear();
-        CustomerController.listOfCustomers.add(new Customer("c1", "Alice"));
-        FeedbackController.listOfFeedback.add(new Feedback("f1", "Great service!", FeedbackType.PRAISE, "c1"));
+        CustomerController.listOfCustomers.add(new Customer("C001", "Customer One"));
+        CustomerController.listOfCustomers.add(new Customer("C002", "Customer Two"));
+        FeedbackController.listOfFeedback.add(new Feedback("f1", "Great service!", FeedbackType.PRAISE, "C001"));
     }
 
     @Test
@@ -49,9 +51,16 @@ class FeedbackControllerTest {
     }
 
     @Test
-    void getFeedbacksAsCustomerReturns200() throws Exception {
+    void getFeedbacksAsCustomerReturns403() throws Exception {
         mockMvc.perform(get("/feedbacks")
-                        .with(httpBasic("customer", "customer123")))
+                        .with(httpBasic("customer1", "customer123")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void getFeedbacksAsMaintainerReturns200() throws Exception {
+        mockMvc.perform(get("/feedbacks")
+                        .with(httpBasic("maintainer", "maintainer123")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].type").value("PRAISE"))
                 .andExpect(jsonPath("$[0].message").value("Great service!"));
@@ -68,8 +77,8 @@ class FeedbackControllerTest {
     @Test
     void postFeedbackAsCustomerReturns201() throws Exception {
         mockMvc.perform(post("/feedbacks")
-                        .with(httpBasic("customer", "customer123"))
-                        .header("X-Customer-Id", "c1")
+                        .with(httpBasic("customer1", "customer123"))
+                        .header("X-Customer-Id", "C001")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"message\":\"Add dark mode\",\"type\":\"SUGGESTION\"}"))
                 .andExpect(status().isCreated())
@@ -81,7 +90,7 @@ class FeedbackControllerTest {
     void postFeedbackAsAdminReturns201() throws Exception {
         mockMvc.perform(post("/feedbacks")
                         .with(httpBasic("admin", "admin123"))
-                        .header("X-Customer-Id", "c1")
+                        .header("X-Customer-Id", "C001")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"message\":\"Admin note\",\"type\":\"PRAISE\"}"))
                 .andExpect(status().isCreated())
@@ -90,10 +99,20 @@ class FeedbackControllerTest {
     }
 
     @Test
+    void postFeedbackAsMaintainerReturns403() throws Exception {
+        mockMvc.perform(post("/feedbacks")
+                        .with(httpBasic("maintainer", "maintainer123"))
+                        .header("X-Customer-Id", "C001")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"message\":\"Maintainer note\",\"type\":\"PRAISE\"}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void postFeedbackWithInvalidEnumReturns400WithClearMessage() throws Exception {
         mockMvc.perform(post("/feedbacks")
-                        .with(httpBasic("customer", "customer123"))
-                        .header("X-Customer-Id", "c1")
+                        .with(httpBasic("customer1", "customer123"))
+                        .header("X-Customer-Id", "C001")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"message\":\"x\",\"type\":\"banana\"}"))
                 .andExpect(status().isBadRequest())
@@ -104,7 +123,14 @@ class FeedbackControllerTest {
     @Test
     void deleteFeedbackAsCustomerReturns403() throws Exception {
         mockMvc.perform(delete("/feedbacks/f1")
-                        .with(httpBasic("customer", "customer123")))
+                        .with(httpBasic("customer1", "customer123")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void deleteFeedbackAsMaintainerReturns403() throws Exception {
+        mockMvc.perform(delete("/feedbacks/f1")
+                        .with(httpBasic("maintainer", "maintainer123")))
                 .andExpect(status().isForbidden());
     }
 
@@ -120,5 +146,83 @@ class FeedbackControllerTest {
                         .with(httpBasic("admin", "admin123")))
                 .andExpect(status().isAccepted())
                 .andExpect(jsonPath("$.message").value("Feedback f1 deleted"));
+    }
+
+    @Test
+    void customerEndpointsAdminAllowedAndCustomerMaintainerForbidden() throws Exception {
+        mockMvc.perform(get("/customers")
+                        .with(httpBasic("admin", "admin123")))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/customers/C001")
+                        .with(httpBasic("admin", "admin123")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.customerId").value("C001"));
+
+        mockMvc.perform(post("/customers")
+                        .with(httpBasic("admin", "admin123"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"New Customer\"}"))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(put("/customers/C001")
+                        .with(httpBasic("admin", "admin123"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Updated One\"}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(delete("/customers/C002")
+                        .with(httpBasic("admin", "admin123")))
+                .andExpect(status().isAccepted());
+
+        mockMvc.perform(get("/customers")
+                        .with(httpBasic("customer1", "customer123")))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/customers/C001")
+                        .with(httpBasic("maintainer", "maintainer123")))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/customers")
+                        .with(httpBasic("customer1", "customer123"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Blocked\"}"))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(put("/customers/C001")
+                        .with(httpBasic("maintainer", "maintainer123"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Blocked\"}"))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(delete("/customers/C001")
+                        .with(httpBasic("customer1", "customer123")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void profileReturnsOwnCustomerForCustomer1AndCustomer2And403ForAdminAndMaintainer() throws Exception {
+        mockMvc.perform(get("/customers/profile")
+                        .with(httpBasic("customer1", "customer123")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.customerId").value("C001"))
+                .andExpect(jsonPath("$.name").value("Customer One"));
+
+        mockMvc.perform(get("/customers/profile")
+                        .with(httpBasic("customer2", "customer456")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.customerId").value("C002"))
+                .andExpect(jsonPath("$.name").value("Customer Two"));
+
+        mockMvc.perform(get("/customers/profile")
+                        .with(httpBasic("admin", "admin123")))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/customers/profile")
+                        .with(httpBasic("maintainer", "maintainer123")))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/customers/profile"))
+                .andExpect(status().isUnauthorized());
     }
 }
