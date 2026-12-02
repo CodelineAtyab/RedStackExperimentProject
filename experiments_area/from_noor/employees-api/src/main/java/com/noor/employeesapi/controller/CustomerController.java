@@ -28,29 +28,42 @@ public class CustomerController {
     }
 
     @GetMapping
-    public List<CustomerResponse> getAllCustomers() {
-        return customerService.getAllCustomers()
-                .stream()
-                .map(this::toResponse)
-                .toList();
+    public ResponseEntity<List<CustomerResponse>> getAllCustomers(){
+        return  ResponseEntity.ok(
+                customerService.getAllCustomers()
+                        .stream()
+                        .map(this::toResponse)
+                        .toList());
     }
 
+
+
     @GetMapping("/{id}")
-    public ResponseEntity<CustomerResponse> getCustomerById(
+    public ResponseEntity<?> getCustomerById(
             @PathVariable String id) {
 
         Customer customer = customerService.getCustomerById(id);
 
         if (customer == null) {
-            return ResponseEntity.notFound().build();
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body("Customer not found");
         }
 
         return ResponseEntity.ok(toResponse(customer));
     }
 
+
+
     @PostMapping
-    public ResponseEntity<CustomerResponse> addCustomer(
+    public ResponseEntity<?> addCustomer(
             @RequestBody CustomerRequest request) {
+
+        if (request.getName() == null || request.getName().isBlank()
+                || request.getEmail() == null || request.getEmail().isBlank()) {
+
+            return ResponseEntity.badRequest()
+                    .body("Name and email are required");
+        }
 
         Customer customer = new Customer(
                 UUID.randomUUID().toString(),
@@ -63,13 +76,23 @@ public class CustomerController {
                     .body(toResponse(customer));
         }
 
-        return ResponseEntity.status(HttpStatus.CONFLICT).build();
+        return ResponseEntity.badRequest()
+                .body("Customer already exists");
     }
 
+
+
+
+
     @PutMapping("/{id}")
-    public ResponseEntity<CustomerResponse> updateCustomer(
+    public ResponseEntity<?> updateCustomer(
             @PathVariable String id,
             @RequestBody CustomerRequest request) {
+
+        if (request.getName() == null || request.getName().isBlank()
+                || request.getEmail() == null || request.getEmail().isBlank()) {
+            return ResponseEntity.badRequest().body("Name and email are required");
+        }
 
         Customer updatedCustomer = new Customer(
                 id,
@@ -82,19 +105,25 @@ public class CustomerController {
         );
 
         if (customer == null) {
-            return ResponseEntity.notFound().build();
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body("Customer not found");
         }
 
         return ResponseEntity.ok(toResponse(customer));
     }
 
+
+
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteCustomer(@PathVariable String id) {
+    public ResponseEntity<String> deleteCustomer(@PathVariable String id) {
 
         if (customerService.deleteCustomer(id)) {
-            return ResponseEntity.noContent().build();
+            return ResponseEntity.accepted()
+                    .body("Customer deleted successfully");
         }
 
-        return ResponseEntity.notFound().build();
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body("Customer not found");
     }
+
 }
