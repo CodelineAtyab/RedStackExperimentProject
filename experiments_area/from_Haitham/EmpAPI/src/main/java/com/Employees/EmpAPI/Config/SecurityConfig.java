@@ -54,6 +54,7 @@ public class SecurityConfig {
                 .hasAnyRole("ADMIN", "MAINTAINER")
                 .requestMatchers(HttpMethod.POST, "/feedback/**","/feedback")
                 .hasAnyRole("ADMIN", "CUSTOMER")
+                .requestMatchers("/docs", "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
 
                 .requestMatchers(HttpMethod.DELETE, "/feedback/**")
                 .hasRole("ADMIN")
