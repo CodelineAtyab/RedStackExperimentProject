@@ -2,47 +2,61 @@ package com.example.PractisingReadingRequest.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
 public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.GET, "/feedbacks", "/feedbacks/**").hasAnyRole("ADMIN", "CUSTOMER")
-                        .requestMatchers(HttpMethod.POST, "/feedbacks").hasAnyRole("ADMIN", "CUSTOMER")
-                        .requestMatchers(HttpMethod.DELETE, "/feedbacks", "/feedbacks/**").hasRole("ADMIN")
-                        .anyRequest().authenticated()
-                )
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
                 .httpBasic(Customizer.withDefaults());
-
         return http.build();
     }
 
     @Bean
-    public UserDetailsService userDetailsService() {
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+
+    @Bean
+    public UserDetailsService userDetailsService(PasswordEncoder encoder) {
         UserDetails admin = User.withUsername("admin")
-                .password("{noop}admin123")
+                .password(encoder.encode("admin123"))
                 .roles("ADMIN")
                 .build();
 
-        UserDetails customer = User.withUsername("customer")
-                .password("{noop}customer123")
+        UserDetails maintainer = User.withUsername("maintainer")
+                .password(encoder.encode("maintainer123"))
+                .roles("MAINTAINER")
+                .build();
+
+        UserDetails customer1 = User.withUsername("customer1")
+                .password(encoder.encode("customer123"))
                 .roles("CUSTOMER")
                 .build();
 
-        return new InMemoryUserDetailsManager(admin, customer);
+        UserDetails customer2 = User.withUsername("customer2")
+                .password(encoder.encode("customer456"))
+                .roles("CUSTOMER")
+                .build();
+
+        return new InMemoryUserDetailsManager(admin, maintainer, customer1, customer2);
     }
 }
