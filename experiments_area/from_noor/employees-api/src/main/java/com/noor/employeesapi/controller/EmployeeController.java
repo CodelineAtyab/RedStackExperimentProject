@@ -39,10 +39,17 @@ public class EmployeeController {
     // POST create employee
     @PostMapping
     public ResponseEntity<?> addEmployee(@RequestBody Employee employee) {
+
+        if (employee.getName() == null || employee.getName().isBlank()
+                || employee.getDepartment() == null || employee.getDepartment().isBlank()) {
+            return ResponseEntity.badRequest()
+                    .body("Name and department are required");
+        }
+
         Employee created = employeeService.addEmployee(employee);
 
         if (created == null) {
-            return ResponseEntity.status(HttpStatus.CONFLICT)
+            return ResponseEntity.badRequest()
                     .body("Employee " + employee.getId() + " already exists");
         }
 
@@ -54,6 +61,12 @@ public class EmployeeController {
     public ResponseEntity<?> updateEmployee(
             @PathVariable int id,
             @RequestBody Employee updatedEmployee) {
+
+        if (updatedEmployee.getName() == null || updatedEmployee.getName().isBlank()
+                || updatedEmployee.getDepartment() == null || updatedEmployee.getDepartment().isBlank()) {
+            return ResponseEntity.badRequest()
+                    .body("Name and department are required");
+        }
 
         Employee employee = employeeService.updateEmployee(id, updatedEmployee);
 
@@ -75,12 +88,13 @@ public class EmployeeController {
                     .body("Employee " + id + " not found");
         }
 
-        return ResponseEntity.ok(result);
+        return ResponseEntity.accepted().body(result);
     }
 
     // DELETE all employees
     @DeleteMapping
     public ResponseEntity<String> deleteAllEmployees() {
-        return ResponseEntity.ok(employeeService.deleteAllEmployees());
+        return ResponseEntity.accepted()
+                .body(employeeService.deleteAllEmployees());
     }
 }

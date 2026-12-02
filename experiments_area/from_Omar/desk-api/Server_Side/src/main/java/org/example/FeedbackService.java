@@ -21,8 +21,8 @@ public class FeedbackService {
                 .orElseThrow(() -> new NoSuchElementException("Feedback with ID " + id + " not found."));
     }
 
-    public Feedback createFeedback(String id, String message, String customerId) {
-        Feedback feedback = new Feedback(id, message, customerId);
+    public Feedback createFeedback(String id, String message, String customerId, FeedbackType type) {
+        Feedback feedback = new Feedback(id, message, customerId, type);
         feedbacks.add(feedback);
         return feedback;
     }
@@ -33,10 +33,29 @@ public class FeedbackService {
         return existing;
     }
 
+    public Feedback updateFeedback(String id, String message, FeedbackType type) {
+        Feedback existing = getFeedbackById(id);
+        existing.setMessage(message);
+        if (type != null) {
+            existing.setType(type);
+        }
+        return existing;
+    }
+
     public void deleteFeedback(String id) {
         boolean removed = feedbacks.removeIf(f -> f.getId().equals(id));
         if (!removed) {
             throw new NoSuchElementException("Feedback with ID " + id + " not found.");
         }
+    }
+
+    public List<Feedback> getFeedbackByCustomerId(String customerId) {
+        List<Feedback> matches = new ArrayList<>();
+        for (Feedback f : feedbacks) {
+            if (customerId.equals(f.getCustomerId())) {
+                matches.add(f);
+            }
+        }
+        return matches;
     }
 }

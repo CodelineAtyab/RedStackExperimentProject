@@ -1,17 +1,18 @@
 package com.example.empapi.dto;
 
-/** Incoming JSON for POST /feedback. */
+import com.example.empapi.enums.FeedbackType;
+
 public class FeedbackRequest {
-    public String customerId;
     public String text;
-    public int rating;
+    public Integer rating;
+    public FeedbackType type;
 
     public FeedbackRequest() {
     }
 
-    public FeedbackRequest(String customerId, String text, int rating) {
-        this.customerId = customerId;
+    public FeedbackRequest(String text, Integer rating, FeedbackType type) {
         this.text = text;
         this.rating = rating;
+        this.type = type;
     }
 }

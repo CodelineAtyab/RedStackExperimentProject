@@ -336,3 +336,102 @@ The property was removed and `FeedbackType` now parses only declared enum names.
 full suite passed with the original assertions.
 
 The implementation and verification notes were prepared with AI assistance.
+
+## Feedback Enum and Spring Security — #761
+
+### Part 1 — Feedback enum
+
+`FeedbackType` is shared by the request DTO, model, response DTO, and feedback service.
+Java code works with enum values. Jackson converts JSON text to an enum at the HTTP boundary.
+`PRAISE`, `COMPLAIN`, and `SUGGESTION` each returned 201 in a baseline HTTP check.
+`banana` returned 400 with a JSON parse error that identified the invalid value.
+The feedback update unit test now checks that the service changes `COMPLAIN` to `PRAISE`.
+
+### Part 2 — Spring Security defaults
+
+Commit `0d7bfba` shows the starter dependency before the custom configuration. Spring
+created the default `user` account and logged a generated password. In Edge, opening
+`/feedback` redirected to the sign-in form at `/login`. After signing in, the browser
+returned to `/feedback` and displayed `[]`. DevTools reported a `JSESSIONID` cookie.
+Removing it sent the next feedback GET back to the sign-in form. An authenticated
+browser POST without a CSRF token returned 403.
+
+| Method and path | Postman authorization | Observed status |
+| --- | --- | --- |
+| `GET /feedback` | No Auth | 401 Unauthorized |
+| `GET /feedback` | Basic Auth, generated `user` | 200 OK |
+| `POST /feedback` | Basic Auth, generated `user`, no CSRF token | 401 Unauthorized |
+
+The default chain checks CSRF before Basic authentication. A POST without a valid token
+can be rejected before its Basic credentials are processed. The same POST with an authenticated
+browser session also failed without the token, returning 403.
+
+A cookie is a small value the server can send with `Set-Cookie`. The client stores it
+and sends it back in `Cookie` on matching requests. In this test the session cookie
+carried an ID. Spring stored the authenticated security context on the server in the
+session associated with that ID. Later requests could use that session without asking
+the user for a password again.
+
+[Spring Boot security defaults](https://docs.spring.io/spring-boot/4.1/reference/web/spring-security.html) · [Spring Security form login](https://docs.spring.io/spring-security/reference/servlet/authentication/passwords/form.html) · [MDN HTTP cookies](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies) · [Spring Security filters](https://docs.spring.io/spring-security/reference/servlet/architecture.html)
+
+### Part 3 — HTTP Basic and roles
+
+Authentication checks who is making the request. An absent or invalid Basic credential
+returns 401. Authorization checks what an authenticated caller may do. The `CUSTOMER`
+role can read and create feedback. The `ADMIN` role can do both and can also delete it.
+A valid customer account requesting the admin operation receives 403. Role-based access
+control groups permissions by role so the same rules apply to every account in that role.
+
+Basic Auth sends a Base64-encoded `username:password` in the `Authorization` header on
+each request. Decoding the practice credentials recovered the original pair, demonstrating
+that Base64 is encoding. TLS protects credentials in transit outside local exercises.
+The final filter chain does not store authentication in an HTTP session. Basic Auth is
+simple for a local API client, and session login means later browser requests can use a
+cookie instead of resending the password. The server manages session expiry and logout,
+while Basic Auth continues to work whenever the client sends valid credentials.
+
+Both training users live in memory and the passwords are encoded with BCrypt. The app
+binds to `127.0.0.1` for this exercise. CSRF checks are disabled for the local Basic API
+so Postman can send write requests. Browsers can automatically resend Basic credentials,
+so this setup is scoped to the localhost training exercise.
+
+A JWT carries claims. A compact signed JWT commonly has three dot-separated parts. The
+header declares token metadata, the payload carries claims, and the signature protects
+integrity. A service can validate a signed token directly. A session cookie usually
+carries an opaque ID that refers to state on the server.
+
+OAuth 2.0 lets a client obtain limited access to a protected resource. The resource owner
+can grant access, the client requests it, and the authorization server issues a token.
+The resource server uses the token to decide whether to allow the protected request.
+
+[Spring Security request authorization](https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html) · [Spring Security CSRF](https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html) · [RFC 7617, HTTP Basic](https://www.rfc-editor.org/rfc/rfc7617.html) · [RFC 7519, JWT](https://www.rfc-editor.org/rfc/rfc7519.html) · [RFC 7515, compact signatures](https://www.rfc-editor.org/rfc/rfc7515.html#section-3.1) · [RFC 6749, OAuth 2.0](https://www.rfc-editor.org/rfc/rfc6749.html#section-1.1)
+
+### Verification
+
+Both Postman collections were executed through Newman. The final Maven build reported
+`BUILD SUCCESS` with 27 tests and zero failures, errors, or skips.
+
+| Request | Postman authorization | Observed status |
+| --- | --- | --- |
+| `GET /feedback` | No Auth | 401 Unauthorized |
+| `GET /feedback` | Basic Auth, `admin` with wrong password | 401 Unauthorized |
+| `POST /feedback` | No Auth | 401 Unauthorized |
+| `DELETE /feedback/{id}` | No Auth | 401 Unauthorized |
+| `GET /feedback` | Basic Auth, `admin` | 200 OK |
+| `GET /feedback` | Basic Auth, `customer` | 200 OK |
+| `POST /customers` to set up test data | Basic Auth, `admin` | 201 Created |
+| `POST /feedback` | Basic Auth, `customer` | 201 Created |
+| `POST /feedback` | Basic Auth, `admin` | 201 Created |
+| `DELETE /feedback/{id}` | Basic Auth, `customer` | 403 Forbidden |
+| `DELETE /feedback/{id}` | Basic Auth, `admin` | 202 Accepted |
+| `GET /feedback/{id}` after deletion | Basic Auth, `admin` | 404 Not Found |
+| `POST /feedback` with `type: banana` | Basic Auth, `admin` | 400 Bad Request |
+| `GET /feedback` after earlier Basic requests | No Auth | 401 Unauthorized |
+
+### Blockers
+
+No blockers. The surprising part was that the dependency-only Postman POST returned
+401 while the authenticated browser POST without a CSRF token returned 403. The first
+Newman run reported `expected response to have status code 403 but got 401`.
+
+The implementation, test runs, and notes were prepared with AI assistance.
