@@ -1,8 +1,9 @@
-package org.example;
+package org.example; // keep your existing package declaration
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -14,9 +15,17 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 
+import java.util.Map;
+
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
 public class SecurityConfig {
+
+    public static final Map<String, String> USER_CUSTOMER_IDS = Map.of(
+            "customer1", "C001",
+            "customer2", "C002"
+    );
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -24,20 +33,28 @@ public class SecurityConfig {
     }
 
     @Bean
-    public UserDetailsService userDetailsService(PasswordEncoder passwordEncoder) {
-        UserDetails admin = User.builder()
-                .username("admin")
-                .password(passwordEncoder.encode("admin123"))
+    public UserDetailsService userDetailsService(PasswordEncoder encoder) {
+        UserDetails admin = User.withUsername("admin")
+                .password(encoder.encode("admin123"))
                 .roles("ADMIN")
                 .build();
 
-        UserDetails customer = User.builder()
-                .username("customer")
-                .password(passwordEncoder.encode("customer123"))
+        UserDetails maintainer = User.withUsername("maintainer")
+                .password(encoder.encode("maintainer123"))
+                .roles("MAINTAINER")
+                .build();
+
+        UserDetails customer1 = User.withUsername("customer1")
+                .password(encoder.encode("customer123"))
                 .roles("CUSTOMER")
                 .build();
 
-        return new InMemoryUserDetailsManager(admin, customer);
+        UserDetails customer2 = User.withUsername("customer2")
+                .password(encoder.encode("customer456"))
+                .roles("CUSTOMER")
+                .build();
+
+        return new InMemoryUserDetailsManager(admin, maintainer, customer1, customer2);
     }
 
     @Bean
@@ -46,7 +63,6 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/feedback/**").hasAnyRole("ADMIN", "CUSTOMER")
                         .anyRequest().authenticated()
                 )
                 .httpBasic(Customizer.withDefaults());
