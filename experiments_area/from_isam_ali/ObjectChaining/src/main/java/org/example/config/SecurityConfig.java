@@ -1,35 +1,33 @@
 package org.example.config;
 
+import org.example.security.AppUserDetailsService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.core.userdetails.User;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.provisioning.InMemoryUserDetailsManager;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity   // turns on @PreAuthorize on the controllers
 public class SecurityConfig {
 
-    // Two users that live in memory. {noop} means "the password is stored as plain text".
-    // This is only for this practice task, never do this in a real application.
+    // BCrypt turns a password into an encoded text that cannot be turned back into the password
     @Bean
-    public UserDetailsService userDetailsService() {
-        UserDetails admin = User.withUsername("admin")
-                .password("{noop}admin123")
-                .roles("ADMIN")
-                .build();
-        UserDetails customer = User.withUsername("customer")
-                .password("{noop}customer123")
-                .roles("CUSTOMER")
-                .build();
-        return new InMemoryUserDetailsManager(admin, customer);
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+
+    // The four users (admin, maintainer, customer1, customer2) live in AppUserDetailsService
+    @Bean
+    public UserDetailsService userDetailsService(PasswordEncoder encoder) {
+        return new AppUserDetailsService(encoder);
     }
 
     @Bean
@@ -39,15 +37,12 @@ public class SecurityConfig {
                 .httpBasic(Customizer.withDefaults())
                 // No session and no cookie: every request must carry its own credentials
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                // CSRF protection is on by default and rejects every POST/PUT/DELETE that has no CSRF token (403).
+                // CSRF protection would refuse every POST/PUT/DELETE without a token (403).
                 // Postman sends no token, so it is switched off for this practice API.
                 .csrf(csrf -> csrf.disable())
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.DELETE, "/feedback/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/feedback/**").hasAnyRole("ADMIN", "CUSTOMER")
-                        .requestMatchers(HttpMethod.POST, "/feedback").hasAnyRole("ADMIN", "CUSTOMER")
-                        // everything else (customers, employees, PUT feedback) needs a login, any role
-                        .anyRequest().authenticated());
+                // Here: everyone must be logged in (no credentials = 401).
+                // WHICH role may call WHICH method is decided by @PreAuthorize in the controllers (wrong role = 403).
+                .authorizeHttpRequests(auth -> auth.anyRequest().authenticated());
         return http.build();
     }
 }
