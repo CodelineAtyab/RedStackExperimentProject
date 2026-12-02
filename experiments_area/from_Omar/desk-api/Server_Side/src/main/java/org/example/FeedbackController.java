@@ -2,6 +2,7 @@ package org.example;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
@@ -19,73 +20,69 @@ public class FeedbackController {
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'MAINTAINER')")
     public ResponseEntity<List<FeedbackResponse>> getAllFeedback() {
         List<FeedbackResponse> result = new ArrayList<>();
         for (Feedback f : feedbackService.getAllFeedbacks()) {
-            result.add(new FeedbackResponse(f.getId(), f.getMessage(), f.getCustomerId())
+            result.add(new FeedbackResponse(f.getId(), f.getMessage(), f.getCustomerId(), f.getType())
                     .setStatusMessage("Feedback exists"));
         }
         return ResponseEntity.ok(result);
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MAINTAINER')")
     public ResponseEntity<FeedbackResponse> getFeedbackById(@PathVariable String id) {
         Feedback f = findFeedbackOrNull(id);
         if (f == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body(new FeedbackResponse(id, null, null).setStatusMessage("Feedback " + id + " not found"));
         }
-        return ResponseEntity.ok(new FeedbackResponse(f.getId(), f.getMessage(), f.getCustomerId())
+        return ResponseEntity.ok(new FeedbackResponse(f.getId(), f.getMessage(), f.getCustomerId(), f.getType())
                 .setStatusMessage("Feedback exists"));
     }
 
     @PostMapping
-    public ResponseEntity<FeedbackResponse> createFeedback(@RequestBody FeedbackRequest req) {
-        if (req == null || req.message == null || req.message.isBlank()) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(new FeedbackResponse(null, req != null ? req.message : null, req != null ? req.customerId : null)
-                            .setStatusMessage("id is required"));
-        }
-        if (isBlank(req.message)) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(new FeedbackResponse(req.id, null, req.customerId)
-                            .setStatusMessage("message is required"));
-        }
-        if (isBlank(req.customerId)) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(new FeedbackResponse(req.id, req.message, null)
-                            .setStatusMessage("customerId is required"));
-        }
+    @PreAuthorize("hasAnyRole('ADMIN', 'CUSTOMER')")
+    public ResponseEntity<FeedbackResponse> createFeedback(
+            @RequestHeader(value = "X-Customer-Id", required = false) String customerId,
+            @RequestBody(required = false) FeedbackRequest req) {
 
+        if (isBlank(customerId)) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(new FeedbackResponse(null, null, null)
+                            .setStatusMessage("X-Customer-Id header is required"));
+        }
+        if (findCustomerOrNull(customerId) == null) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(new FeedbackResponse(null, null, customerId)
+                            .setStatusMessage("customer " + customerId + " does not exist"));
+        }
+        if (req == null || isBlank(req.comment)) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(new FeedbackResponse(null, null, customerId)
+                            .setStatusMessage("comment is required"));
+        }
         if (req.type == null) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(new FeedbackResponse(req.id, req.message, req.customerId)
+                    .body(new FeedbackResponse(null, req.comment, customerId)
                             .setStatusMessage("type is required"));
         }
 
-        if (findCustomerOrNull(req.customerId) == null) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(new FeedbackResponse(req.id, req.message, req.customerId)
-                            .setStatusMessage("Customer " + req.customerId + " does not exist"));
-        }
-
-        Feedback f = feedbackService.createFeedback(req.id, req.message, req.customerId);
+        String id = String.valueOf(feedbackService.getAllFeedbacks().size() + 1);
+        Feedback f = feedbackService.createFeedback(id, req.comment, customerId, req.type);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(new FeedbackResponse(f.getId(), f.getMessage(), f.getCustomerId())
+                .body(new FeedbackResponse(f.getId(), f.getMessage(), f.getCustomerId(), f.getType())
                         .setStatusMessage("Created"));
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'CUSTOMER')")
     public ResponseEntity<FeedbackResponse> updateFeedback(@PathVariable String id, @RequestBody FeedbackRequest req) {
-        if (req == null || isBlank(req.message)) {
+        if (req == null || isBlank(req.comment)) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(new FeedbackResponse(id, null, req != null ? req.customerId : null)
-                            .setStatusMessage("message is required"));
-        }
-        if (!isBlank(req.customerId) && findCustomerOrNull(req.customerId) == null) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(new FeedbackResponse(id, req.message, req.customerId)
-                            .setStatusMessage("Customer " + req.customerId + " does not exist"));
+                    .body(new FeedbackResponse(id, null, null)
+                            .setStatusMessage("comment is required"));
         }
 
         Feedback existing = findFeedbackOrNull(id);
@@ -94,12 +91,13 @@ public class FeedbackController {
                     .body(new FeedbackResponse(id, null, null).setStatusMessage("Feedback " + id + " not found"));
         }
 
-        Feedback f = feedbackService.updateFeedback(id, req.message);
-        return ResponseEntity.ok(new FeedbackResponse(f.getId(), f.getMessage(), f.getCustomerId())
+        Feedback f = feedbackService.updateFeedback(id, req.comment, req.type);
+        return ResponseEntity.ok(new FeedbackResponse(f.getId(), f.getMessage(), f.getCustomerId(), f.getType())
                 .setStatusMessage("Updated"));
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<String> deleteFeedback(@PathVariable String id) {
         Feedback existing = findFeedbackOrNull(id);
         if (existing == null) {

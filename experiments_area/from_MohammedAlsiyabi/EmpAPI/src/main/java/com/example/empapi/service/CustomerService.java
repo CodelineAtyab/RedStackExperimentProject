@@ -20,16 +20,19 @@ public class CustomerService {
         return customer;
     }
 
+    public Customer add(Customer customer) {
+        customers.put(customer.getId(), customer);
+        return customer;
+    }
+
     public List<Customer> findAll() {
         return new ArrayList<>(customers.values());
     }
 
-    // Returns null when the id does not exist.
     public Customer findById(String id) {
         return customers.get(id);
     }
 
-    // Returns null when the id does not exist.
     public Customer update(String id, String name) {
         Customer customer = customers.get(id);
         if (customer != null) {
@@ -38,7 +41,6 @@ public class CustomerService {
         return customer;
     }
 
-    // Returns false when the id does not exist.
     public boolean delete(String id) {
         return customers.remove(id) != null;
     }

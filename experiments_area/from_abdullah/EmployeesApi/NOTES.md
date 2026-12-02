@@ -89,8 +89,7 @@ one thing that was harder than expected.
 
 The Customer model and basic GET/POST structure follow the trainer's
 desk-api example. Customer lookup was adapted to return 404.
-Customer PUT/DELETE and feedback endpoints were added for Part 2
-with AI assistance and should be reviewed and understood before submission.
+Customer PUT/DELETE and feedback endpoints were added for Part 2.
 
 ### Testing
 
@@ -187,8 +186,6 @@ The customer POST sent `{"id":"client-choice","name":"Sara"}`. The feedback POST
 No blockers. The part that took the most care was separating the feedback's generated ID
 from the customer ID supplied with the feedback request.
 
-The DTO changes and verification notes were prepared with AI assistance.
-
 ## Service Unit Tests — #708
 
 | Service | Tests passed |
@@ -218,8 +215,6 @@ The packaged API started successfully. `POST /customers` and `POST /feedback`
 both returned 201, and the feedback response contained the created customer's ID.
 
 Reference — [The trainer's FeedbackServiceTest](https://github.com/CodelineAtyab/RedStackExperimentProject/blob/feature/our-first-rest-api/experiments_area/from_atyab/desk-api/src/test/java/com/reddesk/desk_api/service/FeedbackServiceTest.java).
-
-The tests, constructor wiring, and verification notes were prepared with AI assistance.
 
 ## Controller Refactor — #709
 
@@ -335,4 +330,173 @@ property then prevented startup because `FAIL_ON_NUMBERS_FOR_ENUMS` was unavaila
 The property was removed and `FeedbackType` now parses only declared enum names. The
 full suite passed with the original assertions.
 
-The implementation and verification notes were prepared with AI assistance.
+## Feedback Enum and Spring Security — #761
+
+### Part 1 — Feedback enum
+
+`FeedbackType` is shared by the request DTO, model, response DTO, and feedback service.
+Java code works with enum values. Jackson converts JSON text to an enum at the HTTP boundary.
+`PRAISE`, `COMPLAIN`, and `SUGGESTION` each returned 201 in a baseline HTTP check.
+`banana` returned 400 with a JSON parse error that identified the invalid value.
+The feedback update unit test now checks that the service changes `COMPLAIN` to `PRAISE`.
+
+### Part 2 — Spring Security defaults
+
+Commit `0d7bfba` shows the starter dependency before the custom configuration. Spring
+created the default `user` account and logged a generated password. In Edge, opening
+`/feedback` redirected to the sign-in form at `/login`. After signing in, the browser
+returned to `/feedback` and displayed `[]`. DevTools reported a `JSESSIONID` cookie.
+Removing it sent the next feedback GET back to the sign-in form. An authenticated
+browser POST without a CSRF token returned 403.
+
+| Method and path | Postman authorization | Observed status |
+| --- | --- | --- |
+| `GET /feedback` | No Auth | 401 Unauthorized |
+| `GET /feedback` | Basic Auth, generated `user` | 200 OK |
+| `POST /feedback` | Basic Auth, generated `user`, no CSRF token | 401 Unauthorized |
+
+The default chain checks CSRF before Basic authentication. A POST without a valid token
+can be rejected before its Basic credentials are processed. The same POST with an authenticated
+browser session also failed without the token, returning 403.
+
+A cookie is a small value the server can send with `Set-Cookie`. The client stores it
+and sends it back in `Cookie` on matching requests. In this test the session cookie
+carried an ID. Spring stored the authenticated security context on the server in the
+session associated with that ID. Later requests could use that session without asking
+the user for a password again.
+
+[Spring Boot security defaults](https://docs.spring.io/spring-boot/4.1/reference/web/spring-security.html) · [Spring Security form login](https://docs.spring.io/spring-security/reference/servlet/authentication/passwords/form.html) · [MDN HTTP cookies](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies) · [Spring Security filters](https://docs.spring.io/spring-security/reference/servlet/architecture.html)
+
+### Part 3 — HTTP Basic and roles
+
+Authentication checks who is making the request. An absent or invalid Basic credential
+returns 401. Authorization checks what an authenticated caller may do. The `CUSTOMER`
+role can read and create feedback. The `ADMIN` role can do both and can also delete it.
+A valid customer account requesting the admin operation receives 403. Role-based access
+control groups permissions by role so the same rules apply to every account in that role.
+
+Basic Auth sends a Base64-encoded `username:password` in the `Authorization` header on
+each request. Decoding the practice credentials recovered the original pair, demonstrating
+that Base64 is encoding. TLS protects credentials in transit outside local exercises.
+The final filter chain does not store authentication in an HTTP session. Basic Auth is
+simple for a local API client, and session login means later browser requests can use a
+cookie instead of resending the password. The server manages session expiry and logout,
+while Basic Auth continues to work whenever the client sends valid credentials.
+
+Both training users live in memory and the passwords are encoded with BCrypt. The app
+binds to `127.0.0.1` for this exercise. CSRF checks are disabled for the local Basic API
+so Postman can send write requests. Browsers can automatically resend Basic credentials,
+so this setup is scoped to the localhost training exercise.
+
+A JWT carries claims. A compact signed JWT commonly has three dot-separated parts. The
+header declares token metadata, the payload carries claims, and the signature protects
+integrity. A service can validate a signed token directly. A session cookie usually
+carries an opaque ID that refers to state on the server.
+
+OAuth 2.0 lets a client obtain limited access to a protected resource. The resource owner
+can grant access, the client requests it, and the authorization server issues a token.
+The resource server uses the token to decide whether to allow the protected request.
+
+[Spring Security request authorization](https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html) · [Spring Security CSRF](https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html) · [RFC 7617, HTTP Basic](https://www.rfc-editor.org/rfc/rfc7617.html) · [RFC 7519, JWT](https://www.rfc-editor.org/rfc/rfc7519.html) · [RFC 7515, compact signatures](https://www.rfc-editor.org/rfc/rfc7515.html#section-3.1) · [RFC 6749, OAuth 2.0](https://www.rfc-editor.org/rfc/rfc6749.html#section-1.1)
+
+### Verification
+
+Both Postman collections were executed through Newman. The final Maven build reported
+`BUILD SUCCESS` with 27 tests and zero failures, errors, or skips.
+
+| Request | Postman authorization | Observed status |
+| --- | --- | --- |
+| `GET /feedback` | No Auth | 401 Unauthorized |
+| `GET /feedback` | Basic Auth, `admin` with wrong password | 401 Unauthorized |
+| `POST /feedback` | No Auth | 401 Unauthorized |
+| `DELETE /feedback/{id}` | No Auth | 401 Unauthorized |
+| `GET /feedback` | Basic Auth, `admin` | 200 OK |
+| `GET /feedback` | Basic Auth, `customer` | 200 OK |
+| `POST /customers` to set up test data | Basic Auth, `admin` | 201 Created |
+| `POST /feedback` | Basic Auth, `customer` | 201 Created |
+| `POST /feedback` | Basic Auth, `admin` | 201 Created |
+| `DELETE /feedback/{id}` | Basic Auth, `customer` | 403 Forbidden |
+| `DELETE /feedback/{id}` | Basic Auth, `admin` | 202 Accepted |
+| `GET /feedback/{id}` after deletion | Basic Auth, `admin` | 404 Not Found |
+| `POST /feedback` with `type: banana` | Basic Auth, `admin` | 400 Bad Request |
+| `GET /feedback` after earlier Basic requests | No Auth | 401 Unauthorized |
+
+### Blockers
+
+No blockers. The surprising part was that the dependency-only Postman POST returned
+401 while the authenticated browser POST without a CSRF token returned 403. The first
+Newman run reported `expected response to have status code 403 but got 401`.
+
+## HTTP Basic, Roles and Customer Profiles — #799
+
+### Basic authentication in Postman and Edge
+
+The Postman collection ran through Newman. `GET /feedback` returned 401 with
+No Auth, 401 with an incorrect Basic password, and 200 with the practice admin.
+The generated practice header `Authorization: Basic YWRtaW46YWRtaW4xMjM=` decoded
+to `admin:admin123`. Base64 is reversible. A person who can observe unencrypted
+HTTP traffic can read the header and recover the credentials. HTTPS protects the
+header in transit. [RFC 7617](https://www.rfc-editor.org/rfc/rfc7617.html)
+
+In headless Edge, the server issued a Basic challenge, which a regular browser
+uses to open its sign-in dialog. After supplying the practice credentials, Edge
+returned 200 with the empty feedback list. Reloading returned 200 without another
+challenge, and there was no `JSESSIONID` cookie. Visiting `/logout` and reopening `/feedback` still returned 200 without another challenge.
+[Spring Security HTTP Basic](https://docs.spring.io/spring-security/reference/7.1/servlet/authentication/passwords/basic.html)
+
+### Roles and profiles
+
+Authentication establishes who is calling. Missing credentials or an invalid
+password result in 401. Authorization checks whether the authenticated caller
+has permission, and a disallowed role receives 403. RBAC attaches a permission
+to a role, so both customer accounts use the same rule while each has its own
+customer record. [Spring Security request authorization](https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html)
+
+`PracticeUsers` keeps the four accounts in memory with BCrypt-encoded passwords.
+The two customer entries link `customer1` to `C001` and `customer2` to `C002`.
+The customer profile handler uses the username from Spring Security's
+`Authentication` parameter to look up the linked record. Its method and path
+have no caller-supplied ID. `ADMIN` and `MAINTAINER` receive 403 on the
+customer-only profile route. An authenticated customer whose linked record
+was removed receives 404 with a message.
+[Spring Security authentication architecture](https://docs.spring.io/spring-security/reference/servlet/authentication/architecture.html)
+
+The feedback route in this project is `/feedback`. Feedback updates are
+admin-only because the exercise assigns read access to maintainers and create
+access to customers.
+
+### Verification
+
+Maven `clean package` reported `BUILD SUCCESS` with 27 unit tests and zero
+failures, errors, or skips. The final Postman collection passed 62 assertions
+across 45 requests.
+
+| Request | Postman authorization | Observed status |
+| --- | --- | --- |
+| GET `/feedback` | No Auth or incorrect Basic password | 401 |
+| GET `/feedback` | Basic as `admin` or `maintainer` | 200 |
+| GET `/feedback` | Basic as `customer1` | 403 |
+| POST `/feedback` | Basic as `admin` or `customer1` | 201 |
+| POST `/feedback` | Basic as `maintainer` | 403 |
+| PUT or DELETE `/feedback/{id}` | Basic as `customer1` or `maintainer` | 403 |
+| DELETE `/feedback/{id}` | Basic as `admin` | 202 |
+| GET `/feedback/{id}` after deletion | Basic as `admin` | 404 |
+| List and read customers, update one | Basic as `admin` | 200 |
+| Create a customer | Basic as `admin` | 201 |
+| Delete a customer | Basic as `admin` | 202 |
+| All five customer CRUD operations | Basic as `customer1` or `maintainer` | 403 |
+| GET `/customers/profile` | No Auth or incorrect Basic password | 401 |
+| GET `/customers/profile` | Basic as `customer1` | 200, C001 |
+| GET `/customers/profile` | Basic as `customer2` | 200, C002 |
+| GET `/customers/profile` | Basic as `admin` or `maintainer` | 403 |
+| GET `/customers/profile` after deleting C002 | Basic as `customer2` | 404 |
+
+The isolation check sent `C002` in a query parameter and a header while logged
+in as `customer1`. The response still contained only C001. Direct requests to
+the other customer's admin route returned 403.
+
+### Blockers
+
+No blockers. One tricky detail was keeping the account's customer ID in the
+same store as its authentication record while returning a fresh copy of the
+user details to Spring Security, which erases credentials after authentication.

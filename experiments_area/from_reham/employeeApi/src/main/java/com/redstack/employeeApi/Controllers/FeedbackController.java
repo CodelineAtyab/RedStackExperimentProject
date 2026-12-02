@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @RestController
-@RequestMapping("/feedback")
+@RequestMapping("/feedbacks")
 public class FeedbackController {
 
     @Autowired
@@ -29,7 +29,7 @@ public class FeedbackController {
         for (Feedback feedback : feedbacks) {
             FeedbackResponse response = new FeedbackResponse(
                     feedback.getId(),
-                    feedback.getMessage(),
+                    feedback.getComment(),
                     feedback.getCustomerId(),
                     "Feedback found"
             );
@@ -54,7 +54,7 @@ public class FeedbackController {
 
         FeedbackResponse response = new FeedbackResponse(
                 feedback.getId(),
-                feedback.getMessage(),
+                feedback.getComment(),
                 feedback.getCustomerId(),
                 "Feedback found"
         );
@@ -62,71 +62,78 @@ public class FeedbackController {
         return ResponseEntity.ok(response);
     }
 
-    //POST - Add feedback
+    // POST - Add feedback
     @PostMapping
-    public ResponseEntity<?> addFeedback(@RequestBody FeedbackRequest request) {
+    public ResponseEntity<?> addFeedback(
+            @RequestHeader(value = "X-Customer-Id", required = false) String customerId,
+            @RequestBody FeedbackRequest request) {
+
+        if (customerId == null || customerId.isBlank()) {
+            return ResponseEntity.badRequest()
+                    .body("X-Customer-Id header is required");
+        }
+        if (request.getComment() == null || request.getComment().isBlank()) {
+            return ResponseEntity.badRequest()
+                    .body("Feedback comment is required");
+        }
+        if (request.getType() == null) {
+            return ResponseEntity.badRequest()
+                    .body("Feedback type is required");
+        }
         Feedback feedback = new Feedback(
                 null,
-                request.getMessage(),
-                request.getCustomerId()
+                request.getComment(),
+                request.getType(),
+                customerId
         );
-
         boolean added = feedbackService.addFeedback(feedback);
-
         if (!added) {
-            FeedbackResponse response = new FeedbackResponse(
-                    null,
-                    request.getMessage(),
-                    request.getCustomerId(),
-                    "Customer not found"
-            );
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+            return ResponseEntity.badRequest()
+                    .body("customer " + customerId + " does not exist");
         }
-
         FeedbackResponse response = new FeedbackResponse(
                 feedback.getId(),
-                feedback.getMessage(),
+                feedback.getComment(),
                 feedback.getCustomerId(),
                 "Feedback created successfully"
         );
-
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
-    //PUT - Update feedback
+
+    // PUT - Update feedback
     @PutMapping("/{id}")
     public ResponseEntity<?> updateFeedback(
             @PathVariable String id,
             @RequestBody FeedbackRequest request) {
-
+        if (request.getComment() == null || request.getComment().isBlank()) {
+            return ResponseEntity.badRequest().body("Feedback comment is required");
+        }
+        if (request.getType() == null) {
+            return ResponseEntity.badRequest().body("Feedback type is required");
+        }
+        Feedback existingFeedback = feedbackService.getFeedbackById(id);
+        if (existingFeedback == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body("Feedback not found");
+        }
         Feedback updatedFeedback = new Feedback(
                 null,
-                request.getMessage(),
-                request.getCustomerId()
+                request.getComment(),
+                request.getType(),
+                existingFeedback.getCustomerId()
         );
-
         boolean updated = feedbackService.updateFeedback(id, updatedFeedback);
-
         if (!updated) {
-            FeedbackResponse response = new FeedbackResponse(
-                    id,
-                    request.getMessage(),
-                    request.getCustomerId(),
-                    "Feedback or customer not found"
-            );
-
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+            return ResponseEntity.badRequest().body("Feedback could not be updated");
         }
-
         Feedback feedback = feedbackService.getFeedbackById(id);
-
         FeedbackResponse response = new FeedbackResponse(
                 feedback.getId(),
-                feedback.getMessage(),
+                feedback.getComment(),
                 feedback.getCustomerId(),
                 "Feedback updated successfully"
         );
-
         return ResponseEntity.ok(response);
     }
 
@@ -139,7 +146,7 @@ public class FeedbackController {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body("Feedback with id " + id + " not found");
         }
-
-        return ResponseEntity.ok("Feedback deleted");
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body("Feedback deleted");
     }
+
 }

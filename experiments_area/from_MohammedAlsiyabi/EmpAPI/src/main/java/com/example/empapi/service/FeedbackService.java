@@ -1,5 +1,6 @@
 package com.example.empapi.service;
 
+import com.example.empapi.enums.FeedbackType;
 import com.example.empapi.model.Feedback;
 import org.springframework.stereotype.Service;
 
@@ -24,22 +25,20 @@ public class FeedbackService {
         return new ArrayList<>(feedbacks.values());
     }
 
-    // Returns null when the id does not exist.
     public Feedback findById(String id) {
         return feedbacks.get(id);
     }
 
-    // Returns null when the id does not exist.
-    public Feedback update(String id, String text, int rating) {
+    public Feedback update(String id, String text, int rating, FeedbackType type) {
         Feedback feedback = feedbacks.get(id);
         if (feedback != null) {
             feedback.setText(text);
             feedback.setRating(rating);
+            feedback.setType(type);
         }
         return feedback;
     }
 
-    // Returns false when the id does not exist.
     public boolean delete(String id) {
         return feedbacks.remove(id) != null;
     }

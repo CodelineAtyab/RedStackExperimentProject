@@ -7,12 +7,16 @@ import com.example.empapi.service.CustomerService;
 import com.example.empapi.service.FeedbackService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -30,78 +34,106 @@ public class FeedbackController {
         this.customerService = customerService;
     }
 
-    // GET /feedback -> 200 (an empty list is still 200)
+    @PreAuthorize("hasAnyRole('ADMIN', 'MAINTAINER')")
     @GetMapping
     public ResponseEntity<List<FeedbackResponse>> getAllFeedback() {
         List<FeedbackResponse> responses = feedbackService.findAll().stream()
                 .map((feedback) -> new FeedbackResponse(
-                        feedback.getId(), feedback.getCustomerId(), feedback.getText(), feedback.getRating()))
+                        feedback.getId(), feedback.getCustomerId(), feedback.getText(),
+                        feedback.getRating(), feedback.getType()))
                 .toList();
         return ResponseEntity.ok(responses);
     }
 
-    // GET /feedback/{id} -> 200 or 404
+    @PreAuthorize("hasAnyRole('ADMIN', 'MAINTAINER')")
     @GetMapping("/{id}")
     public ResponseEntity<FeedbackResponse> getFeedback(@PathVariable String id) {
         Feedback feedback = feedbackService.findById(id);
         if (feedback == null) {
-            FeedbackResponse notFound = new FeedbackResponse(id, null, null, 0)
+            FeedbackResponse notFound = new FeedbackResponse(id, null, null, 0, null)
                     .setMessage("Feedback " + id + " not found");
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(notFound);
         }
         FeedbackResponse response = new FeedbackResponse(
-                feedback.getId(), feedback.getCustomerId(), feedback.getText(), feedback.getRating())
+                feedback.getId(), feedback.getCustomerId(), feedback.getText(),
+                feedback.getRating(), feedback.getType())
                 .setMessage("Feedback exists");
         return ResponseEntity.ok(response);
     }
 
-    // POST /feedback -> 201 or 400 (a customerId that points to nothing is a body problem = 400)
+    @PreAuthorize("hasAnyRole('ADMIN', 'CUSTOMER')")
     @PostMapping
-    public ResponseEntity<FeedbackResponse> addFeedback(@RequestBody FeedbackRequest request) {
-        ResponseEntity<FeedbackResponse> bodyProblem = checkTextAndRating(request);
-        if (bodyProblem != null) {
-            return bodyProblem;
+    public ResponseEntity<FeedbackResponse> addFeedback(
+            @RequestHeader(value = "X-Customer-Id", required = false) String customerId,
+            @RequestBody FeedbackRequest request) {
+        if (customerId == null || customerId.isBlank()) {
+            FeedbackResponse badRequest = new FeedbackResponse(null, null, null, 0, null)
+                    .setMessage("X-Customer-Id header is required");
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(badRequest);
         }
-        if (request.customerId == null || request.customerId.isBlank()) {
-            return badRequest("customerId is required");
+        if (request.text == null || request.text.isBlank()) {
+            FeedbackResponse badRequest = new FeedbackResponse(null, null, null, 0, null)
+                    .setMessage("text is required");
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(badRequest);
         }
-        if (customerService.findById(request.customerId) == null) {
-            return badRequest("customer " + request.customerId + " does not exist");
+        if (request.rating == null) {
+            FeedbackResponse badRequest = new FeedbackResponse(null, null, null, 0, null)
+                    .setMessage("rating is required");
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(badRequest);
+        }
+        if (request.type == null) {
+            FeedbackResponse badRequest = new FeedbackResponse(null, null, null, 0, null)
+                    .setMessage("type is required");
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(badRequest);
+        }
+        if (customerService.findById(customerId) == null) {
+            FeedbackResponse badRequest = new FeedbackResponse(null, null, null, 0, null)
+                    .setMessage("customer " + customerId + " does not exist");
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(badRequest);
         }
 
-        // request DTO -> model (by hand)
-        Feedback feedback = new Feedback(request.customerId, request.text, request.rating);
+        Feedback feedback = new Feedback(customerId, request.text, request.rating, request.type);
         Feedback saved = feedbackService.create(feedback);
 
-        // model -> response DTO (by hand), using the chained method
-        FeedbackResponse response = new FeedbackResponse(
-                saved.getId(), saved.getCustomerId(), saved.getText(), saved.getRating())
+        FeedbackResponse created = new FeedbackResponse(
+                saved.getId(), saved.getCustomerId(), saved.getText(), saved.getRating(), saved.getType())
                 .setMessage("Created");
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
-    // PATCH /feedback/{id} -> 200, 400 or 404 (400 checks first, then 404)
+    @PreAuthorize("hasRole('ADMIN')")
     @PatchMapping("/{id}")
     public ResponseEntity<FeedbackResponse> updateFeedback(@PathVariable String id,
                                                            @RequestBody FeedbackRequest request) {
-        ResponseEntity<FeedbackResponse> bodyProblem = checkTextAndRating(request);
-        if (bodyProblem != null) {
-            return bodyProblem;
+        if (request.text == null || request.text.isBlank()) {
+            FeedbackResponse badRequest = new FeedbackResponse(null, null, null, 0, null)
+                    .setMessage("text is required");
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(badRequest);
+        }
+        if (request.rating == null) {
+            FeedbackResponse badRequest = new FeedbackResponse(null, null, null, 0, null)
+                    .setMessage("rating is required");
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(badRequest);
+        }
+        if (request.type == null) {
+            FeedbackResponse badRequest = new FeedbackResponse(null, null, null, 0, null)
+                    .setMessage("type is required");
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(badRequest);
         }
         if (feedbackService.findById(id) == null) {
-            FeedbackResponse notFound = new FeedbackResponse(id, null, null, 0)
+            FeedbackResponse notFound = new FeedbackResponse(id, null, null, 0, null)
                     .setMessage("Feedback " + id + " not found");
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(notFound);
         }
 
-        Feedback updated = feedbackService.update(id, request.text, request.rating);
+        Feedback updated = feedbackService.update(id, request.text, request.rating, request.type);
         FeedbackResponse response = new FeedbackResponse(
-                updated.getId(), updated.getCustomerId(), updated.getText(), updated.getRating())
+                updated.getId(), updated.getCustomerId(), updated.getText(), updated.getRating(), updated.getType())
                 .setMessage("Updated");
         return ResponseEntity.ok(response);
     }
 
-    // DELETE /feedback/{id} -> 202 or 404
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<String> deleteFeedback(@PathVariable String id) {
         if (feedbackService.findById(id) == null) {
@@ -111,26 +143,17 @@ public class FeedbackController {
         return ResponseEntity.status(HttpStatus.ACCEPTED).body("Feedback " + id + " deleted");
     }
 
-    // DELETE /feedback -> 202
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping
     public ResponseEntity<String> deleteAllFeedback() {
         feedbackService.deleteAll();
         return ResponseEntity.status(HttpStatus.ACCEPTED).body("All feedback deleted");
     }
 
-    // Returns a 400 answer when text or rating is wrong, or null when both are fine.
-    private ResponseEntity<FeedbackResponse> checkTextAndRating(FeedbackRequest request) {
-        if (request.text == null || request.text.isBlank()) {
-            return badRequest("text is required");
-        }
-        if (request.rating == null) {
-            return badRequest("rating is required");
-        }
-        return null;
-    }
-
-    private ResponseEntity<FeedbackResponse> badRequest(String message) {
-        FeedbackResponse response = new FeedbackResponse(null, null, null, 0).setMessage(message);
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<FeedbackResponse> handleUnreadableBody() {
+        FeedbackResponse badRequest = new FeedbackResponse(null, null, null, 0, null)
+                .setMessage("Invalid request body: type must be PRAISE, COMPLAIN or SUGGESTION and rating must be a number");
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(badRequest);
     }
 }

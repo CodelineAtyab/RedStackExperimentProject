@@ -350,3 +350,118 @@ and how to test FeedbackService independently.
 ### What I Learned
 I learned how to test service methods using JUnit 
 and check the expected results using different assertions.
+-------------------------------------------------------
+
+## Task #709 - Controller Refactor
+
+### What I Did
+I modified all three controllers to use ResponseEntity and return appropriate HTTP status codes.
+I also added checks for missing or empty text fields and provided clear error messages.
+
+
+### Endpoints
+#### EmployeeController
+- GET /employees
+- GET /employees/{id}
+- POST /employees
+- PUT /employees/{id}
+- DELETE /employees/{id}
+- DELETE /employees
+
+#### CustomerController
+- GET /customers
+- GET /customers/{id}
+- POST /customers
+- PUT /customers/{id}
+- DELETE /customers/{id}
+
+#### FeedbackController
+- GET /feedback
+- GET /feedback/{id}
+- GET /feedback/customer/{customerId}
+- POST /feedback
+- PUT /feedback/{id}
+- DELETE /feedback/{id}
+
+
+
+### Postman Testing Results
+#### EmployeeController
+- GET /employees - 200 OK
+- POST /employees - 201 Created
+- DELETE /employees/1 - 202 Accepted
+- POST with missing name - 400 Bad Request
+- GET /employees/999 - 404 Not Found
+
+#### CustomerController
+- GET /customers - 200 OK
+- POST /customers - 201 Created
+- DELETE existing customer - 202 Accepted
+- POST with blank name - 400 Bad Request
+- GET /customers/999 - 404 Not Found
+
+#### FeedbackController
+- GET /feedback - 200 OK
+- POST /feedback - 201 Created
+- DELETE existing feedback - 202 Accepted
+- POST with invalid customerId - 400 Bad Request
+- GET /feedback/999 - 404 Not Found
+
+All the listed tests passed successfully.
+
+### 200 vs 202 vs 204 for DELETE
+- 200 OK: The resource was deleted successfully, and I can return a response message.
+- 202 Accepted: The delete request was accepted, but it may not be completed yet.
+- 204 No Content: The resource was deleted successfully without returning a response body.
+I used 202 Accepted for DELETE because it was required in this task.
+
+### 400 vs 404
+
+400 Bad Request means I sent invalid or missing data.
+404 Not Found means the resource I requested does not exist.
+
+### Blockers
+- Port 8081 was already in use, so I stopped the running process and restarted the application.
+- I needed some time to understand when to use ResponseEntity<?> instead of a specific response type
+
+### What I Learned
+I learned how to use ResponseEntity with different HTTP status codes.
+The challenging part was choosing the correct status code for each case.
+
+--------------------------
+
+
+## Task #710 - Customer Id in a Header
+
+### Automatic Postman Headers
+Postman automatically adds the following headers:
+- Host
+- User-Agent
+- Accept
+
+### What is @RequestHeader?
+I learned that @RequestHeader reads data from the header,
+while @RequestBody reads data from the body.
+
+### Postman Testing
+- Missing header: 400 Bad Request.
+- Valid header and body: 201 Created.
+- Blank header: 400 Bad Request.
+- Invalid customer ID: 400 Bad Request.
+- Missing message: 400 Bad Request.
+- Blank message: 400 Bad Request.
+- Missing rating: 400 Bad Request.
+- Lowercase header: 201 Created.
+- Customer ID in header and body: 201 Created.
+- GET feedback: 200 OK.
+
+### Header Case Sensitivity
+I tried changing X-Customer-Id to x-customer-id in Postman, and both worked.
+I learned that header names are not case-sensitive.
+
+### Observation
+I tried sending different customer IDs in the header
+and body. The API used the customer ID from the header
+and ignored the one in the body because we used
+@RequestHeader to read the customer ID.
+

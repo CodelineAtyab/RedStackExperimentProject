@@ -1,5 +1,6 @@
 package com.redstack.EmployeesApi.controller;
 
+import com.redstack.EmployeesApi.enums.FeedbackType;
 import com.redstack.EmployeesApi.dto.FeedbackRequest;
 import com.redstack.EmployeesApi.dto.FeedbackResponse;
 import com.redstack.EmployeesApi.model.Feedback;
@@ -8,13 +9,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 @RestController
-@RequestMapping("/feedback")
+@RequestMapping("/feedbacks")
 public class FeedbackController {
     @Autowired
     private FeedbackService feedbackService;
@@ -33,7 +35,7 @@ public class FeedbackController {
         }
 
         Feedback found = feedback.get();
-        FeedbackResponse response = new FeedbackResponse(found.id, found.message, found.customerId).setStatusMessage("Feedback exists", "INFO");
+        FeedbackResponse response = new FeedbackResponse(found.id, found.message, found.customerId, found.type).setStatusMessage("Feedback exists", "INFO");
 
         return ResponseEntity.ok(response);
     }
@@ -49,7 +51,11 @@ public class FeedbackController {
             return badRequest("Feedback message is required");
         }
 
-        Feedback feedback = new Feedback(null, request.message, customerId);
+        if (request.type == null) {
+            return badRequest("Choose a feedback type: PRAISE, COMPLAIN, or SUGGESTION");
+        }
+
+        Feedback feedback = new Feedback(null, request.message, customerId, request.type);
         Optional<Feedback> created = feedbackService.createFeedback(feedback);
 
         if (created.isEmpty()) {
@@ -57,7 +63,7 @@ public class FeedbackController {
         }
 
         Feedback saved = created.get();
-        FeedbackResponse response = new FeedbackResponse(saved.id, saved.message, saved.customerId).setStatusMessage("Feedback created", "INFO");
+        FeedbackResponse response = new FeedbackResponse(saved.id, saved.message, saved.customerId, saved.type).setStatusMessage("Feedback created", "INFO");
 
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
@@ -84,7 +90,7 @@ public class FeedbackController {
         }
 
         Feedback saved = updated.get();
-        FeedbackResponse response = new FeedbackResponse(saved.id, saved.message, saved.customerId).setStatusMessage("Feedback updated", "INFO");
+        FeedbackResponse response = new FeedbackResponse(saved.id, saved.message, saved.customerId, saved.type).setStatusMessage("Feedback updated", "INFO");
 
         return ResponseEntity.ok(response);
     }
@@ -106,5 +112,10 @@ public class FeedbackController {
 
     private ResponseEntity<Map<String, String>> badRequest(String message) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("message", message));
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String, String>> handleInvalidJson(HttpMessageNotReadableException exception) {
+        return badRequest("Could not read the request. Check the JSON format and feedback type (PRAISE, COMPLAIN, SUGGESTION).");
     }
 }

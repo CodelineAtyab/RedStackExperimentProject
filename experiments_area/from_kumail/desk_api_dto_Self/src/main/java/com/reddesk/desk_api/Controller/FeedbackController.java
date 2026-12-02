@@ -8,6 +8,7 @@ import com.reddesk.desk_api.model.Feedback;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
@@ -21,6 +22,7 @@ public class FeedbackController {
     private static int nextFeedbackId = 1;
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'MAINTAINER')")
     public ResponseEntity<ArrayList<FeedbackResponse>> getAllFeedback() {
 
         ArrayList<FeedbackResponse> responses = new ArrayList<>();
@@ -37,6 +39,7 @@ public class FeedbackController {
     }
 
     @GetMapping(path = "/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MAINTAINER')")
     public ResponseEntity<FeedbackResponse> getSpecificFeedback(@PathVariable String id) {
 
         for (Feedback feedback : listOfFeedback) {
@@ -62,6 +65,7 @@ public class FeedbackController {
     }
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'CUSTOMER')")
     public ResponseEntity<FeedbackResponse> registerFeedback(
             @RequestHeader(value = "X-Customer-Id", required = false) String customerId,
             @RequestBody(required = false) FeedbackRequest request) {
@@ -141,6 +145,7 @@ public class FeedbackController {
     }
 
     @PutMapping(path = "/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<FeedbackResponse> updateFeedback(
             @PathVariable String id,
             @RequestBody(required = false) FeedbackRequest request) {
@@ -191,6 +196,7 @@ public class FeedbackController {
     }
 
     @DeleteMapping(path = "/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> deleteFeedback(@PathVariable String id) {
 
         boolean removed = listOfFeedback.removeIf(
