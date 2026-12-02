@@ -169,5 +169,23 @@ All status codes and role restrictions behaved as expected.
 - **Sources:** [Spring Security Reference](https://docs.spring.io/spring-security/reference/), [RedStackExperimentProject (`feature/our-first-rest-api`)](https://github.com/CodelineAtyab/RedStackExperimentProject/tree/feature/our-first-rest-api)
 - **Results & Blockers:** All tests and checks passed as expected. `No blockers` — keeping `/customers/profile` ordered before `/customers/{id}` in `CustomerController` ensured `/customers/profile` was not matched as a path variable `{id}`.
 
-## Blockers
-- No blockers
+# Ticket #800 Notes — Swagger UI & Security
+
+## Permitted Public Documentation Paths
+- `/docs`, `/docs/**`, `/swagger-ui/**`, `/v3/api-docs`, `/v3/api-docs/**`
+- Must appear **before** `.anyRequest().authenticated()` in `SecurityFilterChain` so unauthenticated users can view Swagger UI and fetch the OpenAPI specification without triggering HTTP Basic authentication on documentation routes.
+
+## Sample Path from `openapi.json` (`/feedback`)
+- **Path:** `/feedback`
+- **Operations:** `get` (`getAllFeedback`) and `post` (`createFeedback`)
+- **Responses:** `200` (`OK`) — `GET /feedback` returns an array of `FeedbackResponse` objects; `POST /feedback` accepts an optional `X-Customer-Id` header and a `FeedbackRequest` body (`comment` and `type`: `PRAISE`, `COMPLAIN`, `SUGGESTION`) and returns `FeedbackResponse`.
+
+## Reading Questions
+- **OpenAPI spec vs. Swagger UI:** The OpenAPI specification (`/v3/api-docs`, saved as `openapi.json`) is the machine-readable JSON/YAML contract describing endpoints, parameters, request/response schemas, and security schemes. Swagger UI (`/docs`) is the interactive web interface that renders that specification so developers can browse endpoints and send test requests.
+- **Rule order & production risk:** Security filter rules are evaluated top-to-bottom. Putting `.anyRequest().authenticated()` or broader matchers before public `/docs` or `/v3/api-docs` rules blocks documentation access; putting `.permitAll()` too high or matching `/feedback/**` too broadly in production risks exposing private endpoints or data without authentication.
+- **`permitAll()` vs. `authenticated()`:** `permitAll()` allows anonymous requests without credentials, whereas `authenticated()` requires a valid authenticated identity (and role checks such as `hasRole(...)` or `hasAnyRole(...)` further restrict which authenticated roles can access the route).
+
+## Blockers & Findings
+- Downgraded `springdoc-openapi-starter-webmvc-ui` from `2.8.15` to `2.6.0` for compatibility with Spring Boot `3.3.5` / Spring Framework `6.1.14` (resolving `java.lang.NoClassDefFoundError: org/springframework/web/servlet/resource/LiteWebJarsResourceResolver`).
+- Saved raw JSON from `/v3/api-docs` into `Server_Side/openapi.json` rather than HTML from `/docs`.
+- Verified `SecurityConfig.java` (`basicAuth` via `OpenApiConfig.java`, role rules on `/customers/**` and `/feedback/**`) and method security (`@PreAuthorize`) on `FeedbackController.java`.
