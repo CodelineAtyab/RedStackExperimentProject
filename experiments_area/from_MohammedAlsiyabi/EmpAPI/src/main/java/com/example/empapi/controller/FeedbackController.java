@@ -1,4 +1,3 @@
-
 package com.example.empapi.controller;
 
 import com.example.empapi.dto.FeedbackRequest;
@@ -8,7 +7,10 @@ import com.example.empapi.service.CustomerService;
 import com.example.empapi.service.FeedbackService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -17,8 +19,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.http.converter.HttpMessageNotReadableException;
-import org.springframework.web.bind.annotation.ExceptionHandler;
 
 import java.util.List;
 
@@ -34,6 +34,7 @@ public class FeedbackController {
         this.customerService = customerService;
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN', 'MAINTAINER')")
     @GetMapping
     public ResponseEntity<List<FeedbackResponse>> getAllFeedback() {
         List<FeedbackResponse> responses = feedbackService.findAll().stream()
@@ -44,6 +45,7 @@ public class FeedbackController {
         return ResponseEntity.ok(responses);
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN', 'MAINTAINER')")
     @GetMapping("/{id}")
     public ResponseEntity<FeedbackResponse> getFeedback(@PathVariable String id) {
         Feedback feedback = feedbackService.findById(id);
@@ -59,6 +61,7 @@ public class FeedbackController {
         return ResponseEntity.ok(response);
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN', 'CUSTOMER')")
     @PostMapping
     public ResponseEntity<FeedbackResponse> addFeedback(
             @RequestHeader(value = "X-Customer-Id", required = false) String customerId,
@@ -98,6 +101,7 @@ public class FeedbackController {
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PatchMapping("/{id}")
     public ResponseEntity<FeedbackResponse> updateFeedback(@PathVariable String id,
                                                            @RequestBody FeedbackRequest request) {
@@ -129,6 +133,7 @@ public class FeedbackController {
         return ResponseEntity.ok(response);
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<String> deleteFeedback(@PathVariable String id) {
         if (feedbackService.findById(id) == null) {
@@ -138,11 +143,13 @@ public class FeedbackController {
         return ResponseEntity.status(HttpStatus.ACCEPTED).body("Feedback " + id + " deleted");
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping
     public ResponseEntity<String> deleteAllFeedback() {
         feedbackService.deleteAll();
         return ResponseEntity.status(HttpStatus.ACCEPTED).body("All feedback deleted");
     }
+
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<FeedbackResponse> handleUnreadableBody() {
         FeedbackResponse badRequest = new FeedbackResponse(null, null, null, 0, null)

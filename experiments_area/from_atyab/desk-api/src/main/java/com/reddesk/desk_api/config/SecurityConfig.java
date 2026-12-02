@@ -3,6 +3,7 @@ package com.reddesk.desk_api.config;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -16,6 +17,7 @@ import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
 public class SecurityConfig {
 
     @Bean
@@ -24,8 +26,7 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())                        // stateless REST API + curl
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/", "/index.html").permitAll() // static UI page
-                        .requestMatchers("/customers/**").hasRole("ADMIN")
-                        .requestMatchers("/feedbacks/**").hasRole("ADMIN")
+                        .requestMatchers("/docs", "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .anyRequest().authenticated())
                 .httpBasic(Customizer.withDefaults())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
@@ -43,6 +44,16 @@ public class SecurityConfig {
                 .password(encoder.encode("nimda"))
                 .roles("ADMIN")                                  // stored as authority "ROLE_ADMIN"
                 .build();
-        return new InMemoryUserDetailsManager(admin);
+
+        UserDetails cusOne = User.withUsername("mra")
+                .password(encoder.encode("arm"))
+                .roles("CUSTOMER")                                  // stored as authority "ROLE_ADMIN"
+                .build();
+
+        UserDetails cusTwo = User.withUsername("mrb")
+                .password(encoder.encode("brm"))
+                .roles("CUSTOMER")                                  // stored as authority "ROLE_ADMIN"
+                .build();
+        return new InMemoryUserDetailsManager(admin, cusOne, cusTwo);
     }
 }
