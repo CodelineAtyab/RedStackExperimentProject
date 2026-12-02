@@ -264,3 +264,41 @@ Sources:
 - [Spring Security - CSRF](https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html)
 - [RFC 7519 - JWT](https://www.rfc-editor.org/rfc/rfc7519)
 - [RFC 6749 - OAuth](https://www.rfc-editor.org/rfc/rfc6749)
+
+***
+#799 - RBAC and customer profiles
+
+- Authentication checks who I am and returns 401 for missing or invalid credentials, while authorization checks what I can do and returns 403 when my role lacks permission.
+- RBAC assigns permissions to roles so multiple users can share the same access rules.
+- Users are stored in memory with BCrypt-hashed passwords.
+- ADMIN manages customers and can read, create and delete feedback, MAINTAINER can read feedback, and CUSTOMER can create feedback and read their own profile.
+- GET /customers/profile uses the authenticated username to find the stored customer ID and takes no ID from the request.
+- In Postman, the profile endpoint returned 200 with C001 for customer1, 200 with C002 for customer2, 403 for admin and maintainer, and 401 with empty credentials.
+- In Postman, GET /feedback returned 200 for admin and maintainer and 403 for customer1.
+- Decoding the Basic Auth value gives username:password, such as admin, and anyone who captures the header over plain HTTP can recover those credentials because Base64 provides no encryption.
+- Hardest part was making customer CRUD admin-only while letting each customer access their own profile.
+- No blockers.
+
+Sources:
+- [RFC 7617 - HTTP Basic Authentication](https://www.rfc-editor.org/rfc/rfc7617.html)
+- [Spring Security - Method Security](https://docs.spring.io/spring-security/reference/servlet/authorization/method-security.html)
+- [Spring Security - Authorize HTTP Requests](https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html)
+
+***
+#800 - Swagger UI and OpenAPI
+
+- OpenAPI is the machine-readable description of the API, and Swagger UI displays it as a page where I can try requests.
+- I added springdoc-openapi-starter-webmvc-ui version 3.2.1 and set the Swagger UI address to /docs.
+- The public paths are /docs, /swagger-ui.html, /swagger-ui/** and /v3/api-docs/**, which covers the JSON and the Swagger configuration.
+- Spring uses the first matching security rule, so permitAll goes before authenticated to let anyone open the docs while the API still requires credentials.
+- Public docs can reveal available endpoints and request formats, so I would restrict access if that information should stay private.
+- Swagger Authorize uses the basicAuth scheme to send HTTP Basic credentials with API requests.
+- GET /customers returned 401 without credentials, and the expected results are 200 for admin and 403 for customer1.
+- In openapi.json, GET /customers takes no parameters and documents 200 OK as its response.
+- No Blockers.
+- Hardest part was getting Authorize to appear and send credentials while keeping /docs public.
+
+Sources:
+- [springdoc - Getting Started](https://springdoc.org/getting-started.html)
+- [Swagger - Basic Authentication](https://swagger.io/docs/specification/v3_0/authentication/basic-authentication/)
+- [Spring Security - Authorize HTTP Requests](https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html)
