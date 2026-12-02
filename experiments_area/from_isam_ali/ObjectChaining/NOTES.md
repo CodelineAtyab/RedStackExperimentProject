@@ -48,10 +48,10 @@ The request was executed without providing credentials. Spring Security rejected
 A CUSTOMER user is not authorized to access the admin-only customer endpoints.
 
 ### Summary
-
+[NOTES.md](NOTES.md)
 | Test | Expected | Actual |
 |---|---:|---:|
 | Admin request | 200 | 200 |
 | No credentials | 401 | 401 |
-| CUSTOMER accessing admin endpoint | 403 | Pending confirmation |
+| CUSTOMER accessing admin endpoint | 403 | 403 |
 
