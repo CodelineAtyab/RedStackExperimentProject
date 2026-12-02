@@ -59,7 +59,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.GET, "/customers/profile").hasRole("CUSTOMER")
                         .requestMatchers("/customers/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/feedbacks").hasAnyRole("ADMIN", "MAINTAINER")
+                        .requestMatchers(HttpMethod.GET, "/feedbacks/**").hasAnyRole("ADMIN", "MAINTAINER")
                         .requestMatchers(HttpMethod.POST, "/feedbacks").hasAnyRole("ADMIN", "CUSTOMER")
                         .requestMatchers(HttpMethod.DELETE, "/feedbacks/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
