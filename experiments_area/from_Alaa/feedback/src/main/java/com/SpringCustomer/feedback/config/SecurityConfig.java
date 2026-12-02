@@ -8,6 +8,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -38,14 +39,23 @@ public class SecurityConfig {
 
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
 
-                        .requestMatchers(HttpMethod.GET, "/feedbacks")
-                        .hasAnyRole("ADMIN", "CUSTOMER")
+                        .requestMatchers(HttpMethod.GET, "/customers/profile")
+                        .hasRole("CUSTOMER") // anyone with a customer role has access to the customer profile ony through GET
+
+                        .requestMatchers("/customers", "/customers/**")
+                        .hasRole("ADMIN") //an admin can do all CRUD operations on customers
+
+                        .requestMatchers(HttpMethod.GET, "/feedbacks", "/feedbacks/**")
+                        .hasAnyRole("ADMIN", "MAINTAINER") //admin and a maintainer can retrieve a feedback
 
                         .requestMatchers(HttpMethod.POST, "/feedbacks")
-                        .hasAnyRole("ADMIN", "CUSTOMER")
+                        .hasAnyRole("ADMIN", "CUSTOMER") //admin and a customer can create a feedback
 
                         .requestMatchers(HttpMethod.DELETE, "/feedbacks", "/feedbacks/**")
-                        .hasRole("ADMIN")
+                        .hasRole("ADMIN") //admins only can delete a feedback
+
+                        .requestMatchers(HttpMethod.PATCH, "/feedbacks", "/feedbacks/**")
+                        .hasRole("ADMIN") //an admin van modify/update a feedback
 
                         .anyRequest().authenticated()
                 )
@@ -56,21 +66,33 @@ public class SecurityConfig {
         return http.build();
     }
 
-    // Create the users and assign their roles
+    // Create the 4 users and assign their roles
     @Bean
     public InMemoryUserDetailsManager userDetailsService(PasswordEncoder passwordEncoder) {
 
-        UserDetails admin = User.withUsername("admin")
-                .password(passwordEncoder.encode("admin123"))
-                .roles("ADMIN")
-                .build();
+        UserDetails admin = new User(
+                "admin",
+                passwordEncoder.encode("admin123"),
+                AuthorityUtils.createAuthorityList("ROLE_ADMIN") //converting the role into list of GrantedAuthority objects
+        );
+        UserDetails customerOne = new User(
+                "customer1",
+                passwordEncoder.encode("customer123"),
+                AuthorityUtils.createAuthorityList("ROLE_CUSTOMER")
+        );
+        UserDetails customerTwo = new User(
+                "customer2",
+                passwordEncoder.encode("customer456"),
+                AuthorityUtils.createAuthorityList("ROLE_CUSTOMER")
+        );
+        UserDetails maintainer = new User(
+                "maintainer",
+                passwordEncoder.encode("maintainer123"),
+                AuthorityUtils.createAuthorityList("ROLE_MAINTAINER")
+        );
 
-        UserDetails customer = User.withUsername("customer")
-                .password(passwordEncoder.encode("customer123"))
-                .roles("CUSTOMER")
-                .build();
 
-        return new InMemoryUserDetailsManager(admin, customer);
+        return new InMemoryUserDetailsManager(admin, customerOne, customerTwo, maintainer);
     }
 
     // Hash the passwords
