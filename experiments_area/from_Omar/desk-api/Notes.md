@@ -126,5 +126,48 @@
 - Verified role access (`customer` vs. `admin`) and `401 Unauthorized` when sending with **No Auth**.
 - Ran `mvn test` and started the Spring Boot server on `8091`.
 
+# Ticket #799 Notes: HTTP Basic Auth, RBAC & Customer Profile
+
+## Branch & Project Setup
+- **Working Project:** Spring Boot Maven feedback API in `experiments_area/from_Omar/`
+- **Branch:** `feature/799-Om4rk1ng-rbac-and-profile`
+- **Scope:** In-memory store only (no database, JWT, OAuth, custom login page, registration, or Swagger).
+
+## Part 1: HTTP Basic Authentication (Postman & Browser)
+- **Postman (`GET /feedback`):**
+  - No credentials: `401 Unauthorized` (as expected).
+  - Wrong password: `401 Unauthorized` (as expected).
+  - Valid credentials: `200 OK` for permitted roles (`ADMIN`, `MAINTAINER`); `403 Forbidden` for disallowed roles (as expected).
+- **Decoded `Authorization` Header:** Postman generates `Authorization: Basic <base64>`. Decoding `<base64>` reveals `<username>:<password>` directly.
+- **Browser Check:** Browser prompts with a Basic Auth dialog on `GET /feedback`, displays the response after login, and retains cached credentials across requests until the browser is closed or auth state is cleared (as expected).
+- **Encryption & Network Visibility:** Base64 is encoding, not encryption. Over unencrypted HTTP, anyone on the network can decode the header and read the username and password; HTTPS is required in real deployments.
+
+## Part 2: In-Memory Users & Role-Based Access Control
+Configured in `SecurityConfig` with encoded passwords (`BCryptPasswordEncoder`), stateless sessions, CSRF disabled, HTTP Basic enabled, and `authorizeHttpRequests` rules:
+
+| Username | Role | Customer ID | Notes |
+|---|---|---|---|
+| `admin` | `ADMIN` | none | Full `/customers` CRUD, `GET`/`POST`/`DELETE /feedback` |
+| `maintainer` | `MAINTAINER` | none | `GET /feedback` (`200`); `403` on `/customers` and `POST`/`DELETE /feedback` |
+| `customer1` | `CUSTOMER` | `C001` | `POST /feedback` (`201`) and `GET /customers/profile` (`C001`); `403` on `/customers` CRUD and `GET`/`DELETE /feedback` |
+| `customer2` | `CUSTOMER` | `C002` | `POST /feedback` (`201`) and `GET /customers/profile` (`C002`); `403` on `/customers` CRUD and `GET`/`DELETE /feedback` |
+
+All status codes and role restrictions behaved as expected.
+
+## Part 3: Admin Customer CRUD & Customer Profile (`/customers/profile`)
+- **Admin Customer CRUD:** Create, read all, read by ID, update, and delete on `/customers` work for `ADMIN` and return `403 Forbidden` for `CUSTOMER` and `MAINTAINER` (as expected).
+- **Customer Profile (`GET /customers/profile`):**
+  - Takes no ID from URL, query, header, or body.
+  - Resolves the authenticated username from Spring Security (`Authentication`), looks up the mapped `customerId` (`C001` for `customer1`, `C002` for `customer2`), and returns only that customer's record.
+  - Neither customer can access the other's profile, and callers without a mapped customer ID (such as `admin`) receive `403 Forbidden` (as expected).
+
+## Concepts (In My Own Words)
+- **Authentication vs. Authorization (`401` vs. `403`):** Authentication checks who the caller is (`401` when missing or invalid credentials); authorization checks whether that authenticated user is allowed to perform the action (`403` when forbidden).
+- **RBAC:** Grouping permissions by role (`ADMIN`, `MAINTAINER`, `CUSTOMER`) rather than assigning rules per user keeps access control clean and easy to maintain as users change.
+
+## Sources & Status
+- **Sources:** [Spring Security Reference](https://docs.spring.io/spring-security/reference/), [RedStackExperimentProject (`feature/our-first-rest-api`)](https://github.com/CodelineAtyab/RedStackExperimentProject/tree/feature/our-first-rest-api)
+- **Results & Blockers:** All tests and checks passed as expected. `No blockers` — keeping `/customers/profile` ordered before `/customers/{id}` in `CustomerController` ensured `/customers/profile` was not matched as a path variable `{id}`.
+
 ## Blockers
 - No blockers

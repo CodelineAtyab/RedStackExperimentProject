@@ -4,8 +4,11 @@ import com.example.empapi.dto.CustomerRequest;
 import com.example.empapi.dto.CustomerResponse;
 import com.example.empapi.model.Customer;
 import com.example.empapi.service.CustomerService;
+import com.example.empapi.service.UserAccountService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -19,12 +22,30 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/customers")
+@PreAuthorize("hasRole('ADMIN')")
 public class CustomerController {
 
     private final CustomerService customerService;
+    private final UserAccountService userAccountService;
 
-    public CustomerController(CustomerService customerService) {
+    public CustomerController(CustomerService customerService, UserAccountService userAccountService) {
         this.customerService = customerService;
+        this.userAccountService = userAccountService;
+    }
+
+    @GetMapping("/profile")
+    @PreAuthorize("hasRole('CUSTOMER')")
+    public ResponseEntity<CustomerResponse> getProfile(Authentication authentication) {
+        String customerId = userAccountService.getCustomerId(authentication.getName());
+        Customer customer = customerService.findById(customerId);
+        if (customer == null) {
+            CustomerResponse notFound = new CustomerResponse(customerId, null)
+                    .setMessage("No customer profile found for " + authentication.getName());
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(notFound);
+        }
+        CustomerResponse response = new CustomerResponse(customer.getId(), customer.getName())
+                .setMessage("Your profile");
+        return ResponseEntity.ok(response);
     }
 
     @GetMapping
