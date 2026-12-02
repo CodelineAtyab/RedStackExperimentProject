@@ -2,7 +2,10 @@ package com.SpringCustomer.feedback.controllers;
 
 import com.SpringCustomer.feedback.dto.FeedbackRequest;
 import com.SpringCustomer.feedback.dto.FeedbackResponse;
+import com.SpringCustomer.feedback.dto.FeedbackCreateRequest;
+import com.SpringCustomer.feedback.models.Customer;
 import com.SpringCustomer.feedback.models.Feedback;
+import com.SpringCustomer.feedback.services.CustomerService;
 import com.SpringCustomer.feedback.services.FeedbackService;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,6 +21,8 @@ public class FeedbackController {
 
     @Autowired
     FeedbackService feedbackService;
+    @Autowired
+    CustomerService customerService;
 
     // GET - Get all feedback
     @GetMapping
@@ -47,28 +52,42 @@ public class FeedbackController {
     }
 
     // POST - Register new feedback
+    // POST - Register new feedback
     @PostMapping
-    public ResponseEntity<FeedbackResponse> registerFeedback(
-            @RequestBody(required = false) FeedbackRequest request) {
+    public ResponseEntity<FeedbackResponse> registerFeedback(@RequestHeader(name = "X-Customer-Id", required = false) String customerId, @RequestBody(required = false) FeedbackCreateRequest request) {
 
-        // Validate the request body and name
-        if (request == null || request.getName() == null || request.getName().isBlank()) {
-            FeedbackResponse response = new FeedbackResponse(null, null, null, null).setStatusMessage("Name is required");
+        // Validate the customer ID header
+        if (customerId == null || customerId.isBlank()) {
+            FeedbackResponse response = new FeedbackResponse(null, null, null, null)
+                    .setStatusMessage("X-Customer-Id header is required");
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
         }
 
-        // Validate the feedback message
-        if (request.getMessage() == null || request.getMessage().isBlank()) {
-            FeedbackResponse response = new FeedbackResponse(null, null, null, null).setStatusMessage("Feedback message is required");
+        // Check if the customer exists
+        Customer customer = customerService.getSpecificCustomer(customerId);
+
+        if (customer == null) {
+            FeedbackResponse response = new FeedbackResponse(null, null, null, null)
+                    .setStatusMessage("Customer does not exist");
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+        }
+
+        // Validate the request body and comment
+        if (request == null || request.getComment() == null || request.getComment().isBlank()) {
+            FeedbackResponse response = new FeedbackResponse(null, null, null, null)
+                    .setStatusMessage("Comment is required");
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+        }
+
+        // Validate the feedback type
+        if (request.getType() == null) {
+            FeedbackResponse response = new FeedbackResponse(null, null, null, null)
+                    .setStatusMessage("Feedback type is required");
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
         }
 
         // Convert request DTO to model
-        Feedback feedback = new Feedback(
-                null,
-                request.getName(),
-                request.getMessage()
-        );
+        Feedback feedback = new Feedback(null, customer.getName(), request.getComment(), request.getType(), customerId);
 
         // Register feedback using the service
         Feedback registeredFeedback = feedbackService.registerFeedback(feedback);
@@ -79,7 +98,9 @@ public class FeedbackController {
                 registeredFeedback.getName(),
                 registeredFeedback.getMessage(),
                 null
-        ).setStatusMessage("Created");
+        ).setStatusMessage("Created")
+                .setBelongsToId(registeredFeedback.getCustomerId())
+                .setType(registeredFeedback.getType());
 
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
