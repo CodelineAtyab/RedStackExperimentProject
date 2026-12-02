@@ -28,15 +28,7 @@ public class CustomerController {
     // POST
     @PostMapping
     public ResponseEntity<CustomerResponse> addCustomer(
-            @RequestBody(required = false) CustomerRequest request) {
-
-        if (request == null) {
-            CustomerResponse response = new CustomerResponse(
-                    null, null, "Request body is required"
-            );
-
-            return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
-        }
+            @RequestBody CustomerRequest request) {
 
         if (request.getName() == null || request.getName().isBlank()) {
             CustomerResponse response = new CustomerResponse(
@@ -108,15 +100,7 @@ public class CustomerController {
     @PutMapping("/{id}")
     public ResponseEntity<CustomerResponse> updateCustomer(
             @PathVariable String id,
-            @RequestBody(required = false) CustomerRequest request) {
-
-        if (request == null) {
-            CustomerResponse response = new CustomerResponse(
-                    id, null, "Request body is required"
-            );
-
-            return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
-        }
+            @RequestBody CustomerRequest request) {
 
         if (request.getName() == null || request.getName().isBlank()) {
             CustomerResponse response = new CustomerResponse(
