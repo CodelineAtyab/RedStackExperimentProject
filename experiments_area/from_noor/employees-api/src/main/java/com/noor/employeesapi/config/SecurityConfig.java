@@ -56,6 +56,7 @@ public class SecurityConfig {
                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS));
 
         http.authorizeHttpRequests(auth -> auth
+                .requestMatchers("/docs", "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/customers/profile").hasRole("CUSTOMER")
                 .requestMatchers("/customers", "/customers/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.GET, "/feedback", "/feedback/**").hasAnyRole("ADMIN", "MAINTAINER")
