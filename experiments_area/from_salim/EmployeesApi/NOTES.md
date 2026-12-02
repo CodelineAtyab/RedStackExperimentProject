@@ -132,7 +132,7 @@ Issue #710 — Customer ID header
 - Lowercase `x-customer-id` result: 201 created.
 - Missing-header response before my custom check: 400 Bad request.
 - After making the header optional and adding my check: 400 Bad Request with `X-Customer-Id header is required`.
-- Postman tests: request—201; missing header—400; unknown customer ID—400; blank message—400; lowercase header—201; GET feedback list—200..
+- Postman tests: request—201; missing header—400; unknown customer ID—400; blank message—400; lowercase header—201; GET feedback list—200.
 
 Blockers: No blockers.
 
@@ -203,5 +203,63 @@ Sources:
 | POST /feedback | Basic Auth: admin | 201 |
 | DELETE /feedback/{id} | Basic Auth: customer | 403 |
 | DELETE /feedback/{id} | Basic Auth: admin | 202 |
+
+Blockers: No blockers.
+
+# Issue #799 — Basic Auth, roles, and customer profile
+
+## Part 1: HTTP Basic
+
+| Request | Authorization | Status |
+|---|---|---:|
+| GET /feedbacks | None | 401 |
+| GET /feedbacks | Wrong password | 401 |
+| GET /feedbacks | admin / admin123 | 200 |
+
+Example Authorization header: `Basic YWRtaW46YWRtaW4xMjM=`
+
+Decoded value: `admin:admin123`
+
+HTTP Basic encodes the username and password with Base64. Base64 is not encryption; someone monitoring unprotected network traffic could decode the credentials. HTTPS encrypts traffic between the client and server.
+
+In a browser, `/feedbacks` may display a login prompt. The browser may remember the credentials, and Basic Auth has no standard logout endpoint.
+
+## Part 2: Roles and authorization
+
+| Username | Password | Role | Customer ID |
+|---|---|---|---|
+| admin | admin123 | ADMIN | — |
+| maintainer | maintainer123 | MAINTAINER | — |
+| customer1 | customer123 | CUSTOMER | C001 |
+| customer2 | customer456 | CUSTOMER | C002 |
+
+The users and customer ID mappings are stored in memory. Passwords are encoded before storage.
+
+Authentication checks who is calling. Authorization checks what that caller may do. `401` means credentials are missing or invalid. `403` means the user authenticated but their role is not allowed.
+
+Role-based access control assigns permissions to roles, allowing users with the same role to share access rules.
+
+## Part 3: Access and profile
+
+| Request | User | Expected result |
+|---|---|---|
+| GET /feedbacks | customer1 | 403 Forbidden |
+| GET /feedbacks | maintainer | 200 OK |
+| POST /feedbacks | customer1 | 201 Created |
+| DELETE /feedbacks/{id} | customer1 | 403 Forbidden |
+| DELETE /feedbacks/{id} | admin | 202 Accepted |
+| Customer CRUD | admin | Allowed |
+| Customer CRUD | customer or maintainer | 403 Forbidden |
+| GET /customers/profile | customer1 | 200 OK; returns C001 |
+| GET /customers/profile | customer2 | 200 OK; returns C002 |
+| GET /customers/profile | admin | 403 Forbidden |
+
+The profile endpoint takes no ID from the request. It uses the authenticated username to find the customer ID in the in-memory map, then returns that customer. A user without a customer ID receives `403 Forbidden`.
+
+## Sources
+
+- [Spring Security HTTP Basic](https://docs.spring.io/spring-security/reference/servlet/authentication/passwords/basic.html)
+- [Spring Security method security](https://docs.spring.io/spring-security/reference/servlet/authorization/method-security.html)
+- [RFC 7617](https://www.rfc-editor.org/rfc/rfc7617)
 
 Blockers: No blockers.
