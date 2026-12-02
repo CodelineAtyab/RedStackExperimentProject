@@ -13,6 +13,9 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -224,5 +227,24 @@ class FeedbackControllerTest {
 
         mockMvc.perform(get("/customers/profile"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void swaggerDocsAndOpenApiJsonArePublicAndIncludeBasicAuth() throws Exception {
+        mockMvc.perform(get("/docs"))
+                .andExpect(status().is3xxRedirection());
+
+        mockMvc.perform(get("/swagger-ui/index.html"))
+                .andExpect(status().isOk());
+
+        String openApiJson = mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paths['/feedbacks']").exists())
+                .andExpect(jsonPath("$.components.securitySchemes.basicAuth.scheme").value("basic"))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        Files.writeString(Path.of("openapi.json"), openApiJson);
     }
 }
