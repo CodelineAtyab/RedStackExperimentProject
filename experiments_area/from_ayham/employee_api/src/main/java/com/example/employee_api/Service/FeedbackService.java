@@ -60,8 +60,7 @@ public class FeedbackService {
 
     private void requireExistingCustomer(String customerId) {
         if (!customerService.exists(customerId)) {
-            throw new InvalidFeedbackCustomerException(
-                    "Customer with ID " + customerId + " does not exist.");
+            throw new InvalidFeedbackCustomerException("customer " + customerId + " does not exist");
         }
     }
 }
