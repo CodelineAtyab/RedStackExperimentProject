@@ -264,3 +264,22 @@ Sources:
 - [Spring Security - CSRF](https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html)
 - [RFC 7519 - JWT](https://www.rfc-editor.org/rfc/rfc7519)
 - [RFC 6749 - OAuth](https://www.rfc-editor.org/rfc/rfc6749)
+
+***
+#799 - RBAC and customer profiles
+
+- Authentication checks who I am and returns 401 for missing or invalid credentials, while authorization checks what I can do and returns 403 when my role lacks permission.
+- RBAC assigns permissions to roles so multiple users can share the same access rules.
+- Users are stored in memory with BCrypt-hashed passwords.
+- ADMIN manages customers and can read, create and delete feedback, MAINTAINER can read feedback, and CUSTOMER can create feedback and read their own profile.
+- GET /customers/profile uses the authenticated username to find the stored customer ID and takes no ID from the request.
+- In Postman, the profile endpoint returned 200 with C001 for customer1, 200 with C002 for customer2, 403 for admin and maintainer, and 401 with empty credentials.
+- In Postman, GET /feedback returned 200 for admin and maintainer and 403 for customer1.
+- Decoding the Basic Auth value gives username:password, such as admin, and anyone who captures the header over plain HTTP can recover those credentials because Base64 provides no encryption.
+- Hardest part was making customer CRUD admin-only while letting each customer access their own profile.
+- No blockers.
+
+Sources:
+- [RFC 7617 - HTTP Basic Authentication](https://www.rfc-editor.org/rfc/rfc7617.html)
+- [Spring Security - Method Security](https://docs.spring.io/spring-security/reference/servlet/authorization/method-security.html)
+- [Spring Security - Authorize HTTP Requests](https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html)

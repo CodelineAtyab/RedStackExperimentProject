@@ -4,15 +4,26 @@ package com.Employees.EmpAPI.Controller;
 import com.Employees.EmpAPI.DTO.CustomerRequest;
 import com.Employees.EmpAPI.DTO.CustomerResponse;
 import com.Employees.EmpAPI.Models.Customer;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
+import java.util.Map;
 
 @RestController
 @RequestMapping(path = "/customers")
+@PreAuthorize("hasRole('ADMIN')")
 public class CustomerController {
+    private final Map<String, String> customerIdsByUsername;
+
+    public CustomerController(
+            @Qualifier("customerIdsByUsername") Map<String, String> customerIdsByUsername) {
+        this.customerIdsByUsername = customerIdsByUsername;
+    }
     public static ArrayList<Customer> listOfCustomers = new ArrayList<>();
     @GetMapping
     public ResponseEntity<ArrayList<Customer>> getAllCustomers() {
@@ -95,6 +106,28 @@ public class CustomerController {
         return ResponseEntity
                 .status(HttpStatus.NOT_FOUND)
                 .body("Customer with ID " + id + " not found.");
+    }
+
+    @GetMapping("/profile")
+    @PreAuthorize("hasRole('CUSTOMER')")
+    public ResponseEntity<?> getProfile(Authentication authentication) {
+        String customerId = customerIdsByUsername.get(authentication.getName());
+
+        if (customerId == null) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body("No customer profile is linked to this account.");
+        }
+
+        for (Customer customer : listOfCustomers) {
+            if (customerId.equals(customer.id)) {
+                return ResponseEntity.ok(
+                        new CustomerResponse(customer.id, customer.name, "Profile found")
+                );
+            }
+        }
+
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body("Your customer profile was not found.");
     }
 
 }

@@ -90,5 +90,41 @@
 ## Harder Than Expected
 - Aligning `FeedbackRequest` across `POST` and `PUT` endpoints, passing `FeedbackType` through `FeedbackResponse` across `POST`, `GET`, and `PUT` so `type` wouldn't serialize as `null`, and using `required = false` on `@RequestHeader` so our custom `400` validation message ran instead of Spring's default `MissingRequestHeaderException` payload.
 
+# Notes
+
+## Spring Security, `FeedbackType` Enum & Postman Testing
+
+### Security Configuration (`SecurityConfig.java`)
+- **Port & Session Policy:** App runs on `127.0.0.1:8091` with stateless session management (`SessionCreationPolicy.STATELESS`) and CSRF disabled for API/Postman testing.
+- **Authentication Type:** HTTP Basic authentication (`httpBasic(Customizer.withDefaults())`).
+- **In-Memory Users & Roles:**
+  - `admin` / `admin123` -> role `ADMIN`
+  - `customer` / `customer123` -> role `CUSTOMER`
+- **Status Codes:**
+  - `401 Unauthorized`: Missing, malformed, or invalid Basic Auth credentials (or conflicting `Authorization` header).
+  - `403 Forbidden`: Authenticated user lacks the required role for the endpoint.
+  - `400 Bad Request`: Invalid or wrong-case `FeedbackType` enum value handled by `GlobalExceptionHandler`.
+
+### Request Format & In-Memory Customer Data
+- **Customer Store:** Customers live in memory and reset whenever the server restarts. Create test customers (for example, ID `c1`) via the customer endpoint before submitting feedback for them.
+- **Feedback Request (`POST /feedback` or `/feedbacks`):**
+  - **Auth:** Basic Auth (`customer` / `customer123` or `admin` / `admin123`).
+  - **Headers:** `X-Customer-Id: c1` and `Content-Type: application/json` (ensure no stale `Authorization` header overrides Basic Auth).
+  - **Body:**
+    ```json
+    {
+      "comment": "Great service and fast response",
+      "type": "PRAISE"
+    }
+    ```
+  - **Valid `FeedbackType` Values:** `PRAISE`, `COMPLAIN`, `SUGGESTION`.
+
+### Verification Summary
+- Verified `POST` succeeds (`200`/`201`) with an existing customer ID and valid `FeedbackType` enum values.
+- Verified missing customer IDs (such as `cust-1` before creation) return a customer-does-not-exist response rather than creating feedback.
+- Verified invalid `FeedbackType` values (such as `"INVALID"` or `"praise"`) return `400 Bad Request` via `GlobalExceptionHandler`.
+- Verified role access (`customer` vs. `admin`) and `401 Unauthorized` when sending with **No Auth**.
+- Ran `mvn test` and started the Spring Boot server on `8091`.
+
 ## Blockers
 - No blockers
