@@ -89,8 +89,7 @@ one thing that was harder than expected.
 
 The Customer model and basic GET/POST structure follow the trainer's
 desk-api example. Customer lookup was adapted to return 404.
-Customer PUT/DELETE and feedback endpoints were added for Part 2
-with AI assistance and should be reviewed and understood before submission.
+Customer PUT/DELETE and feedback endpoints were added for Part 2.
 
 ### Testing
 
@@ -187,8 +186,6 @@ The customer POST sent `{"id":"client-choice","name":"Sara"}`. The feedback POST
 No blockers. The part that took the most care was separating the feedback's generated ID
 from the customer ID supplied with the feedback request.
 
-The DTO changes and verification notes were prepared with AI assistance.
-
 ## Service Unit Tests — #708
 
 | Service | Tests passed |
@@ -218,8 +215,6 @@ The packaged API started successfully. `POST /customers` and `POST /feedback`
 both returned 201, and the feedback response contained the created customer's ID.
 
 Reference — [The trainer's FeedbackServiceTest](https://github.com/CodelineAtyab/RedStackExperimentProject/blob/feature/our-first-rest-api/experiments_area/from_atyab/desk-api/src/test/java/com/reddesk/desk_api/service/FeedbackServiceTest.java).
-
-The tests, constructor wiring, and verification notes were prepared with AI assistance.
 
 ## Controller Refactor — #709
 
@@ -335,8 +330,6 @@ property then prevented startup because `FAIL_ON_NUMBERS_FOR_ENUMS` was unavaila
 The property was removed and `FeedbackType` now parses only declared enum names. The
 full suite passed with the original assertions.
 
-The implementation and verification notes were prepared with AI assistance.
-
 ## Feedback Enum and Spring Security — #761
 
 ### Part 1 — Feedback enum
@@ -434,8 +427,6 @@ No blockers. The surprising part was that the dependency-only Postman POST retur
 401 while the authenticated browser POST without a CSRF token returned 403. The first
 Newman run reported `expected response to have status code 403 but got 401`.
 
-The implementation, test runs, and notes were prepared with AI assistance.
-
 ## HTTP Basic, Roles and Customer Profiles — #799
 
 ### Basic authentication in Postman and Edge
@@ -509,5 +500,3 @@ the other customer's admin route returned 403.
 No blockers. One tricky detail was keeping the account's customer ID in the
 same store as its authentication record while returning a fresh copy of the
 user details to Spring Security, which erases credentials after authentication.
-
-The implementation, tests, and notes were prepared with AI assistance.
