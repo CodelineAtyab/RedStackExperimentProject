@@ -26,6 +26,8 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(requests -> requests
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                        .requestMatchers("/docs", "/swagger-ui/**",
+                                "/v3/api-docs", "/v3/api-docs/swagger-config").permitAll()
                         .requestMatchers(HttpMethod.GET, "/customers/profile").hasRole("CUSTOMER")
                         .requestMatchers("/customers", "/customers/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/feedback", "/feedback/**")
