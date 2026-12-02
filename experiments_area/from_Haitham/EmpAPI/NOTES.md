@@ -53,6 +53,14 @@ ResponseEntity: it's a class of full HTTP response,that give thr controller comp
 • map applies a function to each stream element to transform it into a new value or type
 
 No Blockers.
+***
+issue #682
+
+* DTO is a class with no business logic used solely to carry specific, safe data between a client and the API so the internal database model stays protected and separate.
+* Request and response DTOs are kept separate because what a client is allowed to send is completely different from what the client is allowed to see
+* Something the client can no longer see (Response DTO): Because the endpoint now returns a Response DTO instead of the full model, any internal fields that are left off the Response DTO (for example, an internal flag, timestamp, or private model field) are hidden from the returned JSON.
+* no blockers.
+* createing the DTO for the fist time
 
 
 ***
@@ -138,3 +146,159 @@ I chose 400 Bad Request because the client provided an invalid customer ID refer
 
 No Blockers.
 
+***
+#708 - Service unit tests
+
+- EmployeeServiceTest: 12 tests.
+- FeedbackServiceTest: 15 tests.
+- Total: 27 tests covering every public method of both @Service classes.
+- CustomerController was not tested because it is a controller, not a service.
+- Neither service has a @PostConstruct dummy-data method.
+- Assertions: assertEquals, assertSame, assertNotNull, assertTrue, assertFalse and assertNull.
+- No tests skipped. No Spring context, mocking or database used.
+
+Surprise / bugs
+
+FeedbackService stores feedback in a static list and validates customers against CustomerController's static list. Creating a new FeedbackService does not reset those lists, so the feedback tests clear them in @BeforeEach and @AfterEach to keep tests independent. Unknown IDs return null (lookup and update) or false (delete), rather than throwing. No service bugs were found in the tested behavior, and no service code needed changing.
+
+Verification
+
+All main and test Java files compiled with Java 17 and cached dependencies. A temporary direct runner invoked each @Test with its @BeforeEach and @AfterEach using the real JUnit assertions:
+
+    Direct assertion check: 27 tests, 0 failures
+
+
+no blockers
+***
+ #709 - Controller status codes
+
+Branch: feature/709-haitham-controller-status-codes
+
+ Controller checklist
+
+| Controller | Method | HTTP method and path | Expected status codes |
+|---|---|---|---|
+| EmployeeController | getEmp | GET /employees | 200 |
+| EmployeeController | getSpecific | GET /employees/{id} | 200, 404 |
+| EmployeeController | newFeedback | POST /employees | 201, 400 |
+| EmployeeController | update | PUT /employees/{id} | 200, 400, 404 |
+| EmployeeController | delete | DELETE /employees/{id} | 202, 404 |
+| EmployeeController | deleteAll | DELETE /employees | 202, 400 |
+| CustomerController | getAllCustomers | GET /customers | 200 |
+| CustomerController | getSpecific | GET /customers/{id} | 200, 404 |
+| CustomerController | registerCustomer | POST /customers | 201, 400 |
+| CustomerController | update | PUT /customers/{id} | 200, 400, 404 |
+| CustomerController | delete | DELETE /customers/{id} | 202, 404 |
+| CustomerController | getallfeedback | GET /customers/{id}/feedback | 200, 404 |
+| FeedbackController | getFeedback | GET /feedback | 200 |
+| FeedbackController | getSpecific | GET /feedback/{id} | 200, 404 |
+| FeedbackController | newFeedback | POST /feedback | 201, 400 |
+| FeedbackController | update | PUT /feedback/{id} | 200, 400, 404 |
+| FeedbackController | delete | DELETE /feedback/{id} | 202, 404 |
+| FeedbackController | deleteAll | DELETE /feedback | 202, 400 |
+
+All 18 endpoints return ResponseEntity. GET requests return 200 even when the list is empty. POST returns 201 when a resource is created, and PUT returns 200 when it is updated. Successful DELETE requests return 202 with a message, following the team convention.
+
+202 vs 200 vs 204 for DELETE
+
+- 202 Accepted: The server accepted the deletion request, but the deletion may still be pending.
+- 200 OK: The deletion has finished and the response includes information about the result.
+- 204 No Content: The deletion has finished and no response body is needed.
+
+For my API, I would choose 200 OK because the data is deleted immediately and I return a confirmation message. If I did not need a message, I would choose 204. For this task I used 202 as required by the team.
+
+Source: [RFC 9110, HTTP Semantics, section 9.3.5 (DELETE)](https://www.rfc-editor.org/rfc/rfc9110.html#name-delete)
+
+400 vs 404
+
+400 means there is something wrong with the request, such as a missing name, a blank message or a customer ID in the feedback body that does not exist. 404 means the resource identified by the URL does not exist. For example, creating feedback for an unknown customer returns 400, but requesting feedback using an unknown ID in the URL returns 404.
+
+
+
+What was harder than expected
+
+Handling null and blank values correctly required attention to the order of checks and the difference between AND and OR.
+
+
+No blockers.
+
+
+***
+#710 - Customer ID in a header
+
+- Postman headers: Content-Type, User-Agent and Accept (confirm in Postman).
+- @RequestHeader reads X-Customer-Id from the header instead of the body.
+- Required header: Spring returns 400 if missing; setting required to false lets me return my own message (original response body: confirm in Postman).
+- Lowercase header: header names are case-insensitive, so it should work the same.
+- Conflicting IDs: only the header ID is used if the extra body field is accepted.
+- Expected results: valid request 201, invalid header or body 400, GET 200.
+- Hardest part: checking id if blank or null, it has to be in a certain order
+- no blockers
+
+Source: [Spring RequestHeader](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods/requestheader.html)
+
+***
+#761 - Enum and Spring Security
+
+- Enum: FeedbackType limits feedback to PRAISE, COMPLAIN and SUGGESTION.
+- Invalid type: banana returned 400 Bad Request with Spring's generic error body.
+- Default login: Spring showed a login page before authentication and the feedback list after login.
+- Cookie: the server creates a cookie, the client stores it and sends it back with matching requests.
+- Session: the server stores login state and uses the JSESSIONID cookie to identify the session.
+- Postman: without credentials returned 401, and GET with the generated credentials returned 200.
+- Authentication vs authorization: authentication checks who I am (401 on failure), while authorization checks what I can do (403 when access is denied).
+- RBAC: ADMIN and CUSTOMER can read and create feedback, but only ADMIN can delete it, making permissions easier to manage by role.
+- HTTP Basic: sends the username and password as Base64 in the Authorization header, which is encoding, not encryption, so HTTPS is needed.
+- Basic vs session: Basic sends credentials with each request, while session authentication sends a session ID and requires server-side session storage.
+- JWT: a typical signed JWT contains a header, payload and signature, allowing claims to be verified without storing a session for each token.
+- OAuth: lets a client obtain limited access to resources on behalf of the resource owner through an authorization server without sharing the owner's password.
+- CSRF: protects against unwanted requests, and I added a CSRF endpoint to obtain valid tokens for Postman while keeping protection enabled.
+- Blocker encountered: POST returned 401 Unauthorized even though authenticated GET returned 200 OK; CSRF token handling was added to address this.
+- Hardest part: understanding CSRF and the difference between authentication and authorization.
+
+Sources:
+- [MDN - Cookies](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies)
+- [MDN - Session management](https://developer.mozilla.org/en-US/docs/Web/Security/Authentication/Session_management)
+- [Spring Security - Basic authentication](https://docs.spring.io/spring-security/reference/servlet/authentication/passwords/basic.html)
+- [Spring Security - Authorization](https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html)
+- [Spring Security - CSRF](https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html)
+- [RFC 7519 - JWT](https://www.rfc-editor.org/rfc/rfc7519)
+- [RFC 6749 - OAuth](https://www.rfc-editor.org/rfc/rfc6749)
+
+***
+#799 - RBAC and customer profiles
+
+- Authentication checks who I am and returns 401 for missing or invalid credentials, while authorization checks what I can do and returns 403 when my role lacks permission.
+- RBAC assigns permissions to roles so multiple users can share the same access rules.
+- Users are stored in memory with BCrypt-hashed passwords.
+- ADMIN manages customers and can read, create and delete feedback, MAINTAINER can read feedback, and CUSTOMER can create feedback and read their own profile.
+- GET /customers/profile uses the authenticated username to find the stored customer ID and takes no ID from the request.
+- In Postman, the profile endpoint returned 200 with C001 for customer1, 200 with C002 for customer2, 403 for admin and maintainer, and 401 with empty credentials.
+- In Postman, GET /feedback returned 200 for admin and maintainer and 403 for customer1.
+- Decoding the Basic Auth value gives username:password, such as admin, and anyone who captures the header over plain HTTP can recover those credentials because Base64 provides no encryption.
+- Hardest part was making customer CRUD admin-only while letting each customer access their own profile.
+- No blockers.
+
+Sources:
+- [RFC 7617 - HTTP Basic Authentication](https://www.rfc-editor.org/rfc/rfc7617.html)
+- [Spring Security - Method Security](https://docs.spring.io/spring-security/reference/servlet/authorization/method-security.html)
+- [Spring Security - Authorize HTTP Requests](https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html)
+
+***
+#800 - Swagger UI and OpenAPI
+
+- OpenAPI is the machine-readable description of the API, and Swagger UI displays it as a page where I can try requests.
+- I added springdoc-openapi-starter-webmvc-ui version 3.2.1 and set the Swagger UI address to /docs.
+- The public paths are /docs, /swagger-ui.html, /swagger-ui/** and /v3/api-docs/**, which covers the JSON and the Swagger configuration.
+- Spring uses the first matching security rule, so permitAll goes before authenticated to let anyone open the docs while the API still requires credentials.
+- Public docs can reveal available endpoints and request formats, so I would restrict access if that information should stay private.
+- Swagger Authorize uses the basicAuth scheme to send HTTP Basic credentials with API requests.
+- GET /customers returned 401 without credentials, and the expected results are 200 for admin and 403 for customer1.
+- In openapi.json, GET /customers takes no parameters and documents 200 OK as its response.
+- No Blockers.
+- Hardest part was getting Authorize to appear and send credentials while keeping /docs public.
+
+Sources:
+- [springdoc - Getting Started](https://springdoc.org/getting-started.html)
+- [Swagger - Basic Authentication](https://swagger.io/docs/specification/v3_0/authentication/basic-authentication/)
+- [Spring Security - Authorize HTTP Requests](https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html)

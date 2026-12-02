@@ -1,18 +1,22 @@
 package com.redstack.EmployeesApi.controller;
 
+import com.redstack.EmployeesApi.enums.FeedbackType;
+import com.redstack.EmployeesApi.dto.FeedbackRequest;
+import com.redstack.EmployeesApi.dto.FeedbackResponse;
 import com.redstack.EmployeesApi.model.Feedback;
 import com.redstack.EmployeesApi.service.FeedbackService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 @RestController
-@RequestMapping("/feedback")
+@RequestMapping("/feedbacks")
 public class FeedbackController {
     @Autowired
     private FeedbackService feedbackService;
@@ -30,35 +34,65 @@ public class FeedbackController {
             return feedbackNotFound(id);
         }
 
-        return ResponseEntity.ok(feedback.get());
+        Feedback found = feedback.get();
+        FeedbackResponse response = new FeedbackResponse(found.id, found.message, found.customerId, found.type).setStatusMessage("Feedback exists", "INFO");
+
+        return ResponseEntity.ok(response);
     }
 
     @PostMapping
-    public ResponseEntity<?> createFeedback(@RequestBody Feedback feedback) {
+    public ResponseEntity<?> createFeedback(@RequestHeader(value = "X-Customer-Id", required = false) String customerId, @RequestBody FeedbackRequest request) {
+
+        if (customerId == null || customerId.isBlank()) {
+            return badRequest("X-Customer-Id header is required");
+        }
+
+        if (request == null || request.message == null || request.message.isBlank()) {
+            return badRequest("Feedback message is required");
+        }
+
+        if (request.type == null) {
+            return badRequest("Choose a feedback type: PRAISE, COMPLAIN, or SUGGESTION");
+        }
+
+        Feedback feedback = new Feedback(null, request.message, customerId, request.type);
         Optional<Feedback> created = feedbackService.createFeedback(feedback);
 
         if (created.isEmpty()) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "Customer " + feedback.customerId + " does not exist"));
+            return badRequest("Customer " + customerId + " does not exist");
         }
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(created.get());
+        Feedback saved = created.get();
+        FeedbackResponse response = new FeedbackResponse(saved.id, saved.message, saved.customerId, saved.type).setStatusMessage("Feedback created", "INFO");
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<?> updateFeedback(
-            @PathVariable String id, @RequestBody Feedback replacement) {
+    public ResponseEntity<?> updateFeedback(@PathVariable String id, @RequestBody Feedback replacement) {
 
-        Optional<Feedback> updated = feedbackService.updateFeedback(id, replacement);
+        if (replacement == null || replacement.message == null || replacement.message.isBlank()) {
+            return badRequest("Feedback message is required");
+        }
 
-        if (updated.isPresent()) {
-            return ResponseEntity.ok(updated.get());
+        if (replacement.customerId == null || replacement.customerId.isBlank()) {
+            return badRequest("Customer ID is required");
         }
 
         if (feedbackService.getFeedbackById(id).isEmpty()) {
             return feedbackNotFound(id);
         }
 
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "Customer " + replacement.customerId + " does not exist"));
+        Optional<Feedback> updated = feedbackService.updateFeedback(id, replacement);
+
+        if (updated.isEmpty()) {
+            return badRequest("Customer " + replacement.customerId + " does not exist");
+        }
+
+        Feedback saved = updated.get();
+        FeedbackResponse response = new FeedbackResponse(saved.id, saved.message, saved.customerId, saved.type).setStatusMessage("Feedback updated", "INFO");
+
+        return ResponseEntity.ok(response);
     }
 
     @DeleteMapping("/{id}")
@@ -69,10 +103,19 @@ public class FeedbackController {
             return feedbackNotFound(id);
         }
 
-        return ResponseEntity.ok(Map.of("message", "Feedback " + id + " deleted"));
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(Map.of("message", "Feedback " + id + " deleted"));
     }
 
     private ResponseEntity<Map<String, String>> feedbackNotFound(String id) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "Feedback " + id + " not found"));
+    }
+
+    private ResponseEntity<Map<String, String>> badRequest(String message) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("message", message));
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String, String>> handleInvalidJson(HttpMessageNotReadableException exception) {
+        return badRequest("Could not read the request. Check the JSON format and feedback type (PRAISE, COMPLAIN, SUGGESTION).");
     }
 }

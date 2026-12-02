@@ -9,7 +9,8 @@ import java.util.Optional;
 
 @Service
 public class CustomerService {
-    private final List<Customer> customers = new ArrayList<>();
+    private int nextCustomerId = 3;
+    private final List<Customer> customers = new ArrayList<>(List.of(new Customer("C001", "Customer One"), new Customer("C002", "Customer Two")));
 
     public List<Customer> getAllCustomers() {
         return customers;
@@ -22,6 +23,7 @@ public class CustomerService {
     }
 
     public Customer createCustomer(Customer customer) {
+        customer.id = String.format("C%03d", nextCustomerId++);
         customers.add(customer);
         return customer;
     }
@@ -45,5 +47,4 @@ public class CustomerService {
         existing.ifPresent(customers::remove);
         return existing;
     }
-
 }

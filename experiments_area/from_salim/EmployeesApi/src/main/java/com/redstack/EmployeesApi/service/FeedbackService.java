@@ -10,10 +10,16 @@ import java.util.Optional;
 
 @Service
 public class FeedbackService {
+    private int nextFeedbackId = 1;
     private final List<Feedback> feedbackItems = new ArrayList<>();
 
-    @Autowired
-    private CustomerService customerService;
+    //@Autowired
+    //private CustomerService customerService;
+    private final CustomerService customerService;
+
+    public FeedbackService(CustomerService customerService) {
+        this.customerService = customerService;
+    }
 
     public List<Feedback> getAllFeedback() {
         return feedbackItems;
@@ -30,6 +36,7 @@ public class FeedbackService {
             return Optional.empty();
         }
 
+        feedback.id = "F" + nextFeedbackId++;
         feedbackItems.add(feedback);
         return Optional.of(feedback);
     }
