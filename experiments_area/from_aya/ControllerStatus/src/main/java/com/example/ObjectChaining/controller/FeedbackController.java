@@ -26,17 +26,11 @@ public class FeedbackController {
     // POST
     @PostMapping
     public ResponseEntity<FeedbackResponse> addFeedback(
-            @RequestBody(required = false) FeedbackRequest request) {
-
-        if (request == null || request.getMessage() == null ||
-                request.getMessage().isBlank()) {
-
+            @RequestBody FeedbackRequest request) {
+        if (request.getMessage() == null || request.getMessage().isBlank()) {
             FeedbackResponse response = new FeedbackResponse(
-                    null,
-                    request == null ? null : request.getMessage(),
-                    request == null ? null : request.getCustomerId(),
-                    request == null ? null : request.getType(),
-                    "Message is required");
+                    null, request.getMessage(), request.getCustomerId(),
+                    request.getType(), "Message is required");
 
             return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
         }
@@ -52,11 +46,9 @@ public class FeedbackController {
         }
 
         if (request.getType() == null) {
-
             FeedbackResponse response = new FeedbackResponse(
                     null, request.getMessage(), request.getCustomerId(),
                     null, "Feedback type is required");
-
             return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
         }
 
@@ -74,9 +66,7 @@ public class FeedbackController {
                 request.getMessage(),
                 request.getCustomerId(),
                 request.getType());
-
         Feedback newFeedback = feedbackService.addFeedback(feedback);
-
         FeedbackResponse response = new FeedbackResponse(
                 newFeedback.getId(),
                 newFeedback.getMessage(),
@@ -93,9 +83,7 @@ public class FeedbackController {
 
         List<Feedback> feedbackList = feedbackService.getAllFeedback();
         List<FeedbackResponse> responses = new ArrayList<>();
-
         for (Feedback feedback : feedbackList) {
-
             FeedbackResponse response = new FeedbackResponse(
                     feedback.getId(),
                     feedback.getMessage(),
@@ -105,7 +93,6 @@ public class FeedbackController {
 
             responses.add(response);
         }
-
         return new ResponseEntity<>(responses, HttpStatus.OK);
     }
 
@@ -138,17 +125,12 @@ public class FeedbackController {
     @PutMapping("/{id}")
     public ResponseEntity<FeedbackResponse> updateFeedback(
             @PathVariable String id,
-            @RequestBody(required = false) FeedbackRequest request) {
-
-        if (request == null || request.getMessage() == null ||
-                request.getMessage().isBlank()) {
+            @RequestBody FeedbackRequest request) {
+        if (request.getMessage() == null || request.getMessage().isBlank()) {
 
             FeedbackResponse response = new FeedbackResponse(
-                    id,
-                    request == null ? null : request.getMessage(),
-                    request == null ? null : request.getCustomerId(),
-                    request == null ? null : request.getType(),
-                    "Message is required");
+                    id, request.getMessage(), request.getCustomerId(),
+                    request.getType(), "Message is required");
 
             return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
         }
