@@ -9,12 +9,6 @@ public class Feedback {
     public Feedback() {
     }
 
-    public Feedback(String id, String message, String customerId) {
-        this.id = id;
-        this.message = message;
-        this.customerId = customerId;
-    }
-
     public Feedback(String id, String message, String customerId, FeedbackType type) {
         this.id = id;
         this.message = message;
