@@ -607,3 +607,77 @@ The POST request in Part 2 returned 401 instead of 403.
 
 The challenging part was understanding the difference between authentication and authorization and how to give different permissions to each role.
 
+---------------------------------
+## Task #799 - HTTP Basic Auth and RBAC
+
+### What I learned
+- Authentication verifies the user's identity.
+- Authorization determines what the user can access.
+- RBAC controls access based on user roles.
+- Base64 is encoding, not encryption.
+- HTTPS protects credentials during transmission.
+- Authentication.getName() returns the authenticated username.
+
+### Implementation
+- Added four users with three roles.
+- Used BCryptPasswordEncoder for passwords.
+- Configured stateless HTTP Basic authentication.
+- Restricted Customer CRUD to ADMIN.
+- Added a customer-only profile endpoint.
+- Linked customer1 to C001 and customer2 to C002.
+
+### Postman Results
+- No credentials: 401
+- Wrong password: 401
+- Correct credentials: 200
+- Customer1 profile: 200 (C001)
+- Customer2 profile: 200 (C002)
+- Admin and maintainer profile: 403
+- Feedback GET, POST and DELETE: expected status codes.
+- Customer GET, POST and PUT: expected status codes.
+
+### Unit Tests
+Tests run: 19
+Failures: 0
+Errors: 0
+BUILD SUCCESS
+----------------------------------------
+## Task #800 - Swagger UI
+
+### What I learned
+- OpenAPI describes the API in JSON format.
+- Swagger UI displays the API and allows testing requests.
+- permitAll allows access without authentication.
+- authenticated requires valid credentials.
+- Security rules are checked in order.
+- Public API documentation can expose API details in production.
+
+### Implementation
+- Added springdoc-openapi version 2.10.1.
+- Changed Swagger UI path to /docs.
+- Added Basic Auth support in Swagger UI.
+
+### Public Paths
+- /docs
+- /swagger-ui/**
+- /v3/api-docs
+- /v3/api-docs/**
+
+### Swagger UI Tests
+- Before configuration: 401
+- Swagger UI after configuration: accessible without login
+- GET /feedback without credentials: 401
+- GET /feedback with admin: 200
+- GET /feedback with customer1: 403
+
+### OpenAPI JSON
+- Downloaded openapi.json from /v3/api-docs.
+- Path: /feedback
+- Method: GET
+- Documented response: 200 OK
+- Response body: array of FeedbackResponse objects.
+
+### Challenges
+- Finding the correct public Swagger paths.
+- Enabling the Authorize button.
+
