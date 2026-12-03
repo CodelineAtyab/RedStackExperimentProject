@@ -13,8 +13,8 @@ import org.springframework.stereotype.Service;
 @Service
 public class PracticeUsers implements UserDetailsService {
 
-    static final String FIRST_CUSTOMER_ID = "C001";
-    static final String SECOND_CUSTOMER_ID = "C002";
+    static final String FIRST_CUSTOMER_KEY = "C001";
+    static final String SECOND_CUSTOMER_KEY = "C002";
 
     private final Map<String, Account> accounts;
 
@@ -22,8 +22,8 @@ public class PracticeUsers implements UserDetailsService {
         accounts = Map.of(
                 "admin", account("admin", encoder.encode("admin123"), "ADMIN", null),
                 "maintainer", account("maintainer", encoder.encode("maintainer123"), "MAINTAINER", null),
-                "customer1", account("customer1", encoder.encode("customer123"), "CUSTOMER", FIRST_CUSTOMER_ID),
-                "customer2", account("customer2", encoder.encode("customer456"), "CUSTOMER", SECOND_CUSTOMER_ID));
+                "customer1", account("customer1", encoder.encode("customer123"), "CUSTOMER", FIRST_CUSTOMER_KEY),
+                "customer2", account("customer2", encoder.encode("customer456"), "CUSTOMER", SECOND_CUSTOMER_KEY));
     }
 
     @Override
@@ -36,14 +36,14 @@ public class PracticeUsers implements UserDetailsService {
         return User.withUserDetails(account.user()).build();
     }
 
-    public Optional<String> customerIdFor(String username) {
-        return Optional.ofNullable(accounts.get(username)).map(Account::customerId);
+    public Optional<String> customerKeyFor(String username) {
+        return Optional.ofNullable(accounts.get(username)).map(Account::customerKey);
     }
 
-    private Account account(String username, String encodedPassword, String role, String customerId) {
+    private Account account(String username, String encodedPassword, String role, String customerKey) {
         UserDetails user = User.withUsername(username).password(encodedPassword).roles(role).build();
-        return new Account(user, customerId);
+        return new Account(user, customerKey);
     }
 
-    private record Account(UserDetails user, String customerId) {}
+    private record Account(UserDetails user, String customerKey) {}
 }
