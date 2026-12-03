@@ -350,3 +350,260 @@ and how to test FeedbackService independently.
 ### What I Learned
 I learned how to test service methods using JUnit 
 and check the expected results using different assertions.
+-------------------------------------------------------
+
+## Task #709 - Controller Refactor
+
+### What I Did
+I modified all three controllers to use ResponseEntity and return appropriate HTTP status codes.
+I also added checks for missing or empty text fields and provided clear error messages.
+
+
+### Endpoints
+#### EmployeeController
+- GET /employees
+- GET /employees/{id}
+- POST /employees
+- PUT /employees/{id}
+- DELETE /employees/{id}
+- DELETE /employees
+
+#### CustomerController
+- GET /customers
+- GET /customers/{id}
+- POST /customers
+- PUT /customers/{id}
+- DELETE /customers/{id}
+
+#### FeedbackController
+- GET /feedback
+- GET /feedback/{id}
+- GET /feedback/customer/{customerId}
+- POST /feedback
+- PUT /feedback/{id}
+- DELETE /feedback/{id}
+
+
+
+### Postman Testing Results
+#### EmployeeController
+- GET /employees - 200 OK
+- POST /employees - 201 Created
+- DELETE /employees/1 - 202 Accepted
+- POST with missing name - 400 Bad Request
+- GET /employees/999 - 404 Not Found
+
+#### CustomerController
+- GET /customers - 200 OK
+- POST /customers - 201 Created
+- DELETE existing customer - 202 Accepted
+- POST with blank name - 400 Bad Request
+- GET /customers/999 - 404 Not Found
+
+#### FeedbackController
+- GET /feedback - 200 OK
+- POST /feedback - 201 Created
+- DELETE existing feedback - 202 Accepted
+- POST with invalid customerId - 400 Bad Request
+- GET /feedback/999 - 404 Not Found
+
+All the listed tests passed successfully.
+
+### 200 vs 202 vs 204 for DELETE
+- 200 OK: The resource was deleted successfully, and I can return a response message.
+- 202 Accepted: The delete request was accepted, but it may not be completed yet.
+- 204 No Content: The resource was deleted successfully without returning a response body.
+I used 202 Accepted for DELETE because it was required in this task.
+
+### 400 vs 404
+
+400 Bad Request means I sent invalid or missing data.
+404 Not Found means the resource I requested does not exist.
+
+### Blockers
+- Port 8081 was already in use, so I stopped the running process and restarted the application.
+- I needed some time to understand when to use ResponseEntity<?> instead of a specific response type
+
+### What I Learned
+I learned how to use ResponseEntity with different HTTP status codes.
+The challenging part was choosing the correct status code for each case.
+
+--------------------------
+
+
+## Task #710 - Customer Id in a Header
+
+### Automatic Postman Headers
+Postman automatically adds the following headers:
+- Host
+- User-Agent
+- Accept
+
+### What is @RequestHeader?
+I learned that @RequestHeader reads data from the header,
+while @RequestBody reads data from the body.
+
+### Postman Testing
+- Missing header: 400 Bad Request.
+- Valid header and body: 201 Created.
+- Blank header: 400 Bad Request.
+- Invalid customer ID: 400 Bad Request.
+- Missing message: 400 Bad Request.
+- Blank message: 400 Bad Request.
+- Missing rating: 400 Bad Request.
+- Lowercase header: 201 Created.
+- Customer ID in header and body: 201 Created.
+- GET feedback: 200 OK.
+
+### Header Case Sensitivity
+I tried changing X-Customer-Id to x-customer-id in Postman, and both worked.
+I learned that header names are not case-sensitive.
+
+### Observation
+I tried sending different customer IDs in the header
+and body. The API used the customer ID from the header
+and ignored the one in the body because we used
+@RequestHeader to read the customer ID.
+
+-----------------------------------------------------------
+---
+
+## Task #761 - Enum Refactor and Spring Security
+
+### Part 1 - Enum Refactor
+
+I created FeedbackType with three values:
+- PRAISE
+- COMPLAIN
+- SUGGESTION
+
+I updated the Model, DTOs, Controller, and Service to use FeedbackType.
+
+An enum helps us restrict the values that can be used instead of accepting any String.
+
+#### Testing Results
+
+- Valid feedback type (PRAISE) - 201 Created.
+- Invalid feedback type (banana) - 400 Bad Request with an error message.
+- No hardcoded enum strings were found in the source code.
+- Unit tests: 19 passed.
+- BUILD SUCCESS.
+
+---
+
+### Part 2 - Default Spring Security
+
+I added the Spring Security dependency to pom.xml.
+
+I logged in using the default username and the generated password from the console.
+
+I found the JSESSIONID cookie using Chrome Developer Tools.
+
+After deleting the cookie and refreshing the page, the login page appeared again.
+
+#### Cookies and Sessions
+
+A cookie stores small information in the browser.
+
+A session stores information about the user on the server.
+
+Session-based authentication uses a session ID to recognize the logged-in user without asking for login details again.
+
+#### Postman Testing
+
+- GET without authentication - 401 Unauthorized.
+- GET with Basic Auth - 200 OK.
+- POST with Basic Auth - 401 Unauthorized.
+
+The POST request was rejected while using the default security configuration.
+
+---
+
+### Part 3 - Basic Authentication and Roles
+
+I created SecurityConfig and added two users with different roles (ADMIN and CUSTOMER).
+
+Both users can view and add feedback, but only ADMIN can delete feedback.
+
+I disabled CSRF for Postman testing.
+
+#### Authentication vs Authorization
+
+- **Authentication:** Checks who the user is.
+- **Authorization:** Checks what the user can access or do.
+
+#### RBAC
+
+RBAC means Role-Based Access Control.
+
+It helps me give different permissions to users based on their roles.
+
+#### Postman Testing
+
+- ADMIN GET (Basic Auth) - 200 OK.
+- CUSTOMER GET (Basic Auth) - 200 OK.
+- ADMIN POST (Basic Auth) - 201 Created.
+- CUSTOMER POST (Basic Auth) - 201 Created.
+- ADMIN DELETE (Basic Auth) - 202 Accepted.
+- CUSTOMER DELETE (Basic Auth) - 403 Forbidden.
+- Wrong password (Basic Auth) - 401 Unauthorized.
+- No Auth - 401 Unauthorized.
+
+All the listed tests passed.
+
+#### Basic Authentication
+
+
+Basic Auth sends the username and password in the Authorization header using Base64.
+
+I tried encoding and decoding the username and password using the terminal.
+
+Base64 is not encryption because I can decode it and get the original values.
+
+HTTPS helps protect this information.
+
+#### Basic Auth vs Session Authentication
+
+**Basic Auth:**
+
+Basic Auth sends the username and password with every request. It is simple, but the connection needs to be secure.
+
+**Session Authentication:**
+
+Session authentication uses a session ID after login, but the server needs to manage the sessions.
+
+#### JWT
+
+JWT stands for JSON Web Token.
+
+It has three parts:
+- Header
+- Payload
+- Signature
+
+JWT can work without storing a session on the server, while session authentication usually stores session information on the server.
+
+#### OAuth
+
+OAuth allows an application to access resources with permission without sharing the user's password.
+
+- **Client:** The application requesting access.
+- **Resource Owner:** The user who owns the resource.
+- **Authorization Server:** The server that provides access tokens.
+
+JWT and OAuth were not implemented in this task.
+
+---
+
+### Final Testing
+
+I ran `./mvnw test` after adding Spring Security.
+
+**BUILD SUCCESS.**
+
+### Blockers
+
+The POST request in Part 2 returned 401 instead of 403.
+
+The challenging part was understanding the difference between authentication and authorization and how to give different permissions to each role.
+

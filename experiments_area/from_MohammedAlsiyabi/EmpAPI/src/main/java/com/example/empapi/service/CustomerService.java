@@ -20,6 +20,11 @@ public class CustomerService {
         return customer;
     }
 
+    public Customer add(Customer customer) {
+        customers.put(customer.getId(), customer);
+        return customer;
+    }
+
     public List<Customer> findAll() {
         return new ArrayList<>(customers.values());
     }

@@ -2,6 +2,8 @@ package org.example;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
@@ -9,6 +11,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/customers")
+@PreAuthorize("hasRole('ADMIN')")
 public class CustomerController {
     private final CustomerService customerService;
     private final FeedbackService feedbackService;
@@ -16,6 +19,29 @@ public class CustomerController {
     public CustomerController(CustomerService customerService, FeedbackService feedbackService) {
         this.customerService = customerService;
         this.feedbackService = feedbackService;
+    }
+
+    @GetMapping("/profile")
+    @PreAuthorize("hasRole('CUSTOMER')")
+    public ResponseEntity<CustomerResponse> getOwnProfile(Authentication authentication) {
+        String username = authentication != null ? authentication.getName() : null;
+        String customerId = username != null ? SecurityConfig.USER_CUSTOMER_IDS.get(username) : null;
+
+        if (customerId == null) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(new CustomerResponse(null, null)
+                            .setMessage("No customer profile mapped for user " + username));
+        }
+
+        Customer c = findCustomerOrNull(customerId);
+        if (c == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(new CustomerResponse(customerId, null)
+                            .setMessage("Customer " + customerId + " not found"));
+        }
+
+        return ResponseEntity.ok(new CustomerResponse(c.getId(), c.getName())
+                .setMessage("Customer profile"));
     }
 
     @GetMapping
@@ -89,12 +115,10 @@ public class CustomerController {
                 .body("Customer " + id + " deleted");
     }
 
-
     @GetMapping("/{id}/feedback")
     public ResponseEntity<?> getFeedbackByCustomerId(@PathVariable String id) {
         Customer c = findCustomerOrNull(id);
         if (c == null) {
-
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body(new CustomerResponse(id, null).setMessage("Customer " + id + " not found"));
         }
