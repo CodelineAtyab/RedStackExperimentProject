@@ -185,6 +185,27 @@ All status codes and role restrictions behaved as expected.
 - **Rule order & production risk:** Security filter rules are evaluated top-to-bottom. Putting `.anyRequest().authenticated()` or broader matchers before public `/docs` or `/v3/api-docs` rules blocks documentation access; putting `.permitAll()` too high or matching `/feedback/**` too broadly in production risks exposing private endpoints or data without authentication.
 - **`permitAll()` vs. `authenticated()`:** `permitAll()` allows anonymous requests without credentials, whereas `authenticated()` requires a valid authenticated identity (and role checks such as `hasRole(...)` or `hasAnyRole(...)` further restrict which authenticated roles can access the route).
 
+# Ticket #832 Notes — Feedback Portal API Migration (Swagger UI, JPA & Oracle Free DB)
+
+## 1. Overview & Goal
+Migrated the Feedback Portal API from volatile in-memory `ArrayList` storage to a persistent **Oracle Free DB** backend using **Spring Data JPA** and **Hibernate**, while exposing interactive API documentation via **Swagger UI** (`/docs`) and verifying end-to-end persistence across application restarts.
+
+---
+
+## 2. Database & Environment Configuration
+* **Database Engine:** Oracle Free DB running in Docker on `localhost:1521` (pluggable database service `FREEPDB1`, user `desk`).
+* **SQL Client Verification:** Connected and inspected schema tables and persisted rows via **DbVisualizer**.
+* **Application Properties (`src/main/resources/application.properties`):**
+  ```properties
+  server.port=8091
+  springdoc.swagger-ui.path=/docs
+  spring.datasource.url=jdbc:oracle:thin:@localhost:1521/FREEPDB1
+  spring.datasource.username=desk
+  spring.datasource.password=desk
+  spring.datasource.driver-class-name=oracle.jdbc.OracleDriver
+  spring.jpa.hibernate.ddl-auto=update
+  spring.jpa.show-sql=true
+
 ## Blockers & Findings
 - Downgraded `springdoc-openapi-starter-webmvc-ui` from `2.8.15` to `2.6.0` for compatibility with Spring Boot `3.3.5` / Spring Framework `6.1.14` (resolving `java.lang.NoClassDefFoundError: org/springframework/web/servlet/resource/LiteWebJarsResourceResolver`).
 - Saved raw JSON from `/v3/api-docs` into `Server_Side/openapi.json` rather than HTML from `/docs`.
