@@ -108,7 +108,6 @@ PR #796 includes these screenshot files under `ScreenShots/`: `Post-Customers.pn
 The controllers now receive their services using constructor injection. The services store the data in memory. `FeedbackService` receives a `CustomerService` and checks the customer exists before creating feedback. Unknown customer or feedback IDs return `null`; `customerExists` returns `false` when the customer is absent.
 
 ### Test methods
-
 | CustomerServiceTest                                     | FeedbackServiceTest                                   |
 | ------------------------------------------------------- | ----------------------------------------------------- |
 | `registerCustomer_validName_createsCustomer`            | `registerFeedback_existingCustomer_createsFeedback`   |
