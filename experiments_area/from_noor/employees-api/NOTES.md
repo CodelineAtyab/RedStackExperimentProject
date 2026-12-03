@@ -641,3 +641,43 @@ Tests run: 19
 Failures: 0
 Errors: 0
 BUILD SUCCESS
+----------------------------------------
+## Task #800 - Swagger UI
+
+### What I learned
+- OpenAPI describes the API in JSON format.
+- Swagger UI displays the API and allows testing requests.
+- permitAll allows access without authentication.
+- authenticated requires valid credentials.
+- Security rules are checked in order.
+- Public API documentation can expose API details in production.
+
+### Implementation
+- Added springdoc-openapi version 2.10.1.
+- Changed Swagger UI path to /docs.
+- Added Basic Auth support in Swagger UI.
+
+### Public Paths
+- /docs
+- /swagger-ui/**
+- /v3/api-docs
+- /v3/api-docs/**
+
+### Swagger UI Tests
+- Before configuration: 401
+- Swagger UI after configuration: accessible without login
+- GET /feedback without credentials: 401
+- GET /feedback with admin: 200
+- GET /feedback with customer1: 403
+
+### OpenAPI JSON
+- Downloaded openapi.json from /v3/api-docs.
+- Path: /feedback
+- Method: GET
+- Documented response: 200 OK
+- Response body: array of FeedbackResponse objects.
+
+### Challenges
+- Finding the correct public Swagger paths.
+- Enabling the Authorize button.
+
