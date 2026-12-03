@@ -79,7 +79,6 @@ The original feedback creation method used `@RequestMapping` without a specific 
 PR #796 includes these screenshot files under `ScreenShots/`: `Post-Customers.png`, `Get-Customers.png`, `Get-Customer-By-Id.png`, `Post-Feedback.png`, `Get-Feedback-by-Id.png`. The requests worked as expected according to the project author’s confirmation. Screenshot filenames are recorded from PR #796.
 
 ### Blockers and learning reflection (#682)
-
 - No blockers.
 - Learning point: manually mapping between models and DTOs, matching JSON field names and building chained responses.
 - Submission references: `Closes #682`; related Part 1: #681.
