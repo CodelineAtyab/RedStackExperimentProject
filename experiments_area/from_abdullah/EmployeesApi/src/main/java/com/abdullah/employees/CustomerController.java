@@ -1,171 +1,127 @@
 package com.abdullah.employees;
 
+import com.abdullah.employees.dto.CustomerRequest;
+import com.abdullah.employees.dto.CustomerResponse;
+import com.abdullah.employees.service.CustomerService;
+import com.abdullah.employees.service.FeedbackService;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+
 import java.util.ArrayList;
 import java.util.Map;
+import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestController
+@RequestMapping("/customers")
 public class CustomerController {
 
-    private ArrayList<Customer> customers = new ArrayList<>();
-    private ArrayList<Feedback> feedbackList = new ArrayList<>();
+    @Autowired
+    private CustomerService customerService;
 
-    // Customer endpoints
+    @Autowired
+    private FeedbackService feedbackService;
 
-    @PostMapping("/customers")
-    @ResponseStatus(HttpStatus.CREATED)
-    public Customer addCustomer(@RequestBody Customer customer) {
-        customers.add(customer);
-        return customer;
+    @Autowired
+    private PracticeUsers practiceUsers;
+
+    @ApiResponse(responseCode = "200", description = "The signed-in customer's profile")
+    @ApiResponse(responseCode = "401", description = "Missing or invalid Basic credentials",
+            content = @Content(mediaType = "application/json", schema = @Schema(type = "object")))
+    @ApiResponse(responseCode = "403", description = "This endpoint requires the CUSTOMER role",
+            content = @Content(mediaType = "application/json", schema = @Schema(type = "object")))
+    @ApiResponse(responseCode = "404", description = "The linked customer profile no longer exists",
+            content = @Content(mediaType = "application/json", schema = @Schema(type = "object")))
+    @GetMapping("/profile")
+    public ResponseEntity<CustomerResponse> getOwnProfile(Authentication authentication) {
+        Customer customer = practiceUsers.customerIdFor(authentication.getName())
+                .flatMap(customerService::findCustomer)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "No customer profile is linked to this account"));
+
+        return ResponseEntity.ok(new CustomerResponse(customer.id, customer.name));
     }
 
-    @GetMapping("/customers")
-    public ArrayList<Customer> getAllCustomers() {
-        return customers;
+    @PostMapping
+    public ResponseEntity<CustomerResponse> addCustomer(
+            @RequestBody(required = false) CustomerRequest request) {
+        if (request == null || request.name == null || request.name.isBlank()) {
+            return ResponseEntity.badRequest().body(
+                    new CustomerResponse(null, null).setMessage("name is required"));
+        }
+
+        Customer customer = new Customer();
+        customer.id = UUID.randomUUID().toString();
+        customer.name = request.name;
+
+        Customer saved = customerService.addCustomer(customer);
+        CustomerResponse response = new CustomerResponse(saved.id, saved.name)
+                .setMessage("Created");
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
-    @GetMapping("/customers/{id}")
-    public Customer getCustomer(@PathVariable("id") String id) {
-        return findCustomer(id);
+    @GetMapping
+    public ResponseEntity<ArrayList<Customer>> getAllCustomers() {
+        return ResponseEntity.ok(customerService.getAllCustomers());
     }
 
-    @PutMapping("/customers/{id}")
-    public Customer updateCustomer(
+    @GetMapping("/{id}")
+    public ResponseEntity<CustomerResponse> getCustomer(@PathVariable("id") String id) {
+        Customer customer = customerService.findCustomer(id).orElse(null);
+        if (customer == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(
+                    new CustomerResponse(null, null).setMessage(customerNotFound(id)));
+        }
+
+        return ResponseEntity.ok(new CustomerResponse(customer.id, customer.name)
+                .setMessage("Customer exists"));
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<?> updateCustomer(
             @PathVariable("id") String id,
-            @RequestBody Customer updatedCustomer) {
-
-        Customer customer = findCustomer(id);
-        customer.name = updatedCustomer.name;
-
-        return customer;
-    }
-
-    @DeleteMapping("/customers/{id}")
-    public Map<String, String> deleteCustomer(
-            @PathVariable("id") String id) {
-
-        Customer customer = findCustomer(id);
-
-        for (Feedback feedback : feedbackList) {
-            if (id.equals(feedback.customerId)) {
-                throw new ResponseStatusException(
-                        HttpStatus.CONFLICT,
-                        "Delete this customer's feedback first."
-                );
-            }
+            @RequestBody(required = false) CustomerRequest request) {
+        if (request == null || request.name == null || request.name.isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "name is required"));
+        }
+        if (!customerService.customerExists(id)) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("message", customerNotFound(id)));
         }
 
-        customers.remove(customer);
-
-        return Map.of("message", "Customer " + id + " removed");
+        Customer customer = new Customer();
+        customer.name = request.name;
+        return ResponseEntity.ok(customerService.updateCustomer(id, customer));
     }
 
-    // Feedback endpoints
-
-    @PostMapping("/feedback")
-    @ResponseStatus(HttpStatus.CREATED)
-    public Feedback addFeedback(@RequestBody Feedback feedback) {
-        checkCustomerExists(feedback.customerId);
-        feedbackList.add(feedback);
-
-        return feedback;
-    }
-
-    @GetMapping("/feedback")
-    public ArrayList<Feedback> getAllFeedback() {
-        return feedbackList;
-    }
-
-    @GetMapping("/feedback/{id}")
-    public Feedback getFeedback(@PathVariable("id") String id) {
-        return findFeedback(id);
-    }
-
-    @PutMapping("/feedback/{id}")
-    public Feedback updateFeedback(
-            @PathVariable("id") String id,
-            @RequestBody Feedback updatedFeedback) {
-
-        Feedback feedback = findFeedback(id);
-
-        // Check before changing anything in the stored feedback.
-        checkCustomerExists(updatedFeedback.customerId);
-
-        feedback.message = updatedFeedback.message;
-        feedback.customerId = updatedFeedback.customerId;
-
-        return feedback;
-    }
-
-    @DeleteMapping("/feedback/{id}")
-    public Map<String, String> deleteFeedback(
-            @PathVariable("id") String id) {
-
-        Feedback feedback = findFeedback(id);
-        feedbackList.remove(feedback);
-
-        return Map.of("message", "Feedback " + id + " removed");
-    }
-
-    @GetMapping("/customers/{id}/feedback")
-    public ArrayList<Feedback> getCustomerFeedback(
-            @PathVariable("id") String id) {
-
-        findCustomer(id);
-
-        ArrayList<Feedback> customerFeedback = new ArrayList<>();
-
-        for (Feedback feedback : feedbackList) {
-            if (id.equals(feedback.customerId)) {
-                customerFeedback.add(feedback);
-            }
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Map<String, String>> deleteCustomer(@PathVariable("id") String id) {
+        if (!customerService.customerExists(id)) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("message", customerNotFound(id)));
         }
 
-        return customerFeedback;
+        return ResponseEntity.accepted().body(feedbackService.deleteCustomer(id));
     }
 
-    // Search helpers
-
-    private Customer findCustomer(String id) {
-        for (Customer customer : customers) {
-            if (id.equals(customer.id)) {
-                return customer;
-            }
+    @GetMapping("/{id}/feedback")
+    public ResponseEntity<?> getCustomerFeedback(@PathVariable("id") String id) {
+        if (!customerService.customerExists(id)) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("message", customerNotFound(id)));
         }
 
-        throw new ResponseStatusException(
-                HttpStatus.NOT_FOUND,
-                "Customer " + id + " not found"
-        );
+        return ResponseEntity.ok(feedbackService.getCustomerFeedback(id));
     }
 
-    private Feedback findFeedback(String id) {
-        for (Feedback feedback : feedbackList) {
-            if (id.equals(feedback.id)) {
-                return feedback;
-            }
-        }
-
-        throw new ResponseStatusException(
-                HttpStatus.NOT_FOUND,
-                "Feedback " + id + " not found"
-        );
-    }
-
-    private void checkCustomerExists(String customerId) {
-        for (Customer customer : customers) {
-            if (customer.id != null
-                    && customer.id.equals(customerId)) {
-                return;
-            }
-        }
-
-        throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST,
-                "Cannot save feedback: customer does not exist."
-        );
+    private String customerNotFound(String id) {
+        return "Customer " + id + " not found";
     }
 }
