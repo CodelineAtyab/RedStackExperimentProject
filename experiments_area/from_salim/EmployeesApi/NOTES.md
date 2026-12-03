@@ -263,3 +263,17 @@ The profile endpoint takes no ID from the request. It uses the authenticated use
 - [RFC 7617](https://www.rfc-editor.org/rfc/rfc7617)
 
 Blockers: No blockers.
+
+# Issue #800 — Swagger UI and OpenAPI
+
+## Swagger request results
+
+| Request | Authorization | Status |
+|---|---|---:|
+| GET /feedbacks | maintainer Basic Auth | 200 |
+| GET /feedbacks | None | 401 |
+| GET /feedbacks | customer1 Basic Auth | 403 |
+
+- OpenAPI JSON saved as `openapi.json`.
+
+Blockers: No blockers.
