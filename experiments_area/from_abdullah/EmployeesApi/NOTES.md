@@ -573,3 +573,59 @@ case for every operation and three authentication checks, for 21 requests and
 
 [Baseline Newman report screenshot](screenshots/832/01-postman-baseline.png) ·
 [Postman OpenAPI import documentation](https://learning.postman.com/docs/design-apis/specifications/import-a-specification)
+
+### Part 2 — Oracle persistence
+
+`docker compose up -d db` used the repository's Oracle Database Free image and
+the named data volume. The application connects on port 1521 to `FREEPDB1` using
+the local `desk` account by default. It reads `EMPLOYEES_DB_USERNAME` and
+`EMPLOYEES_DB_PASSWORD` if a separate schema is selected for testing.
+
+A race condition occurs when the result depends on the order in which concurrent
+requests update shared state. For example, two requests can interleave updates to
+a list and leave different results than either sequential order. `synchronized`
+uses a Java monitor to restrict that code to one thread at a time. It can make
+other request threads wait and does not coordinate separate application instances.
+Oracle handles database transactions and enforces the feedback-to-customer foreign
+key across connections. [Oracle Java synchronization tutorial](https://docs.oracle.com/javase/tutorial/essential/concurrency/sync.html)
+
+Jakarta Persistence (JPA) specifies how entities and relationships are mapped.
+Hibernate implements those mappings and issues SQL. Spring Data JPA implements
+the standard `JpaRepository` operations used by our services. Customer, employee,
+and feedback rows have generated string UUIDs. Feedback has a customer foreign
+key and stores the enum name in `feedback_type`.
+[Hibernate ORM documentation](https://hibernate.org/orm/documentation/) · [Spring Data JPA](https://docs.spring.io/spring-data/jpa/reference/)
+
+The practice account keys `C001` and `C002` stay internal. The profile endpoint
+resolves its authenticated account's key to a stored customer and returns that
+record's actual UUID. Startup inserts the two practice rows only when their key
+is missing. The employee POST body now needs a name, and Hibernate generates
+the employee ID when the row is saved, as it does for customers and feedback.
+
+DDL changes database structure, such as `CREATE TABLE`, `ALTER TABLE`, and
+`DROP TABLE`. DML works with rows, such as `INSERT`, `UPDATE`, `DELETE`, and
+`SELECT` in Oracle's classification. With `ddl-auto=create`, a disposable
+customer was present before restart and returned 404 afterward because Hibernate
+rebuilt the tables. With the final `update` setting, a different customer and its
+feedback retained their IDs, relationship, and `PRAISE` type across a restart.
+The table-reset test used an isolated Oracle schema.
+[Spring Boot database initialization](https://docs.spring.io/spring-boot/how-to/data-initialization.html)
+
+### Final verification
+
+- Maven packaged the app with 28 passing JPA tests against an isolated H2 database.
+- Oracle health was verified with Docker Compose, and restart behavior was tested
+  against Oracle separately. The app also started with the default `desk` schema, which contained both practice rows.
+- A fresh export from the Oracle-backed app was imported into a new Postman
+  collection. Newman passed 21 requests and 28 assertions, including security cases and UUID checks.
+- Swagger UI executed all 18 API operations. A direct authenticated Edge request
+  to `/customers` returned 200 and displayed the JSON response.
+- `openapi.json` is the live export for the Oracle-backed API.
+  [Swagger profile response screenshot](screenshots/832/02-oracle-swagger-profile.png)
+
+### Resolved blockers
+
+The first JPA test build reported `NoSuchMethodError` for
+`ExtensionContext$Store.computeIfAbsent`. The old JUnit 5 version override
+predated the Spring test extension used by this project. The build now uses
+Spring Boot's managed JUnit version.

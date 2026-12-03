@@ -2,7 +2,7 @@ package com.abdullah.employees;
 
 import com.abdullah.employees.service.EmployeeService;
 
-import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,10 +20,7 @@ public class EmployeeController {
     @PostMapping
     public ResponseEntity<?> addEmployee(
             @RequestBody(required = false) Employee employee) {
-        if (employee == null || employee.getId() == null || employee.getId().isBlank()) {
-            return ResponseEntity.badRequest().body(Map.of("message", "id is required"));
-        }
-        if (employee.getName() == null || employee.getName().isBlank()) {
+        if (employee == null || employee.getName() == null || employee.getName().isBlank()) {
             return ResponseEntity.badRequest().body(Map.of("message", "name is required"));
         }
 
@@ -34,7 +31,7 @@ public class EmployeeController {
     }
 
     @GetMapping
-    public ResponseEntity<ArrayList<Employee>> getAllEmployees() {
+    public ResponseEntity<List<Employee>> getAllEmployees() {
         return ResponseEntity.ok(employeeService.getAllEmployees());
     }
 
