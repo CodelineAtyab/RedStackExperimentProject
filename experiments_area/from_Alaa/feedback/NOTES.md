@@ -1,4 +1,3 @@
-
 # Customer and Feedback API — Development Notes
 
 # Part 1 — Request and Response DTOs (#682)
@@ -21,7 +20,7 @@ Keeping them separate allows us to control incoming and outgoing data without ex
 - Updated the POST and GET-by-ID endpoints to use DTOs.
 - Implemented automatic String ID generation in both services.
 - Used object chaining in the response DTOs by returning `this` from the setters.
-- Kept Customer and Feedback independent.
+- Kept Customer and Feedback independent during this assignment.
 
 ## What the client can no longer control
 
@@ -69,193 +68,1074 @@ The expected HTTP status codes were:
 
 - Trainer's DTO assignment and primer.
 - Object chaining exercise (#681).
-- ChatGPT — DTO explanations, code review and troubleshooting.
 
 ---
 
-# Part 2 — Service Unit Testing (#708)
+# Part 2 — Feedback Enum and Spring Security (#761)
 
-## What is Unit Testing?
+## 1. What is an Enum?
 
-Unit testing is a way of testing individual methods or components to check whether they behave as expected.
+An enum is a special data type in Java that contains a fixed set of constants.
 
-In this task, I used JUnit to test the service methods directly without starting the Spring Boot application or sending HTTP requests through Postman.
+Unlike a String, which can accept any text, an enum restricts the values that can be assigned to a variable.
 
-## Implementation
+In my application, the feedback types are:
 
-- Created `CustomerServiceTest.java`.
-- Created `FeedbackServiceTest.java`.
-- Placed both classes under `src/test/java` in the same package as their corresponding services.
-- Used `@BeforeEach` to create a fresh service instance before every test.
-- Used `@Test` to identify test methods.
-- Followed the Arrange, Act, Assert structure.
-- Grouped tests according to CRUD operations.
-- Tested every public method in both services.
-- Tested automatic ID generation and unknown-ID cases.
+- `PRAISE`
+- `COMPLAIN`
+- `SUGGESTION`
 
-## Arrange, Act, Assert
+Using an enum helps prevent invalid values, reduces spelling mistakes and makes the code more consistent.
 
-- **Arrange:** Prepare the objects and data required for the test.
-- **Act:** Execute the service method being tested.
-- **Assert:** Compare the actual result with the expected result.
+### Implementation
 
-## Assertions Used
+The `FeedbackType` enum was already introduced during the Customer ID Header assignment (#710).
 
-| Assertion | Purpose |
+The enum is used in the following classes:
+
+- `Feedback.java`
+- `FeedbackCreateRequest.java`
+- `FeedbackResponse.java`
+
+The feedback type is stored as `FeedbackType` instead of String.
+
+When an invalid value is sent through Postman, Spring attempts to convert the JSON into the request DTO. If the value does not match any of the enum constants, Spring normally returns `400 Bad Request`.
+
+### Invalid Enum Testing
+
+Request:
+
+POST /feedbacks
+
+```json
+{
+    "comment": "Great service",
+    "type": "banana"
+}
+```
+
+Expected response: `400 Bad Request`.
+
+Actual response message: [Enter the message displayed in Postman.]
+
+Source:
+
+https://www.geeksforgeeks.org/java/comparing-enum-members-java/
+
+---
+
+## 2. What is Spring Security?
+
+Spring Security is a framework used to protect Java applications.
+
+It provides authentication, authorization and protection against common security attacks.
+
+Before adding Spring Security, anyone who could access my API could perform operations without providing credentials.
+
+Spring Security checks incoming HTTP requests before allowing them to reach the controllers.
+
+### Implementation
+
+I added the following dependency to the pom.xml file:
+
+```xml
+<dependency>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-security</artifactId>
+</dependency>
+```
+
+After adding the dependency, Spring Boot automatically secures the application and provides a default security configuration.
+
+The default username is `user`, and Spring generates a password that is displayed in the application console.
+
+The default credentials can also be configured inside application.properties.
+
+```properties
+spring.application.name=feedback
+
+spring.security.user.name=admin
+spring.security.user.password=admin123
+spring.security.user.roles=ADMIN
+```
+
+These properties configure the default user. When a custom InMemoryUserDetailsManager is created, the custom users are used instead.
+
+Sources:
+
+- https://www.geeksforgeeks.org/advance-java/spring-boot-security-auto-configuration/
+- https://www.geeksforgeeks.org/advance-java/how-to-change-default-user-and-password-in-spring-security/
+
+---
+
+## 3. Default Spring Security Behaviour
+
+Spring Security was initially explored without a custom security configuration to understand its default behaviour.
+
+When accessing a protected endpoint through the browser without authentication, Spring normally redirects the user to a default login page.
+
+After providing valid credentials, the user can access the protected endpoint.
+
+Spring can use a session cookie to remember the authenticated user.
+
+### Browser Testing
+
+Endpoint:
+
+http://localhost:8080/feedbacks
+
+Expected behaviour:
+
+- Before login: The browser displays the Spring Security login page.
+- After login: The browser displays the feedback endpoint response.
+- Session cookie: JSESSIONID is the default servlet session cookie.
+- After removing the session cookie: The user normally needs to authenticate again.
+
+Actual browser and cookie observations:
+[Record what was displayed before login, after login and after removing the cookie.]
+
+### Default Security Postman Testing
+
+| Request | Authorization | Expected Status |
+|---|---|---|
+| GET /feedbacks | No Auth | 401 Unauthorized |
+| GET /feedbacks | Correct Basic Auth | 200 OK |
+| GET /feedbacks | Incorrect password | 401 Unauthorized |
+| POST /feedbacks | Correct credentials without CSRF token | 403 Forbidden |
+
+Depending on the request headers, the default security configuration may redirect an unauthenticated request to the login page instead of returning 401 directly.
+
+These tests demonstrate the default authentication and CSRF behaviour of Spring Security.
+
+---
+
+## 4. What is a Cookie?
+
+A cookie is a small piece of information stored by the browser.
+
+The server can create a cookie and send it to the browser using the Set-Cookie response header.
+
+The browser stores the cookie and sends it back to the server with later requests using the Cookie request header.
+
+Cookies can be used to remember user preferences, login sessions and other information.
+
+In session-based authentication, the session cookie normally contains a session identifier rather than the user's actual password.
+
+Source:
+
+https://www.geeksforgeeks.org/javascript/difference-between-session-and-cookies/
+
+---
+
+## 5. What is a Session?
+
+A session allows the server to remember information about a user across multiple HTTP requests.
+
+The session information is stored on the server, while the session identifier is normally stored in a cookie on the client side.
+
+In a simple Spring Boot application, sessions can be stored in the server's memory.
+
+### How Session-Based Authentication Works
+
+1. The user enters their username and password.
+2. The browser sends the credentials to the server.
+3. The server validates the credentials.
+4. If the credentials are correct, the server creates or updates a session.
+5. The server sends the session ID to the browser through a cookie.
+6. The browser stores the cookie.
+7. The browser sends the cookie with future requests.
+8. The server uses the session ID to identify the authenticated user.
+
+This allows the user to access protected resources without entering their username and password every time.
+
+When the session expires or the user logs out, they normally need to authenticate again.
+
+Sources:
+
+- https://www.geeksforgeeks.org/java/session-management-in-java/
+- https://www.geeksforgeeks.org/javascript/difference-between-session-and-cookies/
+
+---
+
+## 6. Authentication vs Authorization
+
+Authentication and authorization are two different security concepts.
+
+### Authentication
+
+Authentication is the process of checking the identity of a user.
+
+It answers the question:
+
+"Who are you?"
+
+For example, Spring Security checks whether the username and password provided through Basic Auth are correct.
+
+If the credentials are missing or incorrect, the Basic Auth configuration returns:
+
+`401 Unauthorized`
+
+### Authorization
+
+Authorization is the process of checking whether an authenticated user has permission to perform an operation.
+
+It answers the question:
+
+"What are you allowed to do?"
+
+For example, a customer can successfully authenticate but does not have permission to delete feedback.
+
+In this case, Spring Security returns:
+
+`403 Forbidden`
+
+| Authentication | Authorization |
 |---|---|
-| `assertEquals` | Checks whether two values are equal. |
-| `assertNotNull` | Checks that an object is not null. |
-| `assertSame` | Checks whether two references point to the same object. |
-| `assertTrue` | Checks whether a condition is true. |
-| `assertFalse` | Checks whether a condition is false. |
-| `assertNull` | Checks whether an object is null. |
+| Checks the user's identity | Checks the user's permissions |
+| Uses credentials | Uses roles and permissions |
+| Answers who the user is | Answers what the user can do |
+| 401 Unauthorized | 403 Forbidden |
 
-## Test Results
+Source:
 
-| Test Class | Tests | Failures | Errors | Skipped |
-|---|---:|---:|---:|---:|
-| CustomerServiceTest | 12 | 0 | 0 | 0 |
-| FeedbackServiceTest | 10 | 0 | 0 | 0 |
-| FeedbackApplicationTests | 1 | 0 | 0 | 0 |
-| Total | 23 | 0 | 0 | 0 |
+https://www.geeksforgeeks.org/computer-networks/difference-between-authentication-and-authorization/
 
-A total of 22 service unit tests were implemented. The additional test was the existing Spring Boot application test.
+---
 
-All 23 tests passed in both my separate development project and the Git repository, with no failures, errors or skipped tests.
+## 7. Role-Based Access Control (RBAC)
 
-## Bugs and Observations
+RBAC stands for Role-Based Access Control.
 
-No service bugs were found during the successful test execution.
+It is a method of controlling access to resources based on the role assigned to a user.
 
-One observation was that my services return `null` when an unknown ID is provided, while the instructor's example throws `NoSuchElementException`.
+Instead of assigning permissions separately to every user, permissions are assigned to roles. Users are then assigned to those roles.
 
-Therefore, I used `assertNull` instead of `assertThrows` to test the actual behaviour of my services.
+This makes managing permissions easier because multiple users can share the same permissions.
 
-## Blockers
+In my application, there are two roles:
 
-### 1. Maven Clean Failure
+- ADMIN
+- CUSTOMER
 
-While attempting to run the tests, I received the following error:
+### Role Permissions
+
+| Operation | ADMIN | CUSTOMER |
+|---|---|---|
+| GET /feedbacks | Allowed | Allowed |
+| POST /feedbacks | Allowed | Allowed |
+| DELETE /feedbacks/{id} | Allowed | Not allowed |
+| DELETE /feedbacks | Allowed | Not allowed |
+
+Both roles can retrieve and register feedback.
+
+Only the administrator can delete feedback.
+
+Other endpoints require authentication.
+
+Sources:
+
+- https://www.geeksforgeeks.org/computer-networks/access-control-in-computer-network/
+- https://www.geeksforgeeks.org/advance-java/spring-security-role-based-authentication/
+
+---
+
+## 8. HTTP Basic Authentication
+
+HTTP Basic authentication is a simple authentication method where the client sends a username and password through the Authorization request header.
+
+The username and password are combined in the following format:
 
 ```text
-Failed to execute goal org.apache.maven.plugins:maven-clean-plugin:3.5.0:clean (default-clean) on project feedback: Failed to clean project: Failed to delete C:\Users\alaar\Documents\OneDrive\Desktop\Spring_Customer_Feedbak\feedback\target\classes\com\SpringCustomer\feedback\controllers
+username:password
 ```
 
-Maven could not delete the generated files inside the target directory. The suspected cause was a file lock from another process or OneDrive synchronization.
+The combined value is then encoded using Base64.
 
-**Solution:**
-
-After troubleshooting the target directory issue, I reran the tests successfully.
-
-### 2. Maven Wrapper Not Found
-
-When running the tests inside the Git repository, I received the following error:
+The encoded value is sent through the following header:
 
 ```text
-The term '.\mvnw.cmd' is not recognized as the name of a cmdlet, function, script file, or operable program.
+Authorization: Basic encodedCredentials
 ```
 
-**Solution:**
+Postman automatically generates this header when Basic Auth is selected in the Authorization tab.
 
-I verified that Maven was already installed using:
+### Is Base64 Encrypted?
 
-```powershell
-mvn -v
+No. Base64 is an encoding method, not encryption.
+
+The encoded value can be decoded to retrieve the original username and password.
+
+### Base64 Example
+
+Using the practice administrator account:
+
+```text
+Original value: admin:admin123
+Encoded value: YWRtaW46YWRtaW4xMjM=
+Decoded value: admin:admin123
 ```
 
-I then used the installed Maven instead of the Maven wrapper.
+This demonstrates that Base64 does not protect the original credentials.
+
+HTTP Basic authentication should be used with HTTPS in real applications to protect credentials during transmission.
+
+Sources:
+
+- https://www.geeksforgeeks.org/advance-java/spring-security-basic-authentication/
+- https://docs.spring.io/spring-security/reference/servlet/authentication/passwords/basic.html
+
+---
+
+## 9. HTTP Basic vs Session-Based Authentication
+
+| HTTP Basic (Stateless) | Session-Based Authentication |
+|---|---|
+| Sends credentials with each request | Sends a session ID with each request |
+| Uses the Authorization header | Normally uses cookies |
+| Does not require a login session | Stores session information on the server |
+| Credentials are checked on every authenticated request | The session identifies the authenticated user |
+| Simple to use with APIs | Commonly used in web applications |
+
+### Advantages and Disadvantages
+
+HTTP Basic authentication is simple to implement and test using Postman.
+
+However, the username and password are repeatedly transmitted with requests, so HTTPS is important.
+
+Session-based authentication allows the user to log in once and use a session identifier for future requests.
+
+However, the server needs to store and manage the sessions.
+
+In this assignment, HTTP Basic is configured to work without storing authentication in a server-side session.
+
+Sources:
+
+- https://www.geeksforgeeks.org/advance-java/spring-security-basic-authentication/
+- https://www.geeksforgeeks.org/java/session-management-in-java/
+
+---
+
+## 10. JWT
+
+JWT stands for JSON Web Token.
+
+It is a format used to transfer information between systems through a token.
+
+A typical signed JWT consists of three parts:
+
+- **Header:** Contains information about the token and the signing algorithm.
+- **Payload:** Contains claims such as the user ID, role and expiration time.
+- **Signature:** Allows the receiver to verify that the token is authentic and has not been modified.
+
+The structure of a signed JWT is:
+
+```text
+Header.Payload.Signature
+```
+
+Unlike traditional session-based authentication, JWT can allow the server to verify authentication information without retrieving a server-side login session.
+
+A signed JWT is not necessarily encrypted. Its payload may still be readable.
+
+JWT was covered as a reading topic only and was not implemented in this assignment.
+
+Source:
+
+https://www.geeksforgeeks.org/web-tech/understanding-jwt-authentication-in-apis/
+
+---
+
+## 11. OAuth
+
+OAuth stands for Open Authorization.
+
+It is an authorization framework that allows an application to access protected resources on behalf of a user without requiring the user to share their password with that application.
+
+For example, a user can allow another application to access their Google Calendar.
+
+The main participants are:
+
+- **Resource Owner:** The user who owns the data.
+- **Client:** The application requesting access.
+- **Authorization Server:** The server responsible for granting access tokens.
+- **Resource Server:** The server containing the protected resources.
+
+The client receives an access token and uses it to access the resources it has permission to use.
+
+OAuth is mainly used for delegated authorization.
+
+OAuth was covered as a reading topic only and was not implemented in this assignment.
+
+Source:
+
+https://www.geeksforgeeks.org/ethical-hacking/what-is-oauth-open-authorization/
+
+---
+
+## 12. Custom Spring Security Implementation
+
+I created a SecurityConfig.java class inside the config package to define the authentication and authorization rules.
+
+The configuration contains three main components:
+
+- SecurityFilterChain
+- InMemoryUserDetailsManager
+- PasswordEncoder
+
+### SecurityFilterChain
+
+The SecurityFilterChain controls how incoming HTTP requests are secured.
+
+The configuration uses the following methods and components:
+
+| Component | Purpose |
+|---|---|
+| HttpSecurity | Configures HTTP security |
+| authorizeHttpRequests() | Defines access rules |
+| requestMatchers() | Selects specific endpoints and HTTP methods |
+| hasRole() | Restricts access to a specific role |
+| hasAnyRole() | Allows multiple roles |
+| authenticated() | Requires authentication |
+| httpBasic() | Enables HTTP Basic authentication |
+| SessionCreationPolicy.STATELESS | Prevents the use of HTTP sessions to store authentication |
+| build() | Builds the security filter chain |
+
+The default form login is disabled in the final configuration because the application uses HTTP Basic authentication.
+
+### InMemoryUserDetailsManager
+
+InMemoryUserDetailsManager stores the security users in the application's memory without requiring a database.
+
+The following users are configured:
+
+| Username | Password | Role |
+|---|---|---|
+| admin | admin123 | ADMIN |
+| customer | customer123 | CUSTOMER |
+
+These credentials are the team defaults for the training exercise only.
+
+### PasswordEncoder
+
+BCryptPasswordEncoder is used to hash the passwords.
+
+Instead of storing plain-text passwords inside the in-memory user manager, the password encoder creates hashed values.
+
+When a user sends a password, Spring Security uses the password encoder to verify it against the stored hash.
+
+### Endpoint Access Rules
+
+- ADMIN and CUSTOMER can retrieve feedback.
+- ADMIN and CUSTOMER can register feedback.
+- Only ADMIN can delete specific feedback.
+- Only ADMIN can delete all feedback.
+- Other endpoints require authentication.
+
+The DELETE-all endpoint is also restricted to ADMIN so that a customer cannot bypass the delete restriction by deleting all feedback.
+
+Sources:
+
+- https://www.geeksforgeeks.org/java/spring-security-in-memory-authentication/
+- https://www.geeksforgeeks.org/advance-java/spring-security-role-based-authentication/
+- https://www.geeksforgeeks.org/java/spring-security-password-encoder/
+
+---
+
+## 13. CSRF Protection
+
+CSRF stands for Cross-Site Request Forgery.
+
+It is an attack where an authenticated user is tricked into sending an unwanted request to an application.
+
+Spring Security enables CSRF protection by default.
+
+This means that requests that modify data, such as POST, PATCH and DELETE, may return 403 Forbidden when the required CSRF token is missing.
+
+This can happen even when the username and password are correct.
+
+For this local Postman exercise, CSRF protection is disabled in SecurityConfig.java.
+
+```java
+.csrf(csrf -> csrf.disable())
+```
+
+This allows the API operations to be tested using HTTP Basic authentication without providing a CSRF token.
+
+Disabling CSRF protection is only used for this controlled training exercise. Stateless HTTP Basic authentication can still be vulnerable to CSRF when used through browsers.
+
+Source:
+
+https://www.geeksforgeeks.org/advance-java/spring-security-how-to-enable-and-disable-csrf/
+
+---
+
+## 14. Postman Testing
+
+After implementing the security configuration, I tested the API using Postman.
+
+The Authorization tab was used to provide the username and password by selecting Basic Auth.
+
+### Test Cases and Expected Status Codes
+
+| HTTP Method | Endpoint | Authorization | Expected Status |
+|---|---|---|---|
+| GET | /feedbacks | No Auth | 401 Unauthorized |
+| GET | /feedbacks | Incorrect password | 401 Unauthorized |
+| GET | /feedbacks | ADMIN | 200 OK |
+| GET | /feedbacks | CUSTOMER | 200 OK |
+| POST | /feedbacks | ADMIN | 201 Created |
+| POST | /feedbacks | CUSTOMER | 201 Created |
+| DELETE | /feedbacks/{id} | CUSTOMER | 403 Forbidden |
+| DELETE | /feedbacks/{id} | ADMIN | 202 Accepted |
+| DELETE | /feedbacks | CUSTOMER | 403 Forbidden |
+| POST | /feedbacks with invalid type | CUSTOMER | 400 Bad Request |
+
+The tests cover authentication, authorization, successful operations and invalid enum values.
+
+### Registering a Customer
+
+Endpoint:
+
+POST http://localhost:8080/customers
+
+Authorization:
+
+- Type: Basic Auth
+- Username: admin
+- Password: admin123
+
+Request body:
+
+```json
+{
+    "name": "Sara"
+}
+```
+
+Expected response: `201 Created`.
+
+The generated customer ID is then used when registering feedback.
+
+### Registering Feedback
+
+Endpoint:
+
+POST http://localhost:8080/feedbacks
+
+Authorization:
+
+- Type: Basic Auth
+- Username: customer
+- Password: customer123
+
+Headers:
+
+```text
+Content-Type: application/json
+X-Customer-Id: cus-1
+```
+
+Request body:
+
+```json
+{
+    "comment": "Great service",
+    "type": "PRAISE"
+}
+```
+
+Expected response: `201 Created`.
+
+The customer ID must belong to an existing customer.
+
+The X-Customer-Id header introduced in issue #710 is still required when registering feedback.
+
+The Basic Auth credentials identify the authenticated security user, while the customer ID header identifies the customer associated with the feedback.
+
+The current implementation does not link individual security accounts to specific customer IDs.
+
+### Testing Unauthorized Access
+
+When a request does not contain valid authentication credentials, the expected response is:
+
+`401 Unauthorized`
+
+This happens when:
+
+- No authentication credentials are provided.
+- An incorrect username or password is provided.
+
+### Testing Forbidden Access
+
+When a CUSTOMER attempts to delete feedback, the expected response is:
+
+`403 Forbidden`
+
+This happens because the user is authenticated but does not have the required role.
+
+### Testing Administrator Access
+
+When an ADMIN attempts to delete an existing feedback entry, the expected response is:
+
+`202 Accepted`
+
+This follows the DELETE status code convention implemented in issue #709.
+
+### Testing Invalid Enum Values
+
+Request body:
+
+```json
+{
+    "comment": "Great service",
+    "type": "banana"
+}
+```
+
+Expected response: `400 Bad Request`.
+
+Spring attempts to convert the type value into the FeedbackType enum. Since banana is not a valid enum constant, the request cannot be processed normally.
+
+### Testing Evidence
+
+Postman testing has been completed. The screenshots and recorded responses provide evidence of the authentication, authorization and feedback operations.
+
+---
+
+## 15. Unit Testing
+
+The existing service unit tests are used to check that the enum changes do not break the service functionality.
+
+The application context test is also used to check whether the application starts with the security configuration.
+
+The service unit tests instantiate the services directly, so they do not require HTTP Basic authentication.
+
+Command used to run the tests:
 
 ```powershell
 mvn test
 ```
 
-### 3. Missing POM File
+Alternatively, when the Maven wrapper is available:
 
-Maven returned the following error:
-
-```text
-The goal you specified requires a project to execute but there is no POM in this directory (C:\dev\RedStackExperimentProject\experiments_area\from_Alaa\feedback).
+```powershell
+.\mvnw.cmd test
 ```
 
-The new branch did not contain the complete Maven project.
+---
 
-### 4. Compilation Errors Due to Missing Source Files
+## 16. Blockers
 
-After adding the POM file, Maven reported 58 compilation errors, including:
+- no blockers
+---
+
+## 17. What I Found Challenging
+
+The challenging part was understanding the difference between authentication and authorization and how Spring Security applies the access rules before the request reaches the controller.
+
+Another important concept was understanding why a POST request could return 403 Forbidden even when the username and password were correct due to CSRF protection.
+
+The security configuration also introduced several new components, such as SecurityFilterChain, InMemoryUserDetailsManager and PasswordEncoder.
+
+---
+
+## 18. What I Learned
+
+- How enums restrict variables to predefined values.
+- How Spring Security protects API endpoints.
+- How cookies and sessions work.
+- How session-based authentication works.
+- The difference between authentication and authorization.
+- How HTTP Basic authentication uses the Authorization header.
+- Why Base64 encoding is not encryption.
+- How to configure users in memory.
+- How password hashing works.
+- How role-based access control works.
+- How to restrict endpoints based on user roles.
+- The difference between 401 Unauthorized and 403 Forbidden.
+- Why CSRF protection affects POST and DELETE requests.
+- The difference between HTTP Basic and session-based authentication.
+- The basic concepts of JWT and OAuth.
+
+---
+
+## 19. References
+
+- GeeksforGeeks used for research
+  https://www.geeksforgeeks.org/java/comparing-enum-members-java/
+
+- Spring Security — HTTP Basic Authentication:
+  https://docs.spring.io/spring-security/reference/servlet/authentication/passwords/basic.html
+---
+
+# Part 3 — Role-Based Access Control and Customer Profile (#799)
+
+## 1. Objective
+
+This task extends the HTTP Basic authentication implemented in #761. The main changes are adding a MAINTAINER role, restricting customer CRUD operations to ADMIN, and allowing each customer to retrieve only their own profile.
+
+The existing feedback enum, controllers, DTOs and services are reused. All data and security accounts are stored in memory. No database, JWT or OAuth implementation is required.
+
+## 2. Authentication vs Authorization
+
+Authentication checks who the user is by verifying the username and password. Authorization checks what the authenticated user is allowed to do.
+
+- `401 Unauthorized`: The credentials are missing or incorrect.
+- `403 Forbidden`: The user is authenticated but does not have permission to access the requested resource.
+
+For example, a customer with an incorrect password receives 401. A correctly authenticated customer who attempts to delete feedback should receive 403 because only ADMIN can delete feedback.
+
+Source:
+https://www.geeksforgeeks.org/computer-networks/difference-between-authentication-and-authorization/
+
+## 3. Role-Based Access Control (RBAC)
+
+RBAC assigns permissions to roles instead of assigning permissions separately to every user. This makes it easier to manage multiple users who need the same access.
+
+The three roles used in this task are ADMIN, CUSTOMER and MAINTAINER.
+
+### In-Memory Users
+
+| Username | Practice Password | Role | Customer ID |
+|---|---|---|---|
+| admin | admin123 | ADMIN | None |
+| maintainer | maintainer123 | MAINTAINER | None |
+| customer1 | customer123 | CUSTOMER | C001 |
+| customer2 | customer456 | CUSTOMER | C002 |
+
+These are the team defaults for the local practice task only. BCrypt is used to hash passwords before they are stored in the in-memory user manager.
+
+### Required Endpoint Permissions
+
+| Request | ADMIN | CUSTOMER | MAINTAINER |
+|---|---|---|---|
+| Customer CRUD (`/customers` and `/customers/{id}`) | Allowed | Forbidden | Forbidden |
+| GET /feedbacks | Allowed | Forbidden | Allowed |
+| POST /feedbacks | Allowed | Allowed | Forbidden |
+| DELETE /feedbacks/{id} | Allowed | Forbidden | Forbidden |
+| GET /customers/profile | Forbidden | Allowed | Forbidden |
+
+The existing DELETE-all feedback endpoint should also remain restricted to ADMIN. The existing PATCH feedback endpoint is not explicitly covered by the ticket; restricting it to ADMIN is the suggested policy. Verify the final configuration for this additional endpoint.
+
+Sources:
+- https://www.geeksforgeeks.org/springboot/spring-security-architecture/
+- https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html
+
+## 4. SecurityConfig Implementation
+
+The existing `SecurityConfig.java` is extended to support four users. I used the `User` constructor instead of method chaining to create the security users.
+
+The constructor receives a username, an encoded password and a list of authorities. `AuthorityUtils.createAuthorityList()` converts role names such as `ROLE_ADMIN` into authorities that Spring Security understands. All four users are passed to `InMemoryUserDetailsManager`.
+
+The existing HTTP Basic and stateless session configuration is retained. Form login is disabled. CSRF is disabled for this local Postman exercise only; this is not a general production security recommendation.
+
+The `requestMatchers()` rules control access to the endpoints. The specific GET `/customers/profile` rule is placed before the general `/customers/**` rule, because Spring applies the first matching rule. This allows CUSTOMER to access the profile without granting access to other customer resources.
+
+## 5. Linking the Security User to the Customer
+
+A security user and a Customer object are two different objects. The security user contains the information required for authentication, while the Customer model contains the actual customer ID and name.
+
+I created `UserAccountService.java` to store the connection between the authenticated username and the customer ID using a `HashMap<String, String>`.
+
+| Key (Username) | Value (Customer ID) |
+|---|---|
+| customer1 | C001 |
+| customer2 | C002 |
+
+The HashMap is initialized in the service constructor. The `setUser()` method stores the username and ID, and `getCustomerId()` retrieves the ID using the username as the key.
+
+Passwords are managed by Spring Security and do not need to be stored again in this HashMap.
+
+Source:
+https://www.geeksforgeeks.org/java/hashmap-class-methods-java-examples-set-1-put-get-isempty-size/
+
+## 6. CustomerService Initialization
+
+I added an initialization method to `CustomerService.java` with `@PostConstruct` to create two customer objects when Spring initializes the service bean.
+
+| Customer ID | Name |
+|---|---|
+| C001 | Alaa |
+| C002 | Sara |
+
+The customers are added directly to the existing ArrayList using the Customer constructor. I did not use `registerCustomer()` for these two objects because that method generates IDs automatically and would replace C001 and C002 with IDs such as cus-1 and cus-2.
+
+The existing customer CRUD methods and automatic ID generation are preserved. Using `@PostConstruct` also avoids preloading customers when the service is instantiated directly in plain unit tests.
+
+The administrator can still delete customer records. If a linked record is deleted, the username-to-ID mapping can still exist, but the profile endpoint should return 404 because the customer object no longer exists. Restarting the local application restores the initialized records.
+
+## 7. Customer Profile Endpoint
+
+The new endpoint is:
+
+`GET /customers/profile`
+
+The profile endpoint does not receive a customer ID through the URL, request body or headers.
+
+Both `CustomerService` and `UserAccountService` are injected into `CustomerController` using `@Autowired`, following the existing controller style.
+
+### How the Current User Is Retrieved
+
+Spring Security keeps authentication information in the SecurityContext. The controller can receive the current `Authentication` object as a method parameter. The `getName()` method returns the authenticated username.
+
+The profile method works as follows:
+
+1. Retrieve the authenticated username using `authentication.getName()`.
+2. Find its associated customer ID using `userAccountService.getCustomerId(username)`.
+3. If the ID is missing, return 403 Forbidden.
+4. Retrieve the actual customer using `customerService.getSpecificCustomer(customerId)`.
+5. If the customer no longer exists, return 404 Not Found.
+6. Convert the Customer object into a CustomerResponse DTO and return 200 OK.
+
+The username comes from Spring Security, not from a value supplied by the caller. Both customers use the same endpoint, but their authenticated usernames determine which customer record is returned.
+
+### Profile Access Decision
+
+I chose 403 Forbidden for a user without an associated customer ID. ADMIN and MAINTAINER are also rejected by the security rules before reaching the profile method. If a CUSTOMER has a stored ID but the actual customer record is missing, the controller returns 404 Not Found.
+
+The profile access check is separate from the earlier `X-Customer-Id` header used for POST feedback in #710. The profile endpoint must never trust this header. If feedback creation still accepts arbitrary customer IDs, an additional ownership check is recommended to prevent a customer from submitting feedback under another customer's identity.
+
+Sources:
+- https://www.geeksforgeeks.org/springboot/spring-security-architecture/
+- https://docs.spring.io/spring-security/reference/servlet/authentication/architecture.html
+
+## 8. HTTP Basic Authentication and Base64
+
+HTTP Basic sends the username and password in the Authorization header. Postman combines the username and password with a colon and encodes the result using Base64.
+
+Example using the team's practice administrator credentials:
 
 ```text
-package com.SpringCustomer.feedback.models does not exist
+Authorization: Basic YWRtaW46YWRtaW4xMjM=
+```
 
-cannot find symbol
-symbol: class CustomerService
+The decoded value is:
 
-cannot find symbol
-symbol: class FeedbackService
+```text
+admin:admin123
+```
+
+The Base64 value is not encrypted. Someone who intercepts the header over an unencrypted HTTP connection could decode the credentials. HTTPS is therefore necessary in real applications.
+
+### Local Decoding Experiment
+
+The generated header can be decoded in PowerShell using:
+
+```powershell
+[System.Text.Encoding]::UTF8.GetString(
+    [System.Convert]::FromBase64String("YWRtaW46YWRtaW4xMjM=")
+)
+```
+
+Actual experiment result: [Confirm the output after running the command.]
+
+Sources:
+- https://www.geeksforgeeks.org/advance-java/spring-security-basic-authentication/
+- https://docs.spring.io/spring-security/reference/servlet/authentication/passwords/basic.html
+
+## 9. Browser Basic Auth Testing
+
+Endpoint: `http://localhost:8080/feedbacks`
+
+Unlike the form login used during the default security experiment in #761, HTTP Basic normally displays the browser's own username and password prompt. After valid credentials are entered, the browser can automatically send the credentials with subsequent requests.
+
+HTTP Basic does not have a standard logout mechanism that reliably clears the credentials remembered by a browser. Closing all private browsing windows and opening a fresh one is useful for testing authentication again.
+
+Actual observations to record:
+
+- Before authentication: [Record browser prompt and status.]
+- After authentication: [Record the displayed feedback response and status.]
+- After refreshing: [Record whether the browser remembered the credentials.]
+- Logout attempt: [Record what happened when trying to log out.]
+
+## 10. Postman Testing
+
+The API is tested using Basic Auth in the Authorization tab. For profile requests, no customer ID header or body is needed.
+
+### Confirmed Observations
+
+| Request | Authorization | Actual Status | Observation |
+|---|---|---|---|
+| GET /customers | admin | 200 OK | Returned C001 (Alaa) and C002 (Sara). |
+| GET /customers/profile | customer1 (initial test) | 401 Unauthorized | Authentication failed before reaching the controller. |
+| GET /customers/profile | customer1 (after authentication correction) | 403 Forbidden | The controller returned Customer not found because the HashMap lookup returned null. |
+
+### Authentication Tests
+
+| Request | Authorization | Expected Status | Final Result |
+|---|---|---|---|
+| GET /feedbacks | No Auth | 401 | [Verify] |
+| GET /feedbacks | Wrong password | 401 | [Verify] |
+| GET /feedbacks | admin | 200 | [Verify] |
+
+### Profile Tests
+
+| Request | Authorization | Expected Status / Response | Final Result |
+|---|---|---|---|
+| GET /customers/profile | customer1 | 200 — C001, Alaa | [Retest after fix] |
+| GET /customers/profile | customer2 | 200 — C002, Sara | [Verify] |
+| GET /customers/profile | admin | 403 | [Verify] |
+| GET /customers/profile | maintainer | 403 | [Verify] |
+| GET /customers/profile | No Auth | 401 | [Verify] |
+| GET /customers/C002 | customer1 | 403 | [Verify] |
+| GET /customers/C001 | customer2 | 403 | [Verify] |
+| GET /customers/profile?customerId=C002 | customer1 | 200 — C001, not C002 | [Verify] |
+
+The last test checks that supplying an unrelated ID cannot change the returned profile. The endpoint does not accept a customer ID parameter.
+
+### Expected Profile Response Example
+
+```json
+{
+    "id": "C001",
+    "name": "Alaa",
+    "message": "Profile retrieved successfully"
+}
+```
+
+### Customer CRUD Tests
+
+The following table shows expected statuses. Use a separately registered test customer for PATCH and DELETE so the two linked customer records remain available during profile testing.
+
+| Request | ADMIN | CUSTOMER | MAINTAINER |
+|---|---|---|---|
+| GET /customers | 200 (confirmed) | 403 | 403 |
+| GET /customers/{id} | 200 | 403 | 403 |
+| POST /customers | 201 | 403 | 403 |
+| PATCH /customers/{id} | 200 | 403 | 403 |
+| DELETE /customers/{id} | 202 | 403 | 403 |
+| DELETE /customers | 202 | 403 | 403 |
+
+Actual results for remaining cases: [Confirm against Postman screenshots.]
+
+### Feedback Permissions Tests
+
+| Request | ADMIN | CUSTOMER | MAINTAINER |
+|---|---|---|---|
+| GET /feedbacks | 200 | 403 | 200 |
+| POST /feedbacks | 201 | 201 | 403 |
+| DELETE /feedbacks/{id} | 202 | 403 | 403 |
+| DELETE /feedbacks | 202 | 403 | 403 |
+
+Actual results: [Confirm against Postman screenshots.]
+
+For successful POST feedback requests, use a valid existing customer ID and the request body below:
+
+```json
+{
+    "comment": "Great service",
+    "type": "PRAISE"
+}
+```
+
+For customer1, the associated customer ID is C001. For customer2, it is C002. The expected success status for DELETE follows the 202 Accepted convention from #709.
+
+## 11. Blockers
+
+### Blocker 1 — 401 Unauthorized
+
+While testing GET /customers/profile using customer1, Postman returned:
+
+```json
+{
+    "timestamp": "2026-12-02T06:29:26.998Z",
+    "status": 401,
+    "error": "Unauthorized",
+    "path": "/customers/profile"
+}
 ```
 
 **Cause:**
 
-I created a new branch for issue #708 before my previous DTO branch was merged into main. Therefore, the original models, services and other project files were missing.
+The earlier SecurityConfig contained a spelling mistake in the customer1 password (`cutomer123` instead of `customer123`). The customer2 password and maintainer username also needed to match the assignment's defaults.
 
 **Solution:**
 
-I temporarily saved my unit testing work using `git stash`.
+The configured credentials were checked against the required values. The next request reached the profile controller, which confirmed that authentication was no longer the blocker.
 
-I then fetched and merged my previous DTO branch into the current unit testing branch.
+### Blocker 2 — 403 Forbidden: Customer not found
+
+After authentication was working, GET /customers/profile returned 403 Forbidden with the following response:
+
+```json
+{
+    "id": null,
+    "name": null,
+    "message": "Customer not found"
+}
+```
+
+To investigate, I printed the authenticated username and the returned customer ID in the console:
+
+```text
+Authenticated username: customer1
+Customer ID: null
+```
+
+I also tested GET /customers using the admin credentials and received 200 OK. Both C001 and C002 were present in the response. This showed that the customer records existed and that the issue was in the username-to-ID lookup, not the CustomerService initialization.
+
+**Cause:**
+
+The constructor called `setUser("customer1", "C001")`, but the method parameters were declared in the reverse order:
+
+```java
+public void setUser(String id, String username) {
+    userAccounts.put(username, id);
+}
+```
+
+This stored C001 as the key and customer1 as the value. Searching for customer1 therefore returned null. Java did not catch the mistake at compilation because both parameters were Strings.
+
+**Solution:**
+
+The fix is to change the parameter order so that it matches the method calls:
+
+```java
+private void setUser(String username, String id) {
+    userAccounts.put(username, id);
+}
+```
+
+The correct mapping is customer1 -> C001 and customer2 -> C002. The method can be private because the task does not require changing account mappings from outside the service.
+
+Final verification: [Record the successful profile response after restarting and retesting.]
+
+## 12. Unit Testing
+
+Run the existing unit tests after making the security and profile changes:
 
 ```powershell
-git stash push -u -m "Save unit tests for issue 708" -- .
-
-git fetch origin
-
-git merge origin/feature/682-alaa-request-response-dto
+mvn clean test
 ```
 
-After completing the merge, I restored my unit test files from the stash.
+Or use the Maven wrapper if it is available:
 
-This recovered the original Maven project without losing the new test files.
-
-### 5. Duplicate JSON Dependency Warning
-
-During testing, Maven displayed the following warning:
-
-```text
-Found multiple occurrences of org.json.JSONObject on the class path
+```powershell
+.\mvnw.cmd test
 ```
 
-This indicates that two dependencies provide the same JSONObject class. The warning did not prevent the tests from passing.
+The existing plain service tests check the CRUD logic. Postman tests check authentication, authorization and the customer profile endpoint. Passing service tests alone does not prove that the security rules work correctly.
 
-## Maven Test Output
+Final Maven results: [Record tests run, failures, errors, skipped and build status.]
 
-The following output was obtained after running the tests inside the Git repository:
+## 13. What I Found Challenging
 
-```text
-[INFO] Running com.SpringCustomer.feedback.FeedbackApplicationTests
-[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+The main challenge was understanding the relationship between the security user and the Customer object. Even though authentication was successful and both customers existed, the profile still failed because the HashMap stored the username and customer ID in the wrong order.
 
-[INFO] Running com.SpringCustomer.feedback.services.CustomerServiceTest
-[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0
+Printing intermediate values helped identify the exact part of the application that was returning null. This also helped me understand why a 403 returned by the controller is different from a 401 returned during authentication.
 
-[INFO] Running com.SpringCustomer.feedback.services.FeedbackServiceTest
-[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0
+## 14. What I Learned
 
-[INFO] Results:
-[INFO] Tests run: 23, Failures: 0, Errors: 0, Skipped: 0
+- How to create multiple in-memory security users using constructors.
+- How to assign three roles and restrict access to different HTTP methods and endpoints.
+- Why specific authorization rules need to be placed before more general rules.
+- How to retrieve the authenticated username from the Authentication object.
+- How to use a HashMap to associate usernames with customer IDs.
+- Why the order of parameters matters when both values have the same data type.
+- How @PostConstruct initializes customer records in a Spring-managed service.
+- How to return only the authenticated customer's own profile without accepting a customer ID from the caller.
+- How to investigate 401 and 403 responses using the response body and console output.
 
-[INFO] BUILD SUCCESS
-[INFO] Total time: 6.115 s
-```
 
-## What I Learned
 
-- How to test service methods independently from controllers.
-- How to use JUnit annotations and assertions.
-- Why each test should start with a fresh service instance.
-- How to test successful operations and unknown-ID cases.
-- How to troubleshoot Maven compilation and build errors.
-- How to use Git stash and merge dependent feature branches without losing my work.
 
-## Sources
-
-- Trainer's Service Unit Testing assignment (#708).
-- Trainer's FeedbackServiceTest example on the `feature/our-first-rest-api` branch.

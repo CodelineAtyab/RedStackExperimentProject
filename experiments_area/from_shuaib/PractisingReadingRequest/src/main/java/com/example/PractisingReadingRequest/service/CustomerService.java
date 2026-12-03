@@ -1,47 +1,60 @@
 package com.example.PractisingReadingRequest.service;
 
 import com.example.PractisingReadingRequest.model.Customer;
+import com.example.PractisingReadingRequest.repository.CustomerRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 @Service
 public class CustomerService {
-    private final Map<String, Customer> customers = new LinkedHashMap<>();
-    private int counter = 0;
+
+    private final CustomerRepository customerRepository;
+
+    @Autowired
+    public CustomerService(CustomerRepository customerRepository) {
+        this.customerRepository = customerRepository;
+    }
 
     public Customer create(String name) {
-        counter++;
-        Customer customer = new Customer("c" + counter, name);
-        customers.put(customer.getId(), customer);
-        return customer;
+        return customerRepository.save(new Customer(name, null));
+    }
+
+    public Customer createWithUsername(String name, String username) {
+        return customerRepository.save(new Customer(name, username));
     }
 
     public List<Customer> findAll() {
-        return new ArrayList<>(customers.values());
+        return customerRepository.findAll();
     }
 
     public Customer findById(String id) {
-        return customers.get(id);
+        return customerRepository.findById(id).orElse(null);
+    }
+
+    public Customer findByUsername(String username) {
+        return customerRepository.findByUsername(username);
     }
 
     public Customer update(String id, String name) {
-        Customer customer = customers.get(id);
+        Customer customer = customerRepository.findById(id).orElse(null);
         if (customer == null) {
             return null;
         }
         customer.setName(name);
-        return customer;
+        return customerRepository.save(customer);
     }
 
     public boolean delete(String id) {
-        return customers.remove(id) != null;
+        if (!customerRepository.existsById(id)) {
+            return false;
+        }
+        customerRepository.deleteById(id);
+        return true;
     }
 
     public void deleteAll() {
-        customers.clear();
+        customerRepository.deleteAll();
     }
 }

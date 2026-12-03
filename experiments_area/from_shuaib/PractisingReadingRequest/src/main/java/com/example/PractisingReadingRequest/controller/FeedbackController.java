@@ -2,11 +2,13 @@ package com.example.PractisingReadingRequest.controller;
 
 import com.example.PractisingReadingRequest.dto.FeedbackRequest;
 import com.example.PractisingReadingRequest.dto.FeedbackResponse;
+import com.example.PractisingReadingRequest.model.Customer;
 import com.example.PractisingReadingRequest.model.Feedback;
 import com.example.PractisingReadingRequest.service.CustomerService;
 import com.example.PractisingReadingRequest.service.FeedbackService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
@@ -25,6 +27,7 @@ public class FeedbackController {
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'MAINTAINER')")
     public ResponseEntity<List<FeedbackResponse>> getAllFeedback() {
         List<FeedbackResponse> result = new ArrayList<>();
         for (Feedback f : feedbackService.findAll()) {
@@ -34,6 +37,7 @@ public class FeedbackController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MAINTAINER')")
     public ResponseEntity<FeedbackResponse> getFeedback(@PathVariable String id) {
         Feedback feedback = feedbackService.findById(id);
         if (feedback == null) {
@@ -43,6 +47,7 @@ public class FeedbackController {
     }
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'CUSTOMER')")
     public ResponseEntity<FeedbackResponse> addFeedback(
             @RequestHeader(value = "X-Customer-Id", required = false) String customerId,
             @RequestBody FeedbackRequest request) {
@@ -56,15 +61,18 @@ public class FeedbackController {
         if (request.type == null) {
             return error(HttpStatus.BAD_REQUEST, null, "type is required");
         }
-        if (customerService.findById(customerId) == null) {
+
+        Customer customer = customerService.findById(customerId);
+        if (customer == null) {
             return error(HttpStatus.BAD_REQUEST, null, "customer " + customerId + " does not exist");
         }
 
-        Feedback saved = feedbackService.create(customerId, request.comment, request.type);
+        Feedback saved = feedbackService.create(customer, request.comment, request.type);
         return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(saved).setMessage("Feedback received"));
     }
 
     @PatchMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<FeedbackResponse> updateFeedback(@PathVariable String id,
                                                            @RequestBody FeedbackRequest request) {
         if (request.comment == null || request.comment.isBlank()) {
@@ -81,6 +89,7 @@ public class FeedbackController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<String> deleteFeedback(@PathVariable String id) {
         boolean deleted = feedbackService.delete(id);
         if (!deleted) {
@@ -90,6 +99,7 @@ public class FeedbackController {
     }
 
     @DeleteMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<String> deleteAllFeedback() {
         feedbackService.deleteAll();
         return ResponseEntity.status(HttpStatus.ACCEPTED).body("all feedback deleted");

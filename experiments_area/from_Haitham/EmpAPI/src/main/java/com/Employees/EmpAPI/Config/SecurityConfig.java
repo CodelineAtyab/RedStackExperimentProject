@@ -54,6 +54,7 @@ public class SecurityConfig {
                 .hasAnyRole("ADMIN", "MAINTAINER")
                 .requestMatchers(HttpMethod.POST, "/feedback/**","/feedback")
                 .hasAnyRole("ADMIN", "CUSTOMER")
+                .requestMatchers("/docs", "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
 
                 .requestMatchers(HttpMethod.DELETE, "/feedback/**")
                 .hasRole("ADMIN")
@@ -71,7 +72,7 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
     @Bean
-    public Map<String, String> customerIdsByUsername() {
+    public Map<String, String> profileKeysByUsername() {
         return Map.of(
                 "customer1", "C001",
                 "customer2", "C002"
