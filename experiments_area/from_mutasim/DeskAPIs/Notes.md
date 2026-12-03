@@ -140,7 +140,6 @@ BUILD SUCCESS
 PR #826 contains `ScreenShots/TestsScreenShot.png`. The 15 service test methods are verified from the code; successful execution is confirmed by the project author.
 
 ### Bugs, surprises and blockers (#708)
-
 - Verified code behavior: registering feedback for an unknown customer returns `null` and leaves the feedback list empty. Unknown lookup IDs return `null` instead of throwing an exception. This is useful for the controller's error handling in #709.
 - No bugs reported. A useful observation was that unknown IDs return `null` safely.
 - No blockers.
