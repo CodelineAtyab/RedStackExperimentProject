@@ -126,8 +126,6 @@ public class CustomerController {
         String username = authentication.getName();
         String customerId = userAccountService.getCustomerId(username);
 
-        System.out.println("Authenticated username: " + username);
-        System.out.println("Customer ID: " + customerId);
         if (customerId==null){//check does the id exist
             CustomerResponse response = new CustomerResponse(null, null, "Customer not found");
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response);

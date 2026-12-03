@@ -10,9 +10,6 @@ import java.util.HashMap;
 public class UserAccountService {
     private HashMap<String, String> userAccounts; //storing username indicates to which customer id
 
-    String username;
-    String id;
-
     // Constructor
     public UserAccountService() {
         userAccounts = new HashMap<>();

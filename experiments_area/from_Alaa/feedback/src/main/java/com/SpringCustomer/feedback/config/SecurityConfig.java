@@ -70,27 +70,25 @@ public class SecurityConfig {
     @Bean
     public InMemoryUserDetailsManager userDetailsService(PasswordEncoder passwordEncoder) {
 
-        UserDetails admin = new User(
-                "admin",
-                passwordEncoder.encode("admin123"),
-                AuthorityUtils.createAuthorityList("ROLE_ADMIN") //converting the role into list of GrantedAuthority objects
-        );
-        UserDetails customerOne = new User(
-                "customer1",
-                passwordEncoder.encode("customer123"),
-                AuthorityUtils.createAuthorityList("ROLE_CUSTOMER")
-        );
-        UserDetails customerTwo = new User(
-                "customer2",
-                passwordEncoder.encode("customer456"),
-                AuthorityUtils.createAuthorityList("ROLE_CUSTOMER")
-        );
-        UserDetails maintainer = new User(
-                "maintainer",
-                passwordEncoder.encode("maintainer123"),
-                AuthorityUtils.createAuthorityList("ROLE_MAINTAINER")
-        );
+        UserDetails admin = User.withUsername("admin")
+                .password(passwordEncoder.encode("admin123"))
+                .roles("ADMIN")
+                .build();
 
+        UserDetails customerOne = User.withUsername("customer1")
+                .password(passwordEncoder.encode("customer123"))
+                .roles("CUSTOMER")
+                .build();
+
+        UserDetails customerTwo = User.withUsername("customer2")
+                .password(passwordEncoder.encode("customer456"))
+                .roles("CUSTOMER")
+                .build();
+
+        UserDetails maintainer = User.withUsername("maintainer")
+                .password(passwordEncoder.encode("maintainer123"))
+                .roles("MAINTAINER")
+                .build();
 
         return new InMemoryUserDetailsManager(admin, customerOne, customerTwo, maintainer);
     }
