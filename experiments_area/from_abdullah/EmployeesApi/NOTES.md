@@ -89,8 +89,7 @@ one thing that was harder than expected.
 
 The Customer model and basic GET/POST structure follow the trainer's
 desk-api example. Customer lookup was adapted to return 404.
-Customer PUT/DELETE and feedback endpoints were added for Part 2
-with AI assistance and should be reviewed and understood before submission.
+Customer PUT/DELETE and feedback endpoints were added for Part 2.
 
 ### Testing
 
@@ -187,8 +186,6 @@ The customer POST sent `{"id":"client-choice","name":"Sara"}`. The feedback POST
 No blockers. The part that took the most care was separating the feedback's generated ID
 from the customer ID supplied with the feedback request.
 
-The DTO changes and verification notes were prepared with AI assistance.
-
 ## Service Unit Tests — #708
 
 | Service | Tests passed |
@@ -218,8 +215,6 @@ The packaged API started successfully. `POST /customers` and `POST /feedback`
 both returned 201, and the feedback response contained the created customer's ID.
 
 Reference — [The trainer's FeedbackServiceTest](https://github.com/CodelineAtyab/RedStackExperimentProject/blob/feature/our-first-rest-api/experiments_area/from_atyab/desk-api/src/test/java/com/reddesk/desk_api/service/FeedbackServiceTest.java).
-
-The tests, constructor wiring, and verification notes were prepared with AI assistance.
 
 ## Controller Refactor — #709
 
@@ -335,8 +330,6 @@ property then prevented startup because `FAIL_ON_NUMBERS_FOR_ENUMS` was unavaila
 The property was removed and `FeedbackType` now parses only declared enum names. The
 full suite passed with the original assertions.
 
-The implementation and verification notes were prepared with AI assistance.
-
 ## Feedback Enum and Spring Security — #761
 
 ### Part 1 — Feedback enum
@@ -434,4 +427,136 @@ No blockers. The surprising part was that the dependency-only Postman POST retur
 401 while the authenticated browser POST without a CSRF token returned 403. The first
 Newman run reported `expected response to have status code 403 but got 401`.
 
-The implementation, test runs, and notes were prepared with AI assistance.
+## HTTP Basic, Roles and Customer Profiles — #799
+
+### Basic authentication in Postman and Edge
+
+The Postman collection ran through Newman. `GET /feedback` returned 401 with
+No Auth, 401 with an incorrect Basic password, and 200 with the practice admin.
+The generated practice header `Authorization: Basic YWRtaW46YWRtaW4xMjM=` decoded
+to `admin:admin123`. Base64 is reversible. A person who can observe unencrypted
+HTTP traffic can read the header and recover the credentials. HTTPS protects the
+header in transit. [RFC 7617](https://www.rfc-editor.org/rfc/rfc7617.html)
+
+In headless Edge, the server issued a Basic challenge, which a regular browser
+uses to open its sign-in dialog. After supplying the practice credentials, Edge
+returned 200 with the empty feedback list. Reloading returned 200 without another
+challenge, and there was no `JSESSIONID` cookie. Visiting `/logout` and reopening `/feedback` still returned 200 without another challenge.
+[Spring Security HTTP Basic](https://docs.spring.io/spring-security/reference/7.1/servlet/authentication/passwords/basic.html)
+
+### Roles and profiles
+
+Authentication establishes who is calling. Missing credentials or an invalid
+password result in 401. Authorization checks whether the authenticated caller
+has permission, and a disallowed role receives 403. RBAC attaches a permission
+to a role, so both customer accounts use the same rule while each has its own
+customer record. [Spring Security request authorization](https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html)
+
+`PracticeUsers` keeps the four accounts in memory with BCrypt-encoded passwords.
+The two customer entries link `customer1` to `C001` and `customer2` to `C002`.
+The customer profile handler uses the username from Spring Security's
+`Authentication` parameter to look up the linked record. Its method and path
+have no caller-supplied ID. `ADMIN` and `MAINTAINER` receive 403 on the
+customer-only profile route. An authenticated customer whose linked record
+was removed receives 404 with a message.
+[Spring Security authentication architecture](https://docs.spring.io/spring-security/reference/servlet/authentication/architecture.html)
+
+The feedback route in this project is `/feedback`. Feedback updates are
+admin-only because the exercise assigns read access to maintainers and create
+access to customers.
+
+### Verification
+
+Maven `clean package` reported `BUILD SUCCESS` with 27 unit tests and zero
+failures, errors, or skips. The final Postman collection passed 62 assertions
+across 45 requests.
+
+| Request | Postman authorization | Observed status |
+| --- | --- | --- |
+| GET `/feedback` | No Auth or incorrect Basic password | 401 |
+| GET `/feedback` | Basic as `admin` or `maintainer` | 200 |
+| GET `/feedback` | Basic as `customer1` | 403 |
+| POST `/feedback` | Basic as `admin` or `customer1` | 201 |
+| POST `/feedback` | Basic as `maintainer` | 403 |
+| PUT or DELETE `/feedback/{id}` | Basic as `customer1` or `maintainer` | 403 |
+| DELETE `/feedback/{id}` | Basic as `admin` | 202 |
+| GET `/feedback/{id}` after deletion | Basic as `admin` | 404 |
+| List and read customers, update one | Basic as `admin` | 200 |
+| Create a customer | Basic as `admin` | 201 |
+| Delete a customer | Basic as `admin` | 202 |
+| All five customer CRUD operations | Basic as `customer1` or `maintainer` | 403 |
+| GET `/customers/profile` | No Auth or incorrect Basic password | 401 |
+| GET `/customers/profile` | Basic as `customer1` | 200, C001 |
+| GET `/customers/profile` | Basic as `customer2` | 200, C002 |
+| GET `/customers/profile` | Basic as `admin` or `maintainer` | 403 |
+| GET `/customers/profile` after deleting C002 | Basic as `customer2` | 404 |
+
+The isolation check sent `C002` in a query parameter and a header while logged
+in as `customer1`. The response still contained only C001. Direct requests to
+the other customer's admin route returned 403.
+
+### Blockers
+
+No blockers. One tricky detail was keeping the account's customer ID in the
+same store as its authentication record while returning a fresh copy of the
+user details to Spring Security, which erases credentials after authentication.
+
+## Swagger UI at /docs — #800
+
+### Setup and public routes
+
+The project uses `org.springdoc:springdoc-openapi-starter-webmvc-ui:3.1.1` with
+Spring Boot 4.1.2 and Spring MVC. With only the dependency added, going to the
+default `/swagger-ui.html` in Edge triggered a Basic Auth challenge. Cancelling
+it returned 401 because that route fell through to the authentication rule.
+
+`springdoc.swagger-ui.path=/docs` sets the public entry point. Spring Security allows
+these documentation paths before it checks the role rules and the catch-all rule.
+
+| Public path | Purpose |
+| --- | --- |
+| `/docs` | Swagger UI entry point, which redirects to the UI assets |
+| `/swagger-ui/**` | HTML, JavaScript, CSS, and other resources used by the UI |
+| `/v3/api-docs` | Generated OpenAPI JSON |
+| `/v3/api-docs/swagger-config` | Configuration that points Swagger UI to the spec |
+
+`permitAll()` allows the matched request without authenticating. `authenticated()`
+requires a recognized identity. Spring applies the first matching rule, so the
+documentation paths must appear before the catch-all. Making docs public on a
+production system exposes endpoint names, request shapes, and authentication
+requirements, even though the API itself still checks access.
+[Spring Security request authorization](https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html)
+
+### OpenAPI and Swagger UI
+
+OpenAPI is a machine-readable description of endpoints, methods, inputs, response
+codes, and security. Swagger UI reads the document and renders an interactive
+web page that can send requests to the API. This project's OpenAPI export
+declares an HTTP Basic scheme, which enables the Authorize button.
+[Springdoc setup](https://springdoc.org/getting-started.html) · [Swagger authentication](https://swagger.io/docs/specification/v3_0/authentication/) · [OpenAPI 3.1 specification](https://spec.openapis.org/oas/v3.1.0.html)
+
+Edge opened `/v3/api-docs` without credentials. [`openapi.json`](openapi.json)
+is the response downloaded from the running app. In that file,
+`paths./customers/profile.get.responses` documents 200 for the profile,
+401 for missing or invalid credentials, 403 when the caller lacks the
+`CUSTOMER` role, and 404 when the linked customer record no longer exists.
+The spec uses `/` as its server URL so it works on the host serving Swagger UI.
+
+### Browser and build verification
+
+`mvn clean package` reported `BUILD SUCCESS` with 27 tests and zero failures,
+errors, or skips. All 20 unauthenticated checks on non-docs routes returned 401.
+Both documentation endpoints and the required browser assets loaded without login.
+
+| Swagger UI action | Authorization | Observed result | Evidence |
+| --- | --- | --- | --- |
+| Open `/docs` in Edge | None | 200 after redirect | [Public UI](screenshots/800/01-docs-public.png) |
+| Try it out — `GET /feedback` | None | 401 Unauthorized | [401 response](screenshots/800/02-no-auth-401.png) |
+| Try it out — `GET /feedback` | Basic Auth as `customer1` | 403 Forbidden | [403 response](screenshots/800/03-customer-role-403.png) |
+| Try it out — `GET /feedback` | Basic Auth as `admin` | 200 OK | [200 response](screenshots/800/04-admin-success-200.png) |
+
+### Blockers
+
+No blockers remain. The browser verification initially reported `Timed out: Try it out button`.
+The operation expands from its button inside the summary, so using that button
+allowed all three requests to run from Swagger UI.

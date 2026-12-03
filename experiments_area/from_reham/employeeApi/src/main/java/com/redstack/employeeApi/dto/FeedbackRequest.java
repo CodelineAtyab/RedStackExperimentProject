@@ -1,32 +1,36 @@
 
 package com.redstack.employeeApi.dto;
 
+import com.redstack.employeeApi.enums.FeedbackType;
+
+
 public class FeedbackRequest {
 
-    private String message;
-    private String customerId;
+    private String comment;
+    private FeedbackType type;
 
     public FeedbackRequest() {
     }
 
-    public FeedbackRequest(String message, String customerId) {
-        this.message = message;
-        this.customerId = customerId;
+    public FeedbackRequest(String comment,FeedbackType type) {
+        this.comment = comment;
+        this.type = type;
+
     }
 
-    public String getMessage() {
-        return message;
+    public String getComment() {
+        return comment;
     }
 
-    public void setMessage(String message) {
-        this.message = message;
+    public void setComment(String comment) {
+        this.comment = comment;
     }
 
-    public String getCustomerId() {
-        return customerId;
+    public FeedbackType getType() {
+        return type;
     }
 
-    public void setCustomerId(String customerId) {
-        this.customerId = customerId;
+    public void setType(FeedbackType type) {
+        this.type = type;
     }
 }

@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Optional;
 
 import org.example.Feedback;
+import org.example.enums.FeedbackType;
 import org.example.services.FeedbackService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,18 +26,25 @@ class FeedbackServiceTest {
 
     @Test
     void create_newFeedback_addsToList() {
-        feedbackService.create(new Feedback("f1", "Great service", "c1"));
+        feedbackService.create(new Feedback("f1", "Great service", FeedbackType.PRAISE, "c1"));
 
         assertEquals(1, feedbackService.getAll().size());
     }
 
     @Test
     void create_newFeedback_returnsSameObject() {
-        Feedback feedback = new Feedback("f1", "Great service", "c1");
+        Feedback feedback = new Feedback("f1", "Great service", FeedbackType.PRAISE, "c1");
 
         Feedback result = feedbackService.create(feedback);
 
         assertSame(feedback, result);
+    }
+
+    @Test
+    void create_newFeedback_keepsTheType() {
+        Feedback result = feedbackService.create(new Feedback("f1", "Too slow", FeedbackType.COMPLAIN, "c1"));
+
+        assertEquals(FeedbackType.COMPLAIN, result.getType());
     }
 
     // ---------- READ ALL ----------
@@ -50,7 +58,7 @@ class FeedbackServiceTest {
 
     @Test
     void getOne_existingId_returnsFeedback() {
-        Feedback feedback = feedbackService.create(new Feedback("f1", "Great service", "c1"));
+        Feedback feedback = feedbackService.create(new Feedback("f1", "Great service", FeedbackType.PRAISE, "c1"));
 
         Optional<Feedback> result = feedbackService.getOne("f1");
 
@@ -60,7 +68,7 @@ class FeedbackServiceTest {
 
     @Test
     void getOne_unknownId_returnsEmpty() {
-        feedbackService.create(new Feedback("f1", "Great service", "c1"));
+        feedbackService.create(new Feedback("f1", "Great service", FeedbackType.PRAISE, "c1"));
 
         assertTrue(feedbackService.getOne("99").isEmpty());
     }
@@ -69,9 +77,9 @@ class FeedbackServiceTest {
 
     @Test
     void getByCustomerId_twoCustomers_returnsOnlyThatCustomersFeedback() {
-        feedbackService.create(new Feedback("f1", "Great", "c1"));
-        feedbackService.create(new Feedback("f2", "Slow", "c2"));
-        feedbackService.create(new Feedback("f3", "Thanks", "c1"));
+        feedbackService.create(new Feedback("f1", "Great", FeedbackType.PRAISE, "c1"));
+        feedbackService.create(new Feedback("f2", "Slow", FeedbackType.COMPLAIN, "c2"));
+        feedbackService.create(new Feedback("f3", "Thanks", FeedbackType.PRAISE, "c1"));
 
         List<Feedback> result = feedbackService.getByCustomerId("c1");
 
@@ -82,7 +90,7 @@ class FeedbackServiceTest {
 
     @Test
     void getByCustomerId_noFeedbackForCustomer_returnsEmptyList() {
-        feedbackService.create(new Feedback("f1", "Great", "c1"));
+        feedbackService.create(new Feedback("f1", "Great", FeedbackType.PRAISE, "c1"));
 
         assertTrue(feedbackService.getByCustomerId("c99").isEmpty());
     }
@@ -91,9 +99,9 @@ class FeedbackServiceTest {
 
     @Test
     void update_existingId_replacesMessageAndCustomer() {
-        feedbackService.create(new Feedback("f1", "old", "c1"));
+        feedbackService.create(new Feedback("f1", "old", FeedbackType.PRAISE, "c1"));
 
-        Optional<Feedback> result = feedbackService.update("f1", new Feedback(null, "new", "c2"));
+        Optional<Feedback> result = feedbackService.update("f1", new Feedback(null, "new", FeedbackType.PRAISE, "c2"));
 
         assertTrue(result.isPresent());
         assertEquals("f1", result.get().getId());
@@ -102,10 +110,19 @@ class FeedbackServiceTest {
     }
 
     @Test
-    void update_unknownId_returnsEmpty() {
-        feedbackService.create(new Feedback("f1", "old", "c1"));
+    void update_existingId_replacesTheType() {
+        feedbackService.create(new Feedback("f1", "old", FeedbackType.COMPLAIN, "c1"));
 
-        Optional<Feedback> result = feedbackService.update("99", new Feedback(null, "new", "c1"));
+        Optional<Feedback> result = feedbackService.update("f1", new Feedback(null, "new", FeedbackType.PRAISE, "c1"));
+
+        assertEquals(FeedbackType.PRAISE, result.get().getType());
+    }
+
+    @Test
+    void update_unknownId_returnsEmpty() {
+        feedbackService.create(new Feedback("f1", "old", FeedbackType.PRAISE, "c1"));
+
+        Optional<Feedback> result = feedbackService.update("99", new Feedback(null, "new", FeedbackType.PRAISE, "c1"));
 
         assertTrue(result.isEmpty());
     }
@@ -114,7 +131,7 @@ class FeedbackServiceTest {
 
     @Test
     void deleteOne_existingId_returnsTrueAndRemoves() {
-        feedbackService.create(new Feedback("f1", "Great", "c1"));
+        feedbackService.create(new Feedback("f1", "Great", FeedbackType.PRAISE, "c1"));
 
         boolean deleted = feedbackService.deleteOne("f1");
 
@@ -124,7 +141,7 @@ class FeedbackServiceTest {
 
     @Test
     void deleteOne_unknownId_returnsFalse() {
-        feedbackService.create(new Feedback("f1", "Great", "c1"));
+        feedbackService.create(new Feedback("f1", "Great", FeedbackType.PRAISE, "c1"));
 
         boolean deleted = feedbackService.deleteOne("99");
 

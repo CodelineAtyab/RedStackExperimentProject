@@ -59,6 +59,7 @@ public class FeedbackService {
             feedback.setCustomerId(updated.getCustomerId());
             feedback.setMessage(updated.getMessage());
             feedback.setRating(updated.getRating());
+            feedback.setType(updated.getType());
         }
 
         return feedback;
