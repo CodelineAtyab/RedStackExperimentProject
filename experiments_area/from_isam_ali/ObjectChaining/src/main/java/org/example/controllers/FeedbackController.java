@@ -14,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import com.fasterxml.jackson.databind.exc.InvalidFormatException;
@@ -32,6 +33,7 @@ public class FeedbackController {
     // handleUnreadableBody (at the bottom) answers it with a 400 and a clear message.
     // 201, or 400 when the header, message or type is missing/blank, or the customer does not exist
     @PostMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'CUSTOMER')")
     public ResponseEntity<FeedbackResponse> create(
             @RequestHeader(value = "X-Customer-Id", required = false) String customerId,
             @RequestBody FeedbackRequest request) {
@@ -61,12 +63,14 @@ public class FeedbackController {
 
     // 200, also when the list is empty
     @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'MAINTAINER')")
     public ResponseEntity<List<Feedback>> getAll() {
         return ResponseEntity.ok(feedbackService.getAll());
     }
 
     // 200, or 404 when the id in the path does not exist
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MAINTAINER')")
     public ResponseEntity<FeedbackResponse> getOne(@PathVariable String id) {
         Optional<Feedback> found = feedbackService.getOne(id);
         if (found.isPresent()) {
@@ -77,6 +81,7 @@ public class FeedbackController {
 
     // 200, or 400 for a bad body (checked first), or 404 when the id in the path does not exist
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<FeedbackResponse> update(@PathVariable String id, @RequestBody FeedbackUpdateRequest request) {
         if (isBlank(request.getMessage())) {
             return badRequest(request.getMessage(), request.getType(), request.getCustomerId(), "message is required");
@@ -102,6 +107,7 @@ public class FeedbackController {
 
     // 202 Accepted, or 404 when the id in the path does not exist
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<String> deleteOne(@PathVariable String id) {
         if (feedbackService.deleteOne(id)) {
             return ResponseEntity.status(HttpStatus.ACCEPTED).body("Feedback " + id + " deleted");

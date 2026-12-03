@@ -1,10 +1,6 @@
-1. HTTP Basic & RBAC: Spring Security `InMemoryUserDetailsManager` (`admin:admin123` = `ADMIN`, `customer:customer123` =
-   `CUSTOMER`) with stateless `httpBasic` and CSRF disabled; `GET/POST /feedbacks` allow both roles, `DELETE /feedbacks/{id}` is
-   `ADMIN` only (Source: Spring Security Docs).
-2. Auth vs Authz & HTTP Basic: Authentication ("who are you?") fails with `401 Unauthorized`; Authorization ("what may you
-   do?") fails with `403 Forbidden`; `Authorization: Basic ...` is Base64-encoded (`username:password`), not encrypted.
-3. Basic vs Session vs JWT: HTTP Basic sends credentials every request (stateless); Sessions store state on the server and
-   send a `JSESSIONID` cookie; JWT (`header.payload.signature`) is a self-contained signed token verified without server session
-   lookup.
-4. OAuth: Lets a **Client** (app) access a **Resource Owner's** (user's) data without sharing their password, using tokens
-   issued by an **Authorization Server**.
+1. HTTP Basic & RBAC: Four BCrypt-encoded users (admin, maintainer, customer1->C001, customer2->C002); missing/wrong credentials return 401 (authentication), wrong role returns 403 (authorization), Basic header (e.g. YWRtaW46YWRtaW4xMjM= -> admin:admin123) is Base64-encoded not encrypted (needs HTTPS), and browsers cache Basic credentials until closed.
+2. Profile & RBAC: RBAC attaches permissions to roles rather than individual users for maintainability; GET /customers/profile takes no ID from the caller, reads authentication.getName() from Spring Security, looks up the customer ID in InMemoryUserStore, and returns 403 for users without ROLE_CUSTOMER or a linked customer ID.
+3. Swagger & Public Paths: Added springdoc-openapi-starter-webmvc-ui 3.2.1 with springdoc.swagger-ui.path=/docs and Basic Auth @SecurityScheme; permitted /docs, /docs/**, /swagger-ui/**, /swagger-ui.html, /v3/api-docs, and /v3/api-docs/** via permitAll() before anyRequest().authenticated() (rule order matters top-to-bottom; permitAll opens paths while authenticated requires login, and public docs risk exposing the API surface in production).
+4. OpenAPI vs Swagger UI & Spec Path: OpenAPI is the machine-readable JSON API specification (/v3/api-docs, saved as openapi.json) while Swagger UI (/docs) renders it interactively; in openapi.json, path /customers/profile method get returns 200 OK with CustomerResponse schema.
+5. Blockers & Sources: No blockers; hardest part was matching springdoc 3.2.1 to Spring Boot 4.1.2 and keeping permitAll rules before anyRequest().authenticated(). Sources: Spring Security Docs (method-security & http basic), Springdoc OpenAPI Docs, MDN HTTP Authentication.
+
