@@ -1,94 +1,76 @@
 package com.abdullah.employees.service;
 
 import com.abdullah.employees.Employee;
-import org.junit.jupiter.api.BeforeEach;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
-
-import java.util.List;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.context.annotation.Import;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@DataJpaTest(properties = {"spring.jpa.hibernate.ddl-auto=create-drop", "spring.jpa.show-sql=false"})
+@Import({EmployeeService.class})
 class EmployeeServiceTest {
 
-    private EmployeeService employeeService;
+    @Autowired
+    private EmployeeService employees;
 
-    @BeforeEach
-    void setUp() {
-        employeeService = new EmployeeService();
+    @Test
+    void addEmployee_assignsUuid() {
+        Employee saved = employees.addEmployee(employee("Sara"));
+        assertEquals(saved.getId(), UUID.fromString(saved.getId()).toString());
     }
 
     @Test
-    void addEmployee_validEmployee_returnsSameEmployee() {
-        Employee employee = employee("e1", "Sara");
-
-        Employee created = employeeService.addEmployee(employee);
-
-        assertSame(employee, created);
+    void getAllEmployees_returnsBoth() {
+        employees.addEmployee(employee("Sara"));
+        employees.addEmployee(employee("Ali"));
+        assertEquals(2, employees.getAllEmployees().size());
     }
 
     @Test
-    void getAllEmployees_twoEmployees_returnsBoth() {
-        Employee sara = employeeService.addEmployee(employee("e1", "Sara"));
-        Employee ali = employeeService.addEmployee(employee("e2", "Ali"));
-
-        assertEquals(List.of(sara, ali), employeeService.getAllEmployees());
-    }
-
-    @Test
-    void getEmployee_knownId_returnsMatchingEmployee() {
-        Employee employee = employeeService.addEmployee(employee("e1", "Sara"));
-
-        assertSame(employee, employeeService.getEmployee("e1"));
+    void getEmployee_knownId_returnsEmployee() {
+        Employee saved = employees.addEmployee(employee("Sara"));
+        assertEquals("Sara", employees.getEmployee(saved.getId()).getName());
     }
 
     @Test
     void getEmployee_unknownId_returnsNull() {
-        assertNull(employeeService.getEmployee("missing"));
+        assertNull(employees.getEmployee("missing"));
     }
 
     @Test
-    void updateEmployee_knownId_updatesNameAndKeepsId() {
-        employeeService.addEmployee(employee("e1", "Sara"));
-
-        Employee updated = employeeService.updateEmployee("e1", employee("e2", "Sarah"));
-
-        assertEquals("Sarah", updated.getName());
-        assertEquals("e1", updated.getId());
+    void updateEmployee_keepsIdAndChangesName() {
+        Employee saved = employees.addEmployee(employee("Sara"));
+        Employee updated = employees.updateEmployee(saved.getId(), employee("Salma"));
+        assertEquals(saved.getId(), updated.getId());
+        assertEquals("Salma", employees.getEmployee(saved.getId()).getName());
     }
 
     @Test
-    void deleteEmployee_knownId_removesEmployee() {
-        employeeService.addEmployee(employee("e1", "Sara"));
-
-        boolean removed = employeeService.deleteEmployee("e1");
-
-        assertTrue(removed);
-        assertNull(employeeService.getEmployee("e1"));
+    void deleteEmployee_removesEmployee() {
+        Employee saved = employees.addEmployee(employee("Sara"));
+        assertTrue(employees.deleteEmployee(saved.getId()));
+        assertNull(employees.getEmployee(saved.getId()));
     }
 
     @Test
     void deleteAllEmployees_confirmed_clearsStore() {
-        employeeService.addEmployee(employee("e1", "Sara"));
-
-        boolean removed = employeeService.deleteAllEmployees("true");
-
-        assertTrue(removed);
-        assertTrue(employeeService.getAllEmployees().isEmpty());
+        employees.addEmployee(employee("Sara"));
+        assertTrue(employees.deleteAllEmployees("true"));
+        assertTrue(employees.getAllEmployees().isEmpty());
     }
 
     @Test
     void deleteAllEmployees_notConfirmed_keepsStore() {
-        Employee employee = employeeService.addEmployee(employee("e1", "Sara"));
-
-        boolean removed = employeeService.deleteAllEmployees("false");
-
-        assertFalse(removed);
-        assertEquals(List.of(employee), employeeService.getAllEmployees());
+        Employee saved = employees.addEmployee(employee("Sara"));
+        assertFalse(employees.deleteAllEmployees("false"));
+        assertEquals(saved.getId(), employees.getAllEmployees().get(0).getId());
     }
 
-    private Employee employee(String id, String name) {
+    private Employee employee(String name) {
         Employee employee = new Employee();
-        employee.setId(id);
         employee.setName(name);
         return employee;
     }
