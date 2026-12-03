@@ -227,7 +227,6 @@ Current request examples:
 ```
 
 ### Postman testing checklist (46 requests)
-
 Testing completed successfully according to the project author’s confirmation on 3 December 2026. The table records the expected statuses as matched in local testing, rather than independently captured HTTP logs. Error messages, deletion confirmations and empty lists are covered by the checklist.
 
 | #    | HTTP   | Path              | JSON body                                                        | Expected        | Result (author-confirmed) |
