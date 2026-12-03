@@ -96,7 +96,6 @@ PR #796 includes these screenshot files under `ScreenShots/`: `Post-Customers.pn
 - Write the basic test syntax by hand, as required by the trainer. No Mockito, controller tests, database or coverage tools are needed.
 
 ### Implementation in PR #826
-
 | Service                        | Public methods at the #708 stage                                               | Test class                 | Test count |
 | ------------------------------ | ------------------------------------------------------------------------------ | -------------------------- | ---------: |
 | `CustomerService`              | `registerCustomer`, `getSpecificCustomer`, `getAllCustomers`, `customerExists` | `CustomerServiceTest`      | 8          |
