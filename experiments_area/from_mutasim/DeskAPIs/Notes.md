@@ -87,7 +87,6 @@ PR #796 includes these screenshot files under `ScreenShots/`: `Post-Customers.pn
 ## 2. Ticket #708 — Service Unit Tests
 
 ### Objective and instructions
-
 - Create a JUnit 5 test class for every existing `@Service`, under `src/test/java` in the same package.
 - Use `@BeforeEach` to create a fresh service using `new`, without a Spring context.
 - Test each public service method existing at this stage, including unknown IDs. Arrange data, act by calling the service, then assert the result.
