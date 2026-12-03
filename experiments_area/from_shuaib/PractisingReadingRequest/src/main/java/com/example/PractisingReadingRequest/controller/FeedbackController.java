@@ -2,6 +2,7 @@ package com.example.PractisingReadingRequest.controller;
 
 import com.example.PractisingReadingRequest.dto.FeedbackRequest;
 import com.example.PractisingReadingRequest.dto.FeedbackResponse;
+import com.example.PractisingReadingRequest.model.Customer;
 import com.example.PractisingReadingRequest.model.Feedback;
 import com.example.PractisingReadingRequest.service.CustomerService;
 import com.example.PractisingReadingRequest.service.FeedbackService;
@@ -60,11 +61,13 @@ public class FeedbackController {
         if (request.type == null) {
             return error(HttpStatus.BAD_REQUEST, null, "type is required");
         }
-        if (customerService.findById(customerId) == null) {
+
+        Customer customer = customerService.findById(customerId);
+        if (customer == null) {
             return error(HttpStatus.BAD_REQUEST, null, "customer " + customerId + " does not exist");
         }
 
-        Feedback saved = feedbackService.create(customerId, request.comment, request.type);
+        Feedback saved = feedbackService.create(customer, request.comment, request.type);
         return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(saved).setMessage("Feedback received"));
     }
 
