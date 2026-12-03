@@ -21,10 +21,6 @@ public class FeedbackService {
                 .orElseThrow(() -> new NoSuchElementException("Feedback with ID " + id + " not found."));
     }
 
-    public Feedback createFeedback(String id, String message, String customerId) {
-        return createFeedback(id, message, customerId, null);
-    }
-
     public Feedback createFeedback(String id, String message, String customerId, FeedbackType type) {
         Feedback feedback = new Feedback(id, message, customerId, type);
         feedbacks.add(feedback);
