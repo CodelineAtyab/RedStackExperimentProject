@@ -205,7 +205,7 @@ Request: POST /feedbacks with `{"customerId":"c1","comment":"Great","type":"ANGR
 Expected: HTTP 400. Spring's JSON message converter cannot map ANGRY to FeedbackType, so the request is rejected during deserialization before entering the controller. This is the framework-handled observation specified in the task; the default error body's detail depends on Spring configuration.
  
 Result: **400 Bad Request (passed)**, based on the project author’s confirmation that the tests worked as expected. The exact response body is not reproduced here.
- 
+
 ### Run and test in Postman
 
 Start the application from `DeskAPIs`:
