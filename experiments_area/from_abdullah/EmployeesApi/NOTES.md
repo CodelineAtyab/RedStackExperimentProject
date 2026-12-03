@@ -560,3 +560,16 @@ Both documentation endpoints and the required browser assets loaded without logi
 No blockers remain. The browser verification initially reported `Timed out: Try it out button`.
 The operation expands from its button inside the summary, so using that button
 allowed all three requests to run from Swagger UI.
+
+## Swagger, Postman and Oracle with JPA — #832
+
+### Part 1 — Existing API baseline
+
+The #800 springdoc configuration served Swagger UI at /docs and JSON at
+/v3/api-docs without authentication. The Postman OpenAPI converter imported
+the live document as an 18-operation collection. Newman executed one success
+case for every operation and three authentication checks, for 21 requests and
+25 passing assertions. No requests or assertions failed.
+
+[Baseline Newman report screenshot](screenshots/832/01-postman-baseline.png) ·
+[Postman OpenAPI import documentation](https://learning.postman.com/docs/design-apis/specifications/import-a-specification)
