@@ -282,7 +282,7 @@ Testing completed successfully according to the project author’s confirmation 
 The written status-code checklist above documents both controllers, including successful updates, empty lists and the invalid enum. Screenshots or a written list in the PR satisfy the ticket’s evidence requirement.
   
 ### Build & Blockers
-  
+
 Run `mvn clean test` and `mvn spring-boot:run` on the current project. The existing 15 service test methods remain; #709 introduces no extra unit tests. The earlier #708 test counts describe that stage, not coverage of the newly added #709 service methods.
 
 - Maven tests: **Passed** — 16 tests in total (15 service tests and one application context test); no failures or errors reported.
