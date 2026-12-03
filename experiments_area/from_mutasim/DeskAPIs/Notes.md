@@ -60,7 +60,6 @@ new CustomerResponse(customer.id, customer.name)
 The original implementation stored the customer and feedback lists in the controllers. PR #826 later moved the storage and operations into services.
 
 ### Original Postman instructions (#682)
-
 These are historical request formats from PR #796; the current #709 feedback request also requires `type`.
 
 | HTTP | Path              | Body                                                | Expected status |
