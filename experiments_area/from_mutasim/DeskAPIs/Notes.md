@@ -191,7 +191,6 @@ Source: IETF RFC 9110, [section 9.3.5 — DELETE](https://www.rfc-editor.org/rfc
 400 means the data sent by the client is invalid, such as an empty name or a customerId in the feedback body that refers to a nonexistent customer. 404 means that the resource identified in the URL does not exist. For PATCH, validate the required request data before checking the path ID, as the ticket instructs.
 
 ### Implementation choices
-
 - Keep the existing `customerId` JSON field (the trainer's example calls it `belongsToId`).
 - Add `FeedbackType` with PRAISE, COMPLAIN and SUGGESTION. POST requires customerId, comment and type. Feedback PATCH requires comment and type; an omitted customerId retains the existing link. If supplied, a blank or unknown customerId is invalid.
 - Customer and feedback deletion operate on their own resources only. No cascade deletion is added. Delete linked feedback separately if needed.
@@ -201,7 +200,6 @@ Source: IETF RFC 9110, [section 9.3.5 — DELETE](https://www.rfc-editor.org/rfc
 ### Invalid enum observation
 Request: POST /feedbacks with `{"customerId":"c1","comment":"Great","type":"ANGRY"}`.
 Expected: HTTP 400. Spring's JSON message converter cannot map ANGRY to FeedbackType, so the request is rejected during deserialization before entering the controller. This is the framework-handled observation specified in the task; the default error body's detail depends on Spring configuration.
- 
 Result: **400 Bad Request (passed)**, based on the project author’s confirmation that the tests worked as expected. The exact response body is not reproduced here.
 
 ### Run and test in Postman
