@@ -292,7 +292,6 @@ Run `mvn clean test` and `mvn spring-boot:run` on the current project. The exist
 - Learning point: distinguishing invalid request-body data (400) from unknown URL IDs (404), and validating data before modifying it.
 
 ### Completion and submission (#709)
-
 - Branch for submission: `feature/709-mutasim-controller-status-codes`.
 - Changes remain in `experiments_area/from_mutasim/DeskAPIs/`.
 - [x] All endpoints working.
