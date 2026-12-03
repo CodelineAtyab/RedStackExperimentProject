@@ -25,18 +25,16 @@ public class FeedbackController {
     public ResponseEntity<?> getFeedbacks() {
         List<Feedback> feedbacks = feedbackService.getFeedbacks();
         List<FeedbackResponse> responses = new ArrayList<>();
-
         for (Feedback feedback : feedbacks) {
             FeedbackResponse response = new FeedbackResponse(
                     feedback.getId(),
                     feedback.getComment(),
                     feedback.getCustomerId(),
+                    feedback.getType(),
                     "Feedback found"
             );
-
             responses.add(response);
         }
-
         return ResponseEntity.ok(responses);
     }
 
@@ -44,18 +42,19 @@ public class FeedbackController {
     @GetMapping("/{id}")
     public ResponseEntity<?> getFeedbackById(@PathVariable String id) {
         Feedback feedback = feedbackService.getFeedbackById(id);
-
+        //If feedback do not exist
         if (feedback == null) {
             FeedbackResponse response = new FeedbackResponse(
-                    id, null, null, "Feedback not found"
+                    id,null,null,null,"Feedback not found"
             );
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
         }
-
+        //Feedback Exist
         FeedbackResponse response = new FeedbackResponse(
                 feedback.getId(),
                 feedback.getComment(),
                 feedback.getCustomerId(),
+                feedback.getType(),
                 "Feedback found"
         );
 
@@ -95,6 +94,7 @@ public class FeedbackController {
                 feedback.getId(),
                 feedback.getComment(),
                 feedback.getCustomerId(),
+                feedback.getType(),
                 "Feedback created successfully"
         );
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
@@ -132,6 +132,7 @@ public class FeedbackController {
                 feedback.getId(),
                 feedback.getComment(),
                 feedback.getCustomerId(),
+                feedback.getType(),
                 "Feedback updated successfully"
         );
         return ResponseEntity.ok(response);
