@@ -187,7 +187,7 @@ Each endpoint returns `ResponseEntity`, an explicit `HttpStatus`, and a response
 Source: IETF RFC 9110, [section 9.3.5 — DELETE](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.3.5), [section 15.3.3 — 202 Accepted](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.3.3).
  
 ### 400 vs 404
- 
+
 400 means the data sent by the client is invalid, such as an empty name or a customerId in the feedback body that refers to a nonexistent customer. 404 means that the resource identified in the URL does not exist. For PATCH, validate the required request data before checking the path ID, as the ticket instructs.
 
 ### Implementation choices
