@@ -151,7 +151,6 @@ Sources: [Ticket #708 — instructions](https://github.com/CodelineAtyab/RedStac
 ## 3. Ticket #709 — Controller Refactor: ResponseEntity and HTTP Status Codes
 
 ### Objective and instructions
-
 - Refactor every REST controller endpoint to return `ResponseEntity` with the correct status and a body.
 - Use 200 for successful reads and updates, 201 for creation, 202 for deletion, 400 for invalid request data and 404 for unknown URL IDs.
 - Check required body fields first, then check path IDs before using the model. Return clear error messages using the DTOs.
