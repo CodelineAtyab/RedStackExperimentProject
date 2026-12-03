@@ -30,6 +30,12 @@ public class SecurityConfig {
                 // CSRF is disabled for this exercise so Postman can send POST and DELETE with Basic Auth.
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(
+                                "/docs",
+                                "/docs/**",
+                                "/swagger-ui/**",
+                                "/v3/api-docs/**",
+                                "/v3/api-docs.yaml").permitAll()
                         .requestMatchers(HttpMethod.GET, "/feedback").hasAnyRole(ADMIN, MAINTAINER)
                         .requestMatchers(HttpMethod.POST, "/feedback").hasAnyRole(ADMIN, CUSTOMER)
                         .requestMatchers(HttpMethod.DELETE, "/feedback/**").hasRole(ADMIN)

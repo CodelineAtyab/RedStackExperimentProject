@@ -681,3 +681,130 @@ The controller tests only call `POST /feedback`. The 36 tests do not exercise th
 - [Spring Security Method Security](https://docs.spring.io/spring-security/reference/servlet/authorization/method-security.html)
 - [Spring Security Authentication Architecture](https://docs.spring.io/spring-security/reference/servlet/authentication/architecture.html)
 - [Spring Security Testing](https://docs.spring.io/spring-security/reference/servlet/test/index.html)
+
+## 16. Issue #800 – Swagger UI, Public API Documentation and OpenAPI
+
+### Objective
+
+Add Swagger UI to the existing Spring Boot application, expose the documentation without authentication, and use Swagger UI to test secured API endpoints.
+
+### 1. Dependency
+
+Added the Springdoc OpenAPI UI dependency to `pom.xml`.
+
+- Group ID: `org.springdoc`
+- Artifact ID: `springdoc-openapi-starter-webmvc-ui`
+- Version: `3.2.1`
+
+The dependency provides Swagger UI and generates an OpenAPI specification from the Spring MVC application.
+
+### 2. Swagger UI Configuration
+
+Added the following property to `application.properties`:
+
+`springdoc.swagger-ui.path=/docs`
+
+Swagger UI is accessible at:
+
+`http://localhost:8081/docs`
+
+The application runs on port 8081.
+
+### 3. Public Security Paths
+
+Added `permitAll()` rules before the existing role-based rules and `.anyRequest().authenticated()` in `SecurityConfig`.
+
+The public paths are:
+
+- `/docs`
+- `/docs/**`
+- `/swagger-ui/**`
+- `/v3/api-docs/**`
+- `/v3/api-docs.yaml`
+
+These paths allow access to the Swagger UI, its resources and the OpenAPI specification without authentication.
+
+The existing application endpoint security rules remain in place.
+
+### 4. HTTP Basic Authentication
+
+Added OpenAPI annotations to `FeedbackCrudCustomerLinkApplication`:
+
+- `@OpenAPIDefinition`
+- `@SecurityRequirement`
+- `@SecurityScheme`
+
+Configured HTTP Basic authentication so Swagger UI displays the Authorize button.
+
+### 5. Swagger and Security Testing
+
+Verified the following:
+
+| Test | Expected status | Result |
+|---|---:|---|
+| Swagger UI `/docs` | UI loads | Passed |
+| OpenAPI JSON `/v3/api-docs` | 200 | Passed |
+| GET `/feedback` with ADMIN credentials | 200 | Passed |
+| GET `/feedback` without credentials | 401 | Passed |
+| GET `/customers` with CUSTOMER credentials | 403 | Passed |
+
+The application returned 401 for unauthenticated requests and 403 for authenticated users without the required role.
+
+### 6. OpenAPI Specification
+
+Downloaded the generated OpenAPI JSON from:
+
+`http://localhost:8081/v3/api-docs`
+
+Saved the file as `openapi.json` in the project root.
+
+Example endpoint from the specification:
+
+- Path: `/feedback`
+- Method: `GET`
+- Response code: `200`
+
+The specification describes the endpoint and its expected response.
+
+### 7. OpenAPI vs Swagger UI
+
+OpenAPI is a standard format that describes an API, including its paths, HTTP methods, parameters and responses.
+
+Swagger UI is a web interface that reads the OpenAPI specification and allows users to explore and send API requests.
+
+### 8. Security Concepts
+
+- `permitAll()` allows requests to the specified paths without authentication.
+- `authenticated()` requires a valid authenticated user.
+- Security rule order matters because Spring Security evaluates authorization rules from top to bottom.
+- Public API documentation can expose endpoint structures and information about an application. Production deployments should restrict or disable public documentation when appropriate.
+
+### 9. Build and Tests
+
+Executed:
+
+`.\mvnw.cmd clean test`
+
+Results:
+
+- Tests run: 36
+- Failures: 0
+- Errors: 0
+- Skipped: 0
+- Build: SUCCESS
+
+The application started successfully using Spring Boot 4.1.2 and Java 17.
+
+### 10. Blockers and Observations
+
+No blockers.
+
+The application uses port 8081 rather than 8080. Initial browser tests against port 8080 returned 404. Using the correct port resolved the issue.
+
+One important observation was the difference between 401 Unauthorized and 403 Forbidden when testing Spring Security.
+
+### References
+
+- Springdoc OpenAPI: https://springdoc.org/
+- Spring Security Authorization: https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html
+- OpenAPI Specification: https://spec.openapis.org/oas/latest.html
