@@ -162,7 +162,6 @@ Sources: [Ticket #708 — instructions](https://github.com/CodelineAtyab/RedStac
 - The trainer requires writing basic syntax yourself. Review and understand the code and personalize the learning reflections before submitting.
 
 ### Controller checklist
-
 | Controller         | Method              | HTTP method | Path            | Success | Error    |
 | ------------------ | ------------------- | ----------- | --------------- | ------- | -------- |
 | CustomerController | registerCustomer    | POST        | /customers      | 201     | 400      |
