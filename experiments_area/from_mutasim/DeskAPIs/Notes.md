@@ -18,7 +18,6 @@ Storage: in-memory `ArrayList` collections; text IDs; no database or authenticat
 ## 1. Ticket #682 — Object Chaining (Part 2): Request and Response DTOs
 
 ### Objective and instructions
-
 - Complete Part 1 (#681) before applying object chaining to the existing API.
 - Use at least two existing endpoints, including a POST or PATCH and a GET.
 - Create at least two request DTOs and two response DTOs in the `dto` package.
