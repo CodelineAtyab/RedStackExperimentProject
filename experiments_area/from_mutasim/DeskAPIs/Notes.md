@@ -207,7 +207,6 @@ Expected: HTTP 400. Spring's JSON message converter cannot map ANGRY to Feedback
 Result: **400 Bad Request (passed)**, based on the project author’s confirmation that the tests worked as expected. The exact response body is not reproduced here.
 
 ### Run and test in Postman
-
 Start the application from `DeskAPIs`:
 
 ```bash
