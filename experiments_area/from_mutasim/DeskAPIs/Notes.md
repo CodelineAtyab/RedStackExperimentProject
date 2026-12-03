@@ -123,7 +123,6 @@ The controllers now receive their services using constructor injection. The serv
 Assertions used: `assertEquals`, `assertNotNull`, `assertTrue`, `assertSame`, `assertNull`, `assertFalse`.
 
 ### Run the tests
-
 From the project directory:
 
 ```bash
