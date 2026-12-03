@@ -96,7 +96,7 @@ The customer creation controller uses this method through method chaining to set
 
 ### What the Client Can No Longer Control
 
-The client can no longer submit the customer or feedback ID through the request DTOs. The application generates IDs using UUID.
+The client can no longer set the ID of a new customer or feedback record through the request DTOs. The application generates these IDs using UUID. `FeedbackRequest` still accepts `customerId` to link feedback to a customer.
 
 ### Postman Testing
 
@@ -335,6 +335,8 @@ Part 2 was completed without adding a custom security configuration.
 
 ## 10. HTTP Basic Authentication and Roles (#761 — Part 3)
 
+> **Note:** Section 15 supersedes the users and access rules described here.
+
 ### Security Configuration
 
 Created `SecurityConfig` to configure HTTP Basic authentication and role-based access control.
@@ -474,6 +476,8 @@ All 36 tests passed with Spring Security enabled.
 
 ## 12. Postman Testing Summary
 
+> **Note:** These results predate #799. See section 15 for the current access rules.
+
 | Operation | Method | Expected status |
 |---|---|---|
 | Create customer | POST `/customers` | 201 Created |
@@ -523,3 +527,157 @@ The `X-Customer-Id` header change from #710 is not in this project. These differ
 
 - [JSON Web Tokens](https://jwt.io/introduction)
 - [OAuth 2.0](https://oauth.net/2/)
+
+## 15. HTTP Basic Authentication, Three Roles and Customer Profile (#799)
+
+### Three-Role Security Configuration
+
+Updated `SecurityConfig` to use three roles:
+
+- `ADMIN`
+- `CUSTOMER`
+- `MAINTAINER`
+
+Enabled method-level security using `@EnableMethodSecurity`.
+
+The application uses:
+
+- HTTP Basic Authentication.
+- `InMemoryUserDetailsManager`.
+- `BCryptPasswordEncoder`.
+- `SecurityFilterChain`.
+- `@PreAuthorize` for method-level authorization.
+- Disabled CSRF for this API exercise.
+
+### In-Memory Users
+
+Created four users:
+
+| Username | Password | Role | Customer ID |
+|---|---|---|---|
+| `admin` | `admin123` | ADMIN | None |
+| `maintainer` | `maintainer123` | MAINTAINER | None |
+| `customer1` | `customer123` | CUSTOMER | C001 |
+| `customer2` | `customer456` | CUSTOMER | C002 |
+
+These credentials are for this training exercise only.
+
+### Role-Based Access Rules
+
+| Method | Endpoint | Allowed roles |
+|---|---|---|
+| GET | `/customers` | ADMIN |
+| GET | `/customers/{id}` | ADMIN |
+| POST | `/customers` | ADMIN |
+| PUT | `/customers/{id}` | ADMIN |
+| DELETE | `/customers/{id}` | ADMIN |
+| GET | `/feedback` | ADMIN, MAINTAINER |
+| GET | `/feedback/{id}` | ADMIN, MAINTAINER |
+| POST | `/feedback` | ADMIN, CUSTOMER |
+| PUT | `/feedback/{id}` | ADMIN |
+| DELETE | `/feedback/{id}` | ADMIN |
+| DELETE | `/feedback` | ADMIN |
+| GET | `/customers/{id}/feedback` | ADMIN, MAINTAINER |
+| GET | `/customers/profile` | CUSTOMER |
+
+### Code Changes
+
+- `SecurityConfig`: added `@EnableMethodSecurity`, the `MAINTAINER` role, and the four users, which replace the old `customer` user.
+- `SecurityConfig`: changed the `GET /feedback` rule from `ADMIN, CUSTOMER` to `ADMIN, MAINTAINER`. The `POST /feedback` and `DELETE /feedback/**` rules did not change.
+- `CustomerController`: added `@PreAuthorize("hasRole('ADMIN')")` at class level.
+- `FeedbackController`: added `@PreAuthorize` to `GET /feedback/{id}`, `PUT /feedback/{id}`, `DELETE /feedback`, and `GET /customers/{id}/feedback`.
+- `CustomerProfileController`: new class.
+
+### Customer Profile Endpoint
+
+Created `CustomerProfileController` with the endpoint:
+
+`GET /customers/profile`
+
+The endpoint does not accept a customer ID through the URL, request body, or header.
+
+It uses Spring Security's `Authentication` parameter to identify the authenticated username.
+
+An in-memory mapping links usernames to customer IDs:
+
+| Username | Customer ID |
+|---|---|
+| `customer1` | C001 |
+| `customer2` | C002 |
+
+The endpoint returns the authenticated username and its linked customer ID.
+
+Users without a linked customer ID receive `403 Forbidden`.
+
+The profile currently returns only the username and customer ID. It does not return a customer name because the profile mapping does not contain customer records.
+
+### Postman Testing
+
+Profile endpoint results:
+
+| Username | Expected | Actual |
+|---|---:|---:|
+| customer1 | 200 OK | 200 OK |
+| customer2 | 200 OK | 200 OK |
+| admin | 403 Forbidden | 403 Forbidden |
+| maintainer | 403 Forbidden | 403 Forbidden |
+| No credentials | 401 Unauthorized | 401 Unauthorized |
+
+Feedback endpoint results:
+
+| Operation | Username | Expected | Actual |
+|---|---|---:|---:|
+| GET `/feedback` | maintainer | 200 | 200 |
+| GET `/feedback` | customer1 | 403 | 403 |
+| POST `/feedback` | customer1 | 201 | 201 |
+| DELETE `/feedback/{id}` | customer1 | 403 | 403 |
+| DELETE `/feedback/{id}` | admin | 200 | 200 |
+
+The feedback creation request used the generated UUID of an existing customer. An earlier request using `C001` returned `400 Bad Request` because the existing customer records use UUIDs.
+
+### Authentication and Authorization Findings
+
+- `401 Unauthorized` means authentication is missing or invalid.
+- `403 Forbidden` means the user is authenticated but lacks permission.
+- HTTP Basic credentials use Base64 encoding.
+- Base64 is not encryption.
+- HTTPS is required to protect credentials in transit.
+- `Authentication.getName()` identifies the authenticated username.
+- `@PreAuthorize` checks role permissions before a protected method executes.
+
+### Maven Test Results
+
+Executed:
+
+`.\mvnw.cmd clean test`
+
+Results:
+
+| Test class | Tests | Failures |
+|---|---:|---:|
+| FeedbackControllerTest | 7 | 0 |
+| FeedbackCrudCustomerLinkApplicationTests | 1 | 0 |
+| CustomerServiceTest | 11 | 0 |
+| FeedbackServiceTest | 17 | 0 |
+| Total | 36 | 0 |
+
+- Errors: 0
+- Skipped: 0
+- Build: SUCCESS
+
+The controller tests only call `POST /feedback`. The 36 tests do not exercise the new role rules or the profile endpoint.
+
+### Blockers and Remaining Verification
+
+- The project uses `/feedback`, while the ticket describes `/feedbacks`. The existing project route was retained.
+- Customer CRUD role restrictions still need Postman verification.
+- The profile returns the mapped customer ID rather than a customer record.
+- The role restrictions on all feedback endpoints should be checked against the ticket requirements.
+- Known gap: `POST /feedback` accepts any `customerId` in the request body, so a customer can create feedback as another customer.
+
+### Official References
+
+- [Spring Security HTTP Basic Authentication](https://docs.spring.io/spring-security/reference/servlet/authentication/passwords/basic.html)
+- [Spring Security Method Security](https://docs.spring.io/spring-security/reference/servlet/authorization/method-security.html)
+- [Spring Security Authentication Architecture](https://docs.spring.io/spring-security/reference/servlet/authentication/architecture.html)
+- [Spring Security Testing](https://docs.spring.io/spring-security/reference/servlet/test/index.html)

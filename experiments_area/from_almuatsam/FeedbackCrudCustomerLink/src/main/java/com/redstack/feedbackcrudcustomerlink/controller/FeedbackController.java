@@ -7,6 +7,7 @@ import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -31,6 +32,7 @@ public class FeedbackController {
         return ResponseEntity.ok(feedbackService.getAllFeedback());
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN', 'MAINTAINER')")
     @GetMapping("/feedback/{id}")
     public ResponseEntity<?> getSpecificFeedback(@PathVariable String id) {
         Optional<Feedback> feedback = feedbackService.getFeedbackById(id);
@@ -51,6 +53,7 @@ public class FeedbackController {
         return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(created, "Feedback created"));
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/feedback/{id}")
     public ResponseEntity<?> updateFeedback(@PathVariable String id, @RequestBody FeedbackRequest request) {
         Feedback feedback = new Feedback();
@@ -72,12 +75,14 @@ public class FeedbackController {
         return feedbackNotFound(id);
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/feedback")
     public ResponseEntity<String> deleteAllFeedback() {
         feedbackService.deleteAllFeedback();
         return ResponseEntity.ok("All feedback deleted");
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN', 'MAINTAINER')")
     @GetMapping("/customers/{id}/feedback")
     public ResponseEntity<?> getFeedbackByCustomer(@PathVariable String id) {
         return ResponseEntity.ok(feedbackService.getFeedbackByCustomerId(id));
