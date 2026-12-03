@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.NoSuchElementException;
 
 @RestController
 @RequestMapping("/customers")
@@ -65,13 +66,9 @@ public class CustomerController {
 
     @PostMapping
     public ResponseEntity<CustomerResponse> createCustomer(@RequestBody CustomerRequest req) {
-        if (req == null || isBlank(req.id)) {
+        if (req == null || isBlank(req.name)) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(new CustomerResponse(null, req != null ? req.name : null).setMessage("id is required"));
-        }
-        if (isBlank(req.name)) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(new CustomerResponse(req.id, null).setMessage("name is required"));
+                    .body(new CustomerResponse(null, req != null ? req.name : null).setMessage("name is required"));
         }
 
         Customer c = customerService.createCustomer(req.id, req.name);
@@ -105,12 +102,6 @@ public class CustomerController {
         }
 
         customerService.deleteCustomer(id);
-        List<Feedback> allFeedback = feedbackService.getAllFeedbacks();
-        for (int i = allFeedback.size() - 1; i >= 0; i--) {
-            if (id.equals(allFeedback.get(i).getCustomerId())) {
-                allFeedback.remove(i);
-            }
-        }
         return ResponseEntity.status(HttpStatus.ACCEPTED)
                 .body("Customer " + id + " deleted");
     }
@@ -126,12 +117,11 @@ public class CustomerController {
     }
 
     private Customer findCustomerOrNull(String id) {
-        for (Customer c : customerService.getAllCustomers()) {
-            if (id.equals(c.getId())) {
-                return c;
-            }
+        try {
+            return customerService.getCustomerById(id);
+        } catch (NoSuchElementException ex) {
+            return null;
         }
-        return null;
     }
 
     private boolean isBlank(String value) {
