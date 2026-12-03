@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.example.security.AppUser;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import io.swagger.v3.oas.annotations.Parameter;
 
 @RestController
 @RequestMapping("/customers")
@@ -119,7 +120,7 @@ public class CustomerController {
     // 200, or 404 if that customer no longer exists. ADMIN and MAINTAINER get 403 from @PreAuthorize.
     @GetMapping("/profile")
     @PreAuthorize("hasRole('CUSTOMER')")
-    public ResponseEntity<CustomerResponse> profile(@AuthenticationPrincipal AppUser user) {
+    public ResponseEntity<CustomerResponse> profile(@Parameter(hidden = true)@AuthenticationPrincipal AppUser user) {
         String customerId = user.getCustomerId();
         Optional<Customer> found = customerService.getOne(customerId);
         if (found.isPresent()) {

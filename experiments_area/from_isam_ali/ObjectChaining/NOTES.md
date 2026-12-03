@@ -1,57 +1,36 @@
-## Swagger UI – API Security Test Results
+# Part 1 – Swagger UI API Testing
 
-All tests were performed using Swagger UI at `http://localhost:8080/docs`.
+## Testing Environment
+- **Application:** Feedback Portal API
+- **Testing tool:** Swagger UI
+- **Interface:** `http://localhost:8080/swagger-ui/index.html`
 
-### Test 1: Successful request (200 OK)
+## Test Results
 
-| Item | Result |
-|---|---|
-| Endpoint | `GET /feedback` |
-| Authentication | HTTP Basic |
-| Username | `admin` |
-| Password | `admin123` |
-| Expected status | 200 |
-| Actual status | 200 |
-| Result | PASS |
+| # | Test Case | HTTP Method | Expected Status | Actual Status | Result |
+|---|---|---|---|---|---|
+| 1 | Get all customers | GET | 200 | 200 | PASS |
+| 2 | Get customer by ID (C001) | GET | 200 | 200 | PASS |
+| 3 | Create a customer | POST | 201 | 201 | PASS |
+| 4 | Update customer name | PUT | 200 | 200 | PASS |
+| 5 | Delete customer | DELETE | 202 | 202 | PASS |
+| 6 | Get all feedback | GET | 200 | 200 | PASS |
+| 7 | Submit feedback | POST | 201 | 201 | PASS |
 
-Response body:
-```json
-[]
-```
+## Testing Summary
 
-### Test 2: Request without credentials (401 Unauthorized)
+- Total test cases: 7
+- Passed: 7
+- Failed: 0
 
-| Item | Result |
-|---|---|
-| Endpoint | `GET /feedback` |
-| Authentication | None |
-| Expected status | 401 |
-| Actual status | 401 |
-| Result | PASS |
+All seven API operations were tested successfully using Swagger UI.
 
-The request was executed without providing credentials. Spring Security rejected the unauthenticated request.
+## Blocker
 
-### Test 3: Request with insufficient role (403 Forbidden)
+Postman OpenAPI import was not completed. Swagger UI was used as the primary API testing tool instead.
 
-| Item | Result |
-|---|---|
-| Endpoint | `GET /customers` |
-| Authentication | HTTP Basic |
-| Username | `customer1` |
-| Password | `customer123` |
-| Role | CUSTOMER |
-| Required role | ADMIN |
-| Expected status | 403 |
-| Actual status | Pending confirmation |
-| Result | Pending |
+## Conclusion
 
-A CUSTOMER user is not authorized to access the admin-only customer endpoints.
+The existing Feedback Portal API endpoints are responding successfully. Part 1 API testing is complete using Swagger UI.
 
-### Summary
-[NOTES.md](NOTES.md)
-| Test | Expected | Actual |
-|---|---:|---:|
-| Admin request | 200 | 200 |
-| No credentials | 401 | 401 |
-| CUSTOMER accessing admin endpoint | 403 | 403 |
-
+**Note:** Trainer approval is still needed if Postman import is a mandatory submission requirement.
