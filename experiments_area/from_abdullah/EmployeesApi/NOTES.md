@@ -500,3 +500,63 @@ the other customer's admin route returned 403.
 No blockers. One tricky detail was keeping the account's customer ID in the
 same store as its authentication record while returning a fresh copy of the
 user details to Spring Security, which erases credentials after authentication.
+
+## Swagger UI at /docs — #800
+
+### Setup and public routes
+
+The project uses `org.springdoc:springdoc-openapi-starter-webmvc-ui:3.1.1` with
+Spring Boot 4.1.2 and Spring MVC. With only the dependency added, going to the
+default `/swagger-ui.html` in Edge triggered a Basic Auth challenge. Cancelling
+it returned 401 because that route fell through to the authentication rule.
+
+`springdoc.swagger-ui.path=/docs` sets the public entry point. Spring Security allows
+these documentation paths before it checks the role rules and the catch-all rule.
+
+| Public path | Purpose |
+| --- | --- |
+| `/docs` | Swagger UI entry point, which redirects to the UI assets |
+| `/swagger-ui/**` | HTML, JavaScript, CSS, and other resources used by the UI |
+| `/v3/api-docs` | Generated OpenAPI JSON |
+| `/v3/api-docs/swagger-config` | Configuration that points Swagger UI to the spec |
+
+`permitAll()` allows the matched request without authenticating. `authenticated()`
+requires a recognized identity. Spring applies the first matching rule, so the
+documentation paths must appear before the catch-all. Making docs public on a
+production system exposes endpoint names, request shapes, and authentication
+requirements, even though the API itself still checks access.
+[Spring Security request authorization](https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html)
+
+### OpenAPI and Swagger UI
+
+OpenAPI is a machine-readable description of endpoints, methods, inputs, response
+codes, and security. Swagger UI reads the document and renders an interactive
+web page that can send requests to the API. This project's OpenAPI export
+declares an HTTP Basic scheme, which enables the Authorize button.
+[Springdoc setup](https://springdoc.org/getting-started.html) · [Swagger authentication](https://swagger.io/docs/specification/v3_0/authentication/) · [OpenAPI 3.1 specification](https://spec.openapis.org/oas/v3.1.0.html)
+
+Edge opened `/v3/api-docs` without credentials. [`openapi.json`](openapi.json)
+is the response downloaded from the running app. In that file,
+`paths./customers/profile.get.responses` documents 200 for the profile,
+401 for missing or invalid credentials, 403 when the caller lacks the
+`CUSTOMER` role, and 404 when the linked customer record no longer exists.
+The spec uses `/` as its server URL so it works on the host serving Swagger UI.
+
+### Browser and build verification
+
+`mvn clean package` reported `BUILD SUCCESS` with 27 tests and zero failures,
+errors, or skips. All 20 unauthenticated checks on non-docs routes returned 401.
+Both documentation endpoints and the required browser assets loaded without login.
+
+| Swagger UI action | Authorization | Observed result | Evidence |
+| --- | --- | --- | --- |
+| Open `/docs` in Edge | None | 200 after redirect | [Public UI](screenshots/800/01-docs-public.png) |
+| Try it out — `GET /feedback` | None | 401 Unauthorized | [401 response](screenshots/800/02-no-auth-401.png) |
+| Try it out — `GET /feedback` | Basic Auth as `customer1` | 403 Forbidden | [403 response](screenshots/800/03-customer-role-403.png) |
+| Try it out — `GET /feedback` | Basic Auth as `admin` | 200 OK | [200 response](screenshots/800/04-admin-success-200.png) |
+
+### Blockers
+
+No blockers remain. The browser verification initially reported `Timed out: Try it out button`.
+The operation expands from its button inside the summary, so using that button
+allowed all three requests to run from Swagger UI.
