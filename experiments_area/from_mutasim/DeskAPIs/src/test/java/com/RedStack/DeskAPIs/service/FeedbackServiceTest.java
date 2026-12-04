@@ -8,13 +8,12 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class FeedbackServiceTest {
-    private CustomerService customerService;
     private FeedbackService feedbackService;
     private Customer customer;
 
     @BeforeEach
     void setUp() {
-        customerService = new CustomerService();
+        CustomerService customerService = new CustomerService();
         feedbackService = new FeedbackService(customerService);
         customer = customerService.registerCustomer("Sara");
     }
