@@ -31,6 +31,7 @@ class FeedbackServiceTest {
         assertNotNull(feedback);
         assertEquals(customer.id, feedback.customerId);
         assertEquals("Excellent service", feedback.comment);
+        assertEquals(FeedbackType.PRAISE, feedback.type);
         assertEquals(1, feedbackService.getAllFeedbacks().size());
     }
 
