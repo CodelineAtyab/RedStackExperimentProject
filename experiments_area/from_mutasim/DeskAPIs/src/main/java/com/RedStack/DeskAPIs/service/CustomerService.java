@@ -1,6 +1,7 @@
 package com.RedStack.DeskAPIs.service;
 
 import com.RedStack.DeskAPIs.model.Customer;
+import jakarta.annotation.PostConstruct;
 import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 
@@ -8,6 +9,13 @@ import java.util.ArrayList;
 public class CustomerService {
     private final ArrayList<Customer> customers = new ArrayList<>();
     private int nextId = 1;
+
+    @PostConstruct
+    private void loadPracticeCustomers() {
+
+        customers.add(new Customer("C001", "Customer One"));
+        customers.add(new Customer("C002", "Customer Two"));
+    }
 
     public Customer registerCustomer(String name) {
         String id = "c" + nextId++;
