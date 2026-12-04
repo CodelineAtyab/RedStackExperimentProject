@@ -6,14 +6,15 @@ Project: `experiments_area/from_mutasim/DeskAPIs/`
 Package: `com.RedStack.DeskAPIs`  
 Storage: in-memory `ArrayList` collections; text IDs; no database or authentication.
 
-**Overall status: All three tasks are working. Local implementation and testing are complete, with no outstanding technical blockers, as confirmed by the project author on 3 December 2026.**
+**Overall status: Issues #682, #708 and #709 are completed and locally tested as confirmed by the project author on 3 December 2026. Issue #710 is implemented in PR #850; build verification, Postman results and self-learning observations are pending confirmation.**
 
 ## Task history
-| Order | Issue                                                                                                     | Pull request                                                                        | Branch                                        | Status                       |
-| ----- | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------- | ---------------------------- |
-| 1     | [#682 — Request and Response DTOs](https://github.com/CodelineAtyab/RedStackExperimentProject/issues/682) | [#796](https://github.com/CodelineAtyab/RedStackExperimentProject/pull/796/changes) | `feature/682-mutasim-request-response-dto`    | Merged                       |
-| 2     | [#708 — Service Unit Tests](https://github.com/CodelineAtyab/RedStackExperimentProject/issues/708)        | [#826](https://github.com/CodelineAtyab/RedStackExperimentProject/pull/826/changes) | `feature/708-mutasim-service-unit-tests`      | Merged                       |
-| 3     | [#709 — Controller Status Codes](https://github.com/CodelineAtyab/RedStackExperimentProject/issues/709)   | Current work                                                                        | `feature/709-mutasim-controller-status-codes` | Completed and tested locally |
+| Order | Issue | Pull request | Branch | Status |
+| --- | --- | --- | --- | --- |
+| 1 | [#682 — Request and Response DTOs](https://github.com/CodelineAtyab/RedStackExperimentProject/issues/682) | [#796](https://github.com/CodelineAtyab/RedStackExperimentProject/pull/796/changes) | `feature/682-mutasim-request-response-dto` | Merged |
+| 2 | [#708 — Service Unit Tests](https://github.com/CodelineAtyab/RedStackExperimentProject/issues/708) | [#826](https://github.com/CodelineAtyab/RedStackExperimentProject/pull/826/changes) | `feature/708-mutasim-service-unit-tests` | Merged |
+| 3 | [#709 — Controller Status Codes](https://github.com/CodelineAtyab/RedStackExperimentProject/issues/709) | [#836](https://github.com/CodelineAtyab/RedStackExperimentProject/pull/836/changes) | `feature/709-mutasim-controller-status-codes` | Merged |
+| 4 | [#710 — Customer ID in a Request Header](https://github.com/CodelineAtyab/RedStackExperimentProject/issues/710) | [#850](https://github.com/CodelineAtyab/RedStackExperimentProject/pull/850/changes) | `feature/710-mutasim-customer-id-header` | Pushed; Waiting for Approval |
 
 ## 1. Ticket #682 — Object Chaining (Part 2): Request and Response DTOs
 
@@ -34,13 +35,13 @@ For example, `CustomerRequest` only contains `name`. The client cannot choose th
 Source: [Ticket #682 — DTO primer and instructions](https://github.com/CodelineAtyab/RedStackExperimentProject/issues/682); trainer example, branch [`feature/our-first-rest-api`](https://github.com/CodelineAtyab/RedStackExperimentProject/tree/feature/our-first-rest-api), commit `43687de`.
 
 ### Implementation in PR #796
-| Class              | Purpose / original fields                                              |
-| ------------------ | ---------------------------------------------------------------------- |
-| `Customer`         | Internal model: `id`, `name`                                           |
-| `Feedback`         | Internal model: `id`, `customerId`, `comment`                          |
-| `CustomerRequest`  | Incoming data: `name`                                                  |
-| `CustomerResponse` | Outgoing data: `id`, `name`, `message`, `messageType`                  |
-| `FeedbackRequest`  | Incoming data: `customerId`, `comment`                                 |
+| Class | Purpose / original fields |
+| --- | --- |
+| `Customer` | Internal model: `id`, `name` |
+| `Feedback` | Internal model: `id`, `customerId`, `comment` |
+| `CustomerRequest` | Incoming data: `name` |
+| `CustomerResponse` | Outgoing data: `id`, `name`, `message`, `messageType` |
+| `FeedbackRequest` | Incoming data: `customerId`, `comment` |
 | `FeedbackResponse` | Outgoing data: `id`, `customerId`, `comment`, `message`, `messageType` |
 
 [Customer.java — original model (linked diff)](https://github.com/CodelineAtyab/RedStackExperimentProject/pull/796/changes#diff-329db14f4b4f9a060fbb9d85b5b948a316e0f71d0b2b615fd9d40adc3fbfd39d) contains public `id` and `name` fields and a constructor that assigns both fields.
@@ -58,16 +59,16 @@ The original implementation stored the customer and feedback lists in the contro
 ### Original Postman instructions (#682)
 These are historical request formats from PR #796; the current #709 feedback request also requires `type`.
 
-| HTTP | Path              | Body                                                | Expected status |
-| ---- | ----------------- | --------------------------------------------------- | --------------- |
-| POST | `/customers`      | `{"name":"Sara"}`                                   | 201             |
-| GET  | `/customers`      | —                                                   | 200             |
-| GET  | `/customers/c1`   | —                                                   | 200             |
-| GET  | `/customers/c999` | —                                                   | 404             |
-| POST | `/feedbacks`      | `{"customerId":"c1","comment":"Excellent service"}` | 201             |
-| GET  | `/feedbacks`      | —                                                   | 200             |
-| GET  | `/feedbacks/f1`   | —                                                   | 200             |
-| GET  | `/feedbacks/f999` | —                                                   | 404             |
+| HTTP | Path | Body | Expected status |
+| --- | --- | --- | --- |
+| POST | `/customers` | `{"name":"Sara"}` | 201 |
+| GET | `/customers` | — | 200 |
+| GET | `/customers/c1` | — | 200 |
+| GET | `/customers/c999` | — | 404 |
+| POST | `/feedbacks` | `{"customerId":"c1","comment":"Excellent service"}` | 201 |
+| GET | `/feedbacks` | — | 200 |
+| GET | `/feedbacks/f1` | — | 200 |
+| GET | `/feedbacks/f999` | — | 404 |
 
 The original feedback creation method used `@RequestMapping` without a specific HTTP method; #708 changed it to `@PostMapping`.
 
@@ -89,27 +90,27 @@ PR #796 includes these screenshot files under `ScreenShots/`: `Post-Customers.pn
 - Write the basic test syntax by hand, as required by the trainer. No Mockito, controller tests, database or coverage tools are needed.
 
 ### Implementation in PR #826
-| Service                        | Public methods at the #708 stage                                               | Test class                 | Test count |
-| ------------------------------ | ------------------------------------------------------------------------------ | -------------------------- | ---------: |
-| `CustomerService`              | `registerCustomer`, `getSpecificCustomer`, `getAllCustomers`, `customerExists` | `CustomerServiceTest`      | 8          |
-| `FeedbackService`              | `registerFeedback`, `getSpecificFeedback`, `getAllFeedbacks`                   | `FeedbackServiceTest`      | 7          |
-| **Service test subtotal**      | —                                                                              | —                          | **15**     |
-| Local application context test | —                                                                              | `DeskApIsApplicationTests` | 1          |
-| **Total local Maven tests**    | —                                                                              | —                          | **16**     |
+| Service | Public methods at the #708 stage | Test class | Test count |
+| --- | --- | --- | ---: |
+| `CustomerService` | `registerCustomer`, `getSpecificCustomer`, `getAllCustomers`, `customerExists` | `CustomerServiceTest` | 8 |
+| `FeedbackService` | `registerFeedback`, `getSpecificFeedback`, `getAllFeedbacks` | `FeedbackServiceTest` | 7 |
+| **Service test subtotal** | — | — | **15** |
+| Local application context test | — | `DeskApIsApplicationTests` | 1 |
+| **Total local Maven tests** | — | — | **16** |
 
 The controllers now receive their services using constructor injection. The services store the data in memory. `FeedbackService` receives a `CustomerService` and checks the customer exists before creating feedback. Unknown customer or feedback IDs return `null`; `customerExists` returns `false` when the customer is absent.
 
 ### Test methods
-| CustomerServiceTest                                     | FeedbackServiceTest                                   |
-| ------------------------------------------------------- | ----------------------------------------------------- |
-| `registerCustomer_validName_createsCustomer`            | `registerFeedback_existingCustomer_createsFeedback`   |
-| `registerCustomer_validName_generatesId`                | `registerFeedback_validInput_generatesId`             |
-| `getAllCustomers_emptyList_returnsEmptyList`            | `registerFeedback_unknownCustomer_returnsNull`        |
-| `getAllCustomers_existingCustomers_returnsAllCustomers` | `getAllFeedbacks_emptyList_returnsEmptyList`          |
-| `getSpecificCustomer_existingId_returnsCustomer`        | `getAllFeedbacks_existingFeedback_returnsAllFeedback` |
-| `getSpecificCustomer_unknownId_returnsNull`             | `getSpecificFeedback_existingId_returnsFeedback`      |
-| `customerExists_existingId_returnsTrue`                 | `getSpecificFeedback_unknownId_returnsNull`           |
-| `customerExists_unknownId_returnsFalse`                 | —                                                     |
+| CustomerServiceTest | FeedbackServiceTest |
+| --- | --- |
+| `registerCustomer_validName_createsCustomer` | `registerFeedback_existingCustomer_createsFeedback` |
+| `registerCustomer_validName_generatesId` | `registerFeedback_validInput_generatesId` |
+| `getAllCustomers_emptyList_returnsEmptyList` | `registerFeedback_unknownCustomer_returnsNull` |
+| `getAllCustomers_existingCustomers_returnsAllCustomers` | `getAllFeedbacks_emptyList_returnsEmptyList` |
+| `getSpecificCustomer_existingId_returnsCustomer` | `getAllFeedbacks_existingFeedback_returnsAllFeedback` |
+| `getSpecificCustomer_unknownId_returnsNull` | `getSpecificFeedback_existingId_returnsFeedback` |
+| `customerExists_existingId_returnsTrue` | `getSpecificFeedback_unknownId_returnsNull` |
+| `customerExists_unknownId_returnsFalse` | — |
 
 Assertions used: `assertEquals`, `assertNotNull`, `assertTrue`, `assertSame`, `assertNull`, `assertFalse`.
 
@@ -150,28 +151,28 @@ Sources: [Ticket #708 — instructions](https://github.com/CodelineAtyab/RedStac
 - The trainer requires writing basic syntax yourself. Review and understand the code and personalize the learning reflections before submitting.
 
 ### Controller checklist
-| Controller         | Method              | HTTP method | Path            | Success | Error    |
-| ------------------ | ------------------- | ----------- | --------------- | ------- | -------- |
-| CustomerController | registerCustomer    | POST        | /customers      | 201     | 400      |
-| CustomerController | getAllCustomers     | GET         | /customers      | 200     | —        |
-| CustomerController | getSpecificCustomer | GET         | /customers/{id} | 200     | 404      |
-| CustomerController | updateCustomer      | PATCH       | /customers/{id} | 200     | 400, 404 |
-| CustomerController | deleteCustomer      | DELETE      | /customers/{id} | 202     | 404      |
-| CustomerController | deleteAllCustomers  | DELETE      | /customers      | 202     | —        |
-| FeedbackController | registerFeedback    | POST        | /feedbacks      | 201     | 400      |
-| FeedbackController | getAllFeedbacks     | GET         | /feedbacks      | 200     | —        |
-| FeedbackController | getSpecificFeedback | GET         | /feedbacks/{id} | 200     | 404      |
-| FeedbackController | updateFeedback      | PATCH       | /feedbacks/{id} | 200     | 400, 404 |
-| FeedbackController | deleteFeedback      | DELETE      | /feedbacks/{id} | 202     | 404      |
-| FeedbackController | deleteAllFeedbacks  | DELETE      | /feedbacks      | 202     | —        |
+| Controller | Method | HTTP method | Path | Success | Error |
+| --- | --- | --- | --- | --- | --- |
+| CustomerController | registerCustomer | POST | /customers | 201 | 400 |
+| CustomerController | getAllCustomers | GET | /customers | 200 | — |
+| CustomerController | getSpecificCustomer | GET | /customers/{id} | 200 | 404 |
+| CustomerController | updateCustomer | PATCH | /customers/{id} | 200 | 400, 404 |
+| CustomerController | deleteCustomer | DELETE | /customers/{id} | 202 | 404 |
+| CustomerController | deleteAllCustomers | DELETE | /customers | 202 | — |
+| FeedbackController | registerFeedback | POST | /feedbacks | 201 | 400 |
+| FeedbackController | getAllFeedbacks | GET | /feedbacks | 200 | — |
+| FeedbackController | getSpecificFeedback | GET | /feedbacks/{id} | 200 | 404 |
+| FeedbackController | updateFeedback | PATCH | /feedbacks/{id} | 200 | 400, 404 |
+| FeedbackController | deleteFeedback | DELETE | /feedbacks/{id} | 202 | 404 |
+| FeedbackController | deleteAllFeedbacks | DELETE | /feedbacks | 202 | — |
 
 Each endpoint returns `ResponseEntity`, an explicit `HttpStatus`, and a response body. Empty collections return `[]` with 200. DTOs provide readable validation and lookup messages.
 
 ### 202 vs 200 vs 204 for DELETE
 202 means that the request was accepted but the operation has not necessarily finished. 200 is appropriate when the deletion is completed and a response describes the outcome. 204 is appropriate when the deletion has completed and no response body is needed. For this exercise I use 202 as the team's convention. For this synchronous API I would use 200 in a real implementation because the deletion finishes immediately and the API returns a confirmation message.
-  
+
 Source: IETF RFC 9110, [section 9.3.5 — DELETE](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.3.5), [section 15.3.3 — 202 Accepted](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.3.3).
- 
+
 ### 400 vs 404
 400 means the data sent by the client is invalid, such as an empty name or a customerId in the feedback body that refers to a nonexistent customer. 404 means that the resource identified in the URL does not exist. For PATCH, validate the required request data before checking the path ID, as the ticket instructs.
 
@@ -196,7 +197,7 @@ mvn spring-boot:run
 
 Base URL: `http://localhost:8080`. Start with a fresh application (empty in-memory lists). Import `DeskAPIs-709.postman_collection.json` in Postman and run the 46 requests in their original order, or execute them manually below. Select **Body > raw > JSON** for requests with JSON. The collection captures generated IDs automatically; if testing manually, substitute the actual IDs returned by POST. Keep the customer until the feedback tests are complete.
 
-Current request examples:
+Current request examples at the #709 stage (for the new POST format, see #710 below):
 
 ```json
 {"name":"Sara"}
@@ -209,54 +210,54 @@ Current request examples:
 ### Postman testing checklist (46 requests)
 Testing completed successfully according to the project author’s confirmation on 3 December 2026. The table records the expected statuses as matched in local testing, rather than independently captured HTTP logs. Error messages, deletion confirmations and empty lists are covered by the checklist.
 
-| #    | HTTP   | Path              | JSON body                                                        | Expected        | Result (author-confirmed) |
-| ---: | ------ | ----------------- | ---------------------------------------------------------------- | --------------- | ------------------------- |
-| 1    | GET    | `/customers`      | —                                                                | 200 []          | Passed                    |
-| 2    | POST   | `/customers`      | `{"name":"Sara"}`                                                | 201             | Passed                    |
-| 3    | POST   | `/customers`      | `{"name":""}`                                                    | 400             | Passed                    |
-| 4    | POST   | `/customers`      | `{}`                                                             | 400             | Passed                    |
-| 5    | POST   | `/customers`      | No body                                                          | 400             | Passed                    |
-| 6    | GET    | `/customers/c1`   | —                                                                | 200             | Passed                    |
-| 7    | GET    | `/customers/c999` | —                                                                | 404             | Passed                    |
-| 8    | GET    | `/customers`      | —                                                                | 200             | Passed                    |
-| 9    | PATCH  | `/customers/c1`   | `{"name":"Sara Updated"}`                                        | 200             | Passed                    |
-| 10   | PATCH  | `/customers/c1`   | `{"name":" "}`                                                   | 400             | Passed                    |
-| 11   | PATCH  | `/customers/c1`   | `{}`                                                             | 400             | Passed                    |
-| 12   | PATCH  | `/customers/c1`   | No body                                                          | 400             | Passed                    |
-| 13   | PATCH  | `/customers/c999` | `{"name":"Sara"}`                                                | 404             | Passed                    |
-| 14   | GET    | `/feedbacks`      | —                                                                | 200 []          | Passed                    |
-| 15   | POST   | `/feedbacks`      | `{"customerId":"c1","comment":"Great","type":"PRAISE"}`          | 201             | Passed                    |
-| 16   | POST   | `/feedbacks`      | `{"customerId":"c1","comment":"","type":"PRAISE"}`               | 400             | Passed                    |
-| 17   | POST   | `/feedbacks`      | `{"customerId":"c1","type":"PRAISE"}`                            | 400             | Passed                    |
-| 18   | POST   | `/feedbacks`      | `{"customerId":"c1","comment":"Great"}`                          | 400             | Passed                    |
-| 19   | POST   | `/feedbacks`      | `{"customerId":"c999","comment":"Great","type":"PRAISE"}`        | 400             | Passed                    |
-| 20   | POST   | `/feedbacks`      | `{"customerId":"","comment":"Great","type":"PRAISE"}`            | 400             | Passed                    |
-| 21   | POST   | `/feedbacks`      | `{"comment":"Great","type":"PRAISE"}`                            | 400             | Passed                    |
-| 22   | POST   | `/feedbacks`      | `{"customerId":"c1","comment":"Great","type":"ANGRY"}`           | 400 (framework) | Passed                    |
-| 23   | POST   | `/feedbacks`      | No body                                                          | 400             | Passed                    |
-| 24   | GET    | `/feedbacks/f1`   | —                                                                | 200             | Passed                    |
-| 25   | GET    | `/feedbacks/f999` | —                                                                | 404             | Passed                    |
-| 26   | GET    | `/feedbacks`      | —                                                                | 200             | Passed                    |
-| 27   | PATCH  | `/feedbacks/f1`   | `{"comment":"Better","type":"SUGGESTION"}`                       | 200             | Passed                    |
-| 28   | PATCH  | `/feedbacks/f1`   | `{"customerId":"c1","comment":"Better again","type":"COMPLAIN"}` | 200             | Passed                    |
-| 29   | PATCH  | `/feedbacks/f1`   | `{"comment":" ","type":"PRAISE"}`                                | 400             | Passed                    |
-| 30   | PATCH  | `/feedbacks/f1`   | `{"type":"PRAISE"}`                                              | 400             | Passed                    |
-| 31   | PATCH  | `/feedbacks/f1`   | `{"comment":"Great"}`                                            | 400             | Passed                    |
-| 32   | PATCH  | `/feedbacks/f1`   | `{"comment":"Great","type":"ANGRY"}`                             | 400 (framework) | Passed                    |
-| 33   | PATCH  | `/feedbacks/f1`   | `{"customerId":"c999","comment":"Great","type":"PRAISE"}`        | 400             | Passed                    |
-| 34   | PATCH  | `/feedbacks/f1`   | `{"customerId":" ","comment":"Great","type":"PRAISE"}`           | 400             | Passed                    |
-| 35   | PATCH  | `/feedbacks/f1`   | No body                                                          | 400             | Passed                    |
-| 36   | PATCH  | `/feedbacks/f999` | `{"comment":"Great","type":"PRAISE"}`                            | 404             | Passed                    |
-| 37   | DELETE | `/feedbacks/f1`   | —                                                                | 202             | Passed                    |
-| 38   | DELETE | `/feedbacks/f1`   | —                                                                | 404             | Passed                    |
-| 39   | POST   | `/feedbacks`      | `{"customerId":"c1","comment":"Good","type":"PRAISE"}`           | 201             | Passed                    |
-| 40   | DELETE | `/feedbacks`      | —                                                                | 202             | Passed                    |
-| 41   | GET    | `/feedbacks`      | —                                                                | 200 []          | Passed                    |
-| 42   | DELETE | `/customers/c1`   | —                                                                | 202             | Passed                    |
-| 43   | DELETE | `/customers/c1`   | —                                                                | 404             | Passed                    |
-| 44   | POST   | `/customers`      | `{"name":"Batman"}`                                              | 201             | Passed                    |
-| 45   | DELETE | `/customers`      | —                                                                | 202             | Passed                    |
-| 46   | GET    | `/customers`      | —                                                                | 200 []          | Passed                    |
+| # | HTTP | Path | JSON body | Expected | Result (author-confirmed) |
+| ---: | --- | --- | --- | --- | --- |
+| 1 | GET | `/customers` | — | 200 [] | Passed |
+| 2 | POST | `/customers` | `{"name":"Sara"}` | 201 | Passed |
+| 3 | POST | `/customers` | `{"name":""}` | 400 | Passed |
+| 4 | POST | `/customers` | `{}` | 400 | Passed |
+| 5 | POST | `/customers` | No body | 400 | Passed |
+| 6 | GET | `/customers/c1` | — | 200 | Passed |
+| 7 | GET | `/customers/c999` | — | 404 | Passed |
+| 8 | GET | `/customers` | — | 200 | Passed |
+| 9 | PATCH | `/customers/c1` | `{"name":"Sara Updated"}` | 200 | Passed |
+| 10 | PATCH | `/customers/c1` | `{"name":" "}` | 400 | Passed |
+| 11 | PATCH | `/customers/c1` | `{}` | 400 | Passed |
+| 12 | PATCH | `/customers/c1` | No body | 400 | Passed |
+| 13 | PATCH | `/customers/c999` | `{"name":"Sara"}` | 404 | Passed |
+| 14 | GET | `/feedbacks` | — | 200 [] | Passed |
+| 15 | POST | `/feedbacks` | `{"customerId":"c1","comment":"Great","type":"PRAISE"}` | 201 | Passed |
+| 16 | POST | `/feedbacks` | `{"customerId":"c1","comment":"","type":"PRAISE"}` | 400 | Passed |
+| 17 | POST | `/feedbacks` | `{"customerId":"c1","type":"PRAISE"}` | 400 | Passed |
+| 18 | POST | `/feedbacks` | `{"customerId":"c1","comment":"Great"}` | 400 | Passed |
+| 19 | POST | `/feedbacks` | `{"customerId":"c999","comment":"Great","type":"PRAISE"}` | 400 | Passed |
+| 20 | POST | `/feedbacks` | `{"customerId":"","comment":"Great","type":"PRAISE"}` | 400 | Passed |
+| 21 | POST | `/feedbacks` | `{"comment":"Great","type":"PRAISE"}` | 400 | Passed |
+| 22 | POST | `/feedbacks` | `{"customerId":"c1","comment":"Great","type":"ANGRY"}` | 400 (framework) | Passed |
+| 23 | POST | `/feedbacks` | No body | 400 | Passed |
+| 24 | GET | `/feedbacks/f1` | — | 200 | Passed |
+| 25 | GET | `/feedbacks/f999` | — | 404 | Passed |
+| 26 | GET | `/feedbacks` | — | 200 | Passed |
+| 27 | PATCH | `/feedbacks/f1` | `{"comment":"Better","type":"SUGGESTION"}` | 200 | Passed |
+| 28 | PATCH | `/feedbacks/f1` | `{"customerId":"c1","comment":"Better again","type":"COMPLAIN"}` | 200 | Passed |
+| 29 | PATCH | `/feedbacks/f1` | `{"comment":" ","type":"PRAISE"}` | 400 | Passed |
+| 30 | PATCH | `/feedbacks/f1` | `{"type":"PRAISE"}` | 400 | Passed |
+| 31 | PATCH | `/feedbacks/f1` | `{"comment":"Great"}` | 400 | Passed |
+| 32 | PATCH | `/feedbacks/f1` | `{"comment":"Great","type":"ANGRY"}` | 400 (framework) | Passed |
+| 33 | PATCH | `/feedbacks/f1` | `{"customerId":"c999","comment":"Great","type":"PRAISE"}` | 400 | Passed |
+| 34 | PATCH | `/feedbacks/f1` | `{"customerId":" ","comment":"Great","type":"PRAISE"}` | 400 | Passed |
+| 35 | PATCH | `/feedbacks/f1` | No body | 400 | Passed |
+| 36 | PATCH | `/feedbacks/f999` | `{"comment":"Great","type":"PRAISE"}` | 404 | Passed |
+| 37 | DELETE | `/feedbacks/f1` | — | 202 | Passed |
+| 38 | DELETE | `/feedbacks/f1` | — | 404 | Passed |
+| 39 | POST | `/feedbacks` | `{"customerId":"c1","comment":"Good","type":"PRAISE"}` | 201 | Passed |
+| 40 | DELETE | `/feedbacks` | — | 202 | Passed |
+| 41 | GET | `/feedbacks` | — | 200 [] | Passed |
+| 42 | DELETE | `/customers/c1` | — | 202 | Passed |
+| 43 | DELETE | `/customers/c1` | — | 404 | Passed |
+| 44 | POST | `/customers` | `{"name":"Batman"}` | 201 | Passed |
+| 45 | DELETE | `/customers` | — | 202 | Passed |
+| 46 | GET | `/customers` | — | 200 [] | Passed |
 
 The written status-code checklist above documents both controllers, including successful updates, empty lists and the invalid enum. Screenshots or a written list in the PR satisfy the ticket’s evidence requirement.
 
@@ -276,4 +277,182 @@ Run `mvn clean test` and `mvn spring-boot:run` on the current project. The exist
 - [x] Maven build and server startup successful.
 - [x] Postman tests completed for both controllers; written results recorded above.
 - [x] Invalid `ANGRY` response documented; no blockers.
-- Pull request reference: use `Closes #709`
+- Pull request reference: use `Closes #709`.
+
+## 4. Ticket #710 — Customer ID in a Request Header
+
+### Objective and instructions
+- Move the customer ID from the POST feedback request body to the `X-Customer-Id` HTTP header.
+- Keep only `comment` and `type` in the feedback creation request DTO.
+- Keep the feedback response DTO unchanged so that the response includes the linked customer ID.
+- Return 201 for successful creation and 400 with clear messages for missing or blank headers, unknown customers, missing or blank comments and missing types.
+- Preserve the existing GET, PATCH and DELETE endpoint behavior.
+- Continue in the existing Maven Spring Boot project, using in-memory storage, text IDs and plain `if` checks.
+- Read the official Spring documentation, practise writing the basic syntax independently and record actual Postman observations as required by the trainer.
+
+### Implementation in PR #850
+| File | Changes |
+| --- | --- |
+| `dto/FeedbackRequest.java` | Removed `customerId` from the creation DTO and constructor; retained `comment` and `type`; added the nested `UpdateRequest` class for PATCH. |
+| `controller/FeedbackController.java` | Added header binding, updated validation and registration to use the header ID, and changed the PATCH parameter type to `FeedbackRequest.UpdateRequest`. |
+
+Two existing Java files were modified. No new Java files or dependencies were added, and no Java files were deleted. Models, services, response DTOs, customer endpoints and existing unit tests remain unchanged.
+
+The original POST and PATCH handlers shared `FeedbackRequest`. Removing `customerId` would have broken the existing PATCH logic. The nested `UpdateRequest` extends `FeedbackRequest` and adds `customerId`, preserving the existing PATCH request fields and customer reassignment behavior without adding a separate file. The POST DTO still contains only `comment` and `type`.
+
+The project retains its existing `customerId` field in the feedback model and response DTO instead of renaming it to `belongsToId` (the name used in the trainer's example). The customer ID is no longer read from the body in the POST handler. The response still includes the customer ID, and the existing service validates and stores the customer association.
+
+### Reading request headers in Spring
+`@PathVariable` obtains a value from the URL, `@RequestBody` obtains data from the body, and `@RequestHeader` obtains a value from an HTTP header. The POST handler binds the `X-Customer-Id` header to the String parameter `headerCustomerId`. The annotation's `required = false` option allows the method to handle a missing header itself instead of letting Spring reject it before the controller executes. The header is still mandatory under the API contract: the method checks for null and blank values and returns a custom 400 response.
+
+Sources: [Spring MVC — RequestHeader](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods/requestheader.html), [RequestHeader annotation reference](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/bind/annotation/RequestHeader.html).
+
+### Automatically generated Postman headers
+Three typical automatically generated headers to inspect in the Postman Headers tab:
+
+| Header | Example value | Purpose |
+| --- | --- | --- |
+| `Content-Type` | `application/json` | Indicates that the body contains JSON (when raw JSON is selected). |
+| `Accept` | `*/*` | Indicates the response media types the client accepts. |
+| `User-Agent` | `PostmanRuntime/...` | Identifies the HTTP client. |
+
+Actual header values observed in Postman: **Pending confirmation**. Check the automatically generated/hidden headers and record the values actually sent.
+
+### Previous and current POST request contract
+Previous #709 body:
+
+```json
+{"customerId":"c1","comment":"Excellent service","type":"PRAISE"}
+```
+
+Current #710 request:
+
+```http
+POST /feedbacks
+Content-Type: application/json
+X-Customer-Id: c1
+```
+
+```json
+{"comment":"Excellent service","type":"PRAISE"}
+```
+
+Expected response: `201 Created` (example IDs on a fresh application):
+
+```json
+{
+    "id": "f1",
+    "customerId": "c1",
+    "comment": "Excellent service",
+    "type": "PRAISE",
+    "message": "Feedback created",
+    "messageType": "Success"
+}
+```
+
+### Status codes and validation
+| Case | Expected status | Response message |
+| --- | --- | --- |
+| Valid header and body | 201 Created | Feedback created |
+| Missing header | 400 Bad Request | X-Customer-Id header is required |
+| Blank header | 400 Bad Request | X-Customer-Id header is required |
+| Unknown customer ID (`c999`) | 400 Bad Request | Customer c999 does not exist |
+| Missing body | 400 Bad Request | Request body is required |
+| Missing or blank comment | 400 Bad Request | Comment is required |
+| Missing type | 400 Bad Request | Feedback type is required |
+
+The unknown customer in a POST header is invalid request data and returns 400, not 404. Existing URL-based resource lookups retain their 404 behavior.
+
+### Header name case sensitivity
+HTTP header names are case-insensitive. Sending `x-customer-id: c1` instead of `X-Customer-Id: c1` with a valid body is expected to return 201 and link the feedback to `c1`. This does not mean that customer ID values themselves are case-insensitive.
+
+Source: [RFC 9110, section 5.1 — Field Names](https://www.rfc-editor.org/rfc/rfc9110.html#section-5.1).
+
+Actual lowercase-header result: **Pending confirmation**.
+
+### Default Spring missing-header behavior
+With the default required-header configuration (or `required = true`), Spring is expected to reject a request without the required header before the controller method runs, with HTTP 400 and a `MissingRequestHeaderException`. A typical Spring Boot error response contains `timestamp`, `status`, `error` and `path`, but the exact response body depends on application configuration.
+
+To record the required observation, temporarily set the header to required, restart the application, send a valid JSON body without the header, and copy the actual status and response body. Restore `required = false` and restart before continuing the final tests.
+
+Actual default response status and body: **Pending confirmation**.
+
+With `required = false`, a missing header reaches the controller as null. The existing manual check is expected to return 400 with a `FeedbackResponse` containing the message `X-Customer-Id header is required` and `messageType: Error`. Blank headers use the same response.
+
+### Extra observation — conflicting customer IDs
+Create two customers and send `X-Customer-Id: c1` with the following body:
+
+```json
+{"comment":"Testing customer association","type":"PRAISE","belongsToId":"c2"}
+```
+
+Repeat with `customerId` instead of `belongsToId` in the body. With the usual Spring Boot Jackson unknown-field handling, the extra field is ignored because the POST DTO contains neither field. The feedback is expected to be linked to `c1` from the header, never to `c2` from the body. If the application rejects unknown JSON fields, record that actual response instead.
+
+Actual result for `belongsToId`: **Pending confirmation**.
+Actual result for `customerId`: **Pending confirmation**.
+
+### Run and test in Postman
+From the existing project directory:
+
+```bash
+mvn clean test
+mvn spring-boot:run
+```
+
+Base URL: `http://localhost:8080`. Create two customers using POST `/customers` with `{"name":"Ahmed"}` and `{"name":"Salim"}`, then verify their IDs using GET `/customers`. In a fresh application the IDs are expected to be `c1` and `c2`. Substitute the actual IDs returned by the API. Select Body > raw > JSON, and enter the customer header in the Headers tab. For a missing-header test, untick the header. For a blank-header test, keep it enabled but empty.
+
+### Postman testing checklist (#710)
+The following are expected results based on the code in PR #850, not recorded test outcomes. Replace Pending with the actual status and result after testing. Header values in this table refer to `X-Customer-Id` unless otherwise specified. Keep successful feedback IDs for the later GET/PATCH/DELETE requests.
+
+| # | HTTP | Path | Customer header | JSON body | Expected | Actual |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | POST | `/customers` | — | `{"name":"Ahmed"}` | 201 | Pending |
+| 2 | POST | `/customers` | — | `{"name":"Salim"}` | 201 | Pending |
+| 3 | GET | `/customers` | — | — | 200 | Pending |
+| 4 | POST | `/feedbacks` | `c1` | `{"comment":"Excellent service","type":"PRAISE"}` | 201; customerId c1 | Pending |
+| 5 | POST | `/feedbacks` | Not sent | `{"comment":"Excellent service","type":"PRAISE"}` | 400 | Pending |
+| 6 | POST | `/feedbacks` | Empty | `{"comment":"Excellent service","type":"PRAISE"}` | 400 | Pending |
+| 7 | POST | `/feedbacks` | `c999` | `{"comment":"Excellent service","type":"PRAISE"}` | 400 | Pending |
+| 8 | POST | `/feedbacks` | `c1` | `{"type":"PRAISE"}` | 400 | Pending |
+| 9 | POST | `/feedbacks` | `c1` | `{"comment":"","type":"PRAISE"}` | 400 | Pending |
+| 10 | POST | `/feedbacks` | `c1` | `{"comment":"   ","type":"PRAISE"}` | 400 | Pending |
+| 11 | POST | `/feedbacks` | `c1` | `{"comment":"Excellent service"}` | 400 | Pending |
+| 12 | POST | `/feedbacks` | `c1` | No body | 400 | Pending |
+| 13 | POST | `/feedbacks` | `x-customer-id: c1` | `{"comment":"Lowercase header","type":"PRAISE"}` | 201; customerId c1 | Pending |
+| 14 | POST | `/feedbacks` | `c1` | `{"comment":"Conflict test","type":"PRAISE","belongsToId":"c2"}` | 201; customerId c1 (see observation) | Pending |
+| 15 | POST | `/feedbacks` | `c1` | `{"comment":"Conflict test","type":"PRAISE","customerId":"c2"}` | 201; customerId c1 (see observation) | Pending |
+| 16 | GET | `/feedbacks` | — | — | 200; correct customer associations | Pending |
+| 17 | GET | `/feedbacks/f1` | — | — | 200 | Pending |
+| 18 | PATCH | `/feedbacks/f1` | — | `{"comment":"Updated comment","type":"SUGGESTION"}` | 200; retain existing customer | Pending |
+| 19 | PATCH | `/feedbacks/f1` | — | `{"customerId":"c2","comment":"Updated comment","type":"SUGGESTION"}` | 200; customerId c2 | Pending |
+| 20 | PATCH | `/feedbacks/f1` | — | `{"customerId":"c999","comment":"Updated comment","type":"PRAISE"}` | 400 | Pending |
+| 21 | DELETE | `/feedbacks/f1` | — | — | 202 | Pending |
+| 22 | GET | `/feedbacks/f1` | — | — | 404 | Pending |
+| 23 | DELETE | `/feedbacks` | — | — | 202 | Pending |
+| 24 | GET | `/feedbacks` | — | — | 200 [] | Pending |
+
+Include screenshots or a written list of actual requests and statuses in the PR, showing at least the successful 201, missing-header 400, unknown-customer 400 and invalid-body 400 cases, with the header sent visible. The #709 table remains a historical record and uses the previous POST body format.
+
+### Build & Blockers (#710)
+- Maven build and existing tests: **Pending confirmation**.
+- Spring Boot startup: **Pending confirmation**.
+- Postman testing: **Pending confirmation**.
+- Blockers: No runtime blockers have been reported so far; confirm after testing. If no blockers occur, record `No blockers`; otherwise record the exact error text.
+- Implementation challenge: the POST and PATCH endpoints previously shared one DTO. Removing its customer ID required preserving the old PATCH contract using a nested update DTO. Personal learning reflection (including what was harder than expected): pending the project author's own observation.
+
+### Completion and submission (#710)
+- Branch: `feature/710-mutasim-customer-id-header`.
+- Project: `experiments_area/from_mutasim/DeskAPIs/`.
+- [x] Two Java changes present in PR #850.
+- [x] POST DTO contains only comment and type; controller reads customer ID from the required header name.
+- [x] Manual header validation and existing body validation implemented.
+- [x] Response DTO and other endpoint logic retained; PATCH parameter type adapted to preserve its request contract.
+- [ ] Maven build and startup verified.
+- [ ] All required Postman cases and regression tests verified.
+- [ ] Actual header observations, default Spring response, conflicting-ID result and blockers recorded.
+- [ ] Independent syntax-writing requirement addressed.
+- [ ] PR includes actual test evidence and references #682 and #709.
+- Pull request reference: `Closes #710`.
+- Related issues: #682 and #709.
+
+Sources: [Issue #710 — instructions](https://github.com/CodelineAtyab/RedStackExperimentProject/issues/710), [PR #850 — implementation](https://github.com/CodelineAtyab/RedStackExperimentProject/pull/850/changes), [PR #836 — previous implementation](https://github.com/CodelineAtyab/RedStackExperimentProject/pull/836/changes).
