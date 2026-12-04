@@ -1,5 +1,7 @@
-
 package com.RedStack.DeskAPIs.config;
+
+import com.RedStack.DeskAPIs.security.ApiUserStore;
+import jakarta.servlet.DispatcherType;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -7,11 +9,8 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.core.userdetails.User;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
@@ -23,33 +22,53 @@ public class SecurityConfig {
     }
 
     @Bean
-    public InMemoryUserDetailsManager apiUsers(PasswordEncoder encoder) {
-        UserDetails adminUser = User.withUsername("admin")
-                .password(encoder.encode("admin123"))
-                .roles("ADMIN")
-                .build();
-
-        UserDetails customerUser = User.withUsername("customer")
-                .password(encoder.encode("customer123"))
-                .roles("CUSTOMER")
-                .build();
-
-        return new InMemoryUserDetailsManager(adminUser, customerUser);
+    public ApiUserStore apiUsers(PasswordEncoder encoder) {
+        return new ApiUserStore(encoder);
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http) throws Exception {
+
         http.csrf(csrf -> csrf.disable());
+
         http.formLogin(form -> form.disable());
-        http.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
+
+        http.sessionManagement(session ->
+                session.sessionCreationPolicy(
+                        SessionCreationPolicy.STATELESS));
 
         http.authorizeHttpRequests(requests -> requests
-                .requestMatchers(HttpMethod.DELETE, "/feedbacks", "/feedbacks/**").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.GET, "/feedbacks", "/feedbacks/**").hasAnyRole("ADMIN", "CUSTOMER")
-                .requestMatchers(HttpMethod.POST, "/feedbacks").hasAnyRole("ADMIN", "CUSTOMER")
-                .anyRequest().authenticated());
+
+                .dispatcherTypeMatchers(DispatcherType.ERROR)
+                .permitAll()
+
+                // Customers can only access their own profile.
+                .requestMatchers(
+                        HttpMethod.GET, "/customers/profile")
+                .hasRole("CUSTOMER")
+
+                // Customer management is restricted to the admin.
+                .requestMatchers("/customers", "/customers/**")
+                .hasRole("ADMIN")
+
+                // Admin and maintainer can read feedback.
+                .requestMatchers(
+                        HttpMethod.GET, "/feedbacks", "/feedbacks/**")
+                .hasAnyRole("ADMIN", "MAINTAINER")
+
+                // Admin and customers can submit feedback.
+                .requestMatchers(HttpMethod.POST, "/feedbacks")
+                .hasAnyRole("ADMIN", "CUSTOMER")
+
+                // Remaining feedback management belongs to the admin.
+                .requestMatchers("/feedbacks", "/feedbacks/**")
+                .hasRole("ADMIN")
+
+                .anyRequest().denyAll());
 
         http.httpBasic(Customizer.withDefaults());
+
         return http.build();
     }
 }
