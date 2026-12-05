@@ -2,6 +2,7 @@ package com.example.empapi.controller;
 
 import com.example.empapi.dto.FeedbackRequest;
 import com.example.empapi.dto.FeedbackResponse;
+import com.example.empapi.model.Customer;
 import com.example.empapi.model.Feedback;
 import com.example.empapi.service.CustomerService;
 import com.example.empapi.service.FeedbackService;
@@ -39,7 +40,7 @@ public class FeedbackController {
     public ResponseEntity<List<FeedbackResponse>> getAllFeedback() {
         List<FeedbackResponse> responses = feedbackService.findAll().stream()
                 .map((feedback) -> new FeedbackResponse(
-                        feedback.getId(), feedback.getCustomerId(), feedback.getText(),
+                        feedback.getId(), feedback.getCustomer().getId(), feedback.getText(),
                         feedback.getRating(), feedback.getType()))
                 .toList();
         return ResponseEntity.ok(responses);
@@ -55,7 +56,7 @@ public class FeedbackController {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(notFound);
         }
         FeedbackResponse response = new FeedbackResponse(
-                feedback.getId(), feedback.getCustomerId(), feedback.getText(),
+                feedback.getId(), feedback.getCustomer().getId(), feedback.getText(),
                 feedback.getRating(), feedback.getType())
                 .setMessage("Feedback exists");
         return ResponseEntity.ok(response);
@@ -86,17 +87,18 @@ public class FeedbackController {
                     .setMessage("type is required");
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(badRequest);
         }
-        if (customerService.findById(customerId) == null) {
+        Customer customer = customerService.findById(customerId);
+        if (customer == null) {
             FeedbackResponse badRequest = new FeedbackResponse(null, null, null, 0, null)
                     .setMessage("customer " + customerId + " does not exist");
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(badRequest);
         }
 
-        Feedback feedback = new Feedback(customerId, request.text, request.rating, request.type);
+        Feedback feedback = new Feedback(customer, request.text, request.rating, request.type);
         Feedback saved = feedbackService.create(feedback);
 
         FeedbackResponse created = new FeedbackResponse(
-                saved.getId(), saved.getCustomerId(), saved.getText(), saved.getRating(), saved.getType())
+                saved.getId(), saved.getCustomer().getId(), saved.getText(), saved.getRating(), saved.getType())
                 .setMessage("Created");
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
@@ -128,7 +130,7 @@ public class FeedbackController {
 
         Feedback updated = feedbackService.update(id, request.text, request.rating, request.type);
         FeedbackResponse response = new FeedbackResponse(
-                updated.getId(), updated.getCustomerId(), updated.getText(), updated.getRating(), updated.getType())
+                updated.getId(), updated.getCustomer().getId(), updated.getText(), updated.getRating(), updated.getType())
                 .setMessage("Updated");
         return ResponseEntity.ok(response);
     }
