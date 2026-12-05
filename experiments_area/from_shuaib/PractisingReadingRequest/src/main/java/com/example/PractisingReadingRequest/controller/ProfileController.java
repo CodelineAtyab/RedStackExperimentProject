@@ -10,15 +10,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Map;
-
 @RestController
 public class ProfileController {
-
-    private static final Map<String, String> CUSTOMER_IDS = Map.of(
-            "customer1", "C001",
-            "customer2", "C002"
-    );
 
     private final CustomerService customerService;
 
@@ -29,17 +22,11 @@ public class ProfileController {
     @GetMapping("/customers/profile")
     @PreAuthorize("hasRole('CUSTOMER')")
     public ResponseEntity<CustomerResponse> getProfile(Authentication authentication) {
-        String customerId = CUSTOMER_IDS.get(authentication.getName());
+        Customer customer = customerService.findByUsername(authentication.getName());
 
-        if (customerId == null) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                    .body(new CustomerResponse(null, null).setMessage("this user has no customer profile"));
-        }
-
-        Customer customer = customerService.findById(customerId);
         if (customer == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(new CustomerResponse(customerId, null).setMessage("customer not found"));
+                    .body(new CustomerResponse(null, null).setMessage("this user has no customer profile"));
         }
 
         return ResponseEntity.ok(
