@@ -13,11 +13,14 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import com.redstack.employeeApi.CustomerUserStore;
 import org.springframework.security.core.Authentication;
 
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+
 import java.util.ArrayList;
 import java.util.List;
 
 @RestController
 @RequestMapping("/feedbacks")
+@SecurityRequirement(name = "basicAuth")
 public class FeedbackController {
 
     @Autowired

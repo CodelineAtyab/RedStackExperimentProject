@@ -14,11 +14,14 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.security.access.prepost.PreAuthorize;
 
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+
 import java.util.ArrayList;
 import java.util.List;
 
 @RestController
 @RequestMapping("/customers")
+@SecurityRequirement(name = "basicAuth")
 public class CustomerController {
 
     @Autowired
@@ -29,7 +32,7 @@ public class CustomerController {
     private CustomerUserStore customerUserStore;
 
     //Get all customers
-    @PreAuthorize("hasRolde('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping
     public ResponseEntity<?> getAllCustomers() {
 
@@ -49,7 +52,7 @@ public class CustomerController {
     }
     // Get the logged-in customer's profile
     @GetMapping("/profile")
-    @PreAuthorize("hasRole('ADMIN,CUSTOMER')")
+    @PreAuthorize("hasAnyRole('ADMIN','CUSTOMER')")
     public ResponseEntity<?> getCustomerProfile(Authentication authentication) {
         // Get the logged-in username
         String username = authentication.getName();
