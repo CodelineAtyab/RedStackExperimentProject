@@ -1,51 +1,51 @@
 package com.abdullah.employees.service;
 
 import com.abdullah.employees.Employee;
+import com.abdullah.employees.repository.EmployeeRepository;
 
-import java.util.ArrayList;
+import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class EmployeeService {
 
-    private ArrayList<Employee> employees = new ArrayList<>();
+    private final EmployeeRepository employees;
 
-    public Employee addEmployee(Employee employee) {
-        employees.add(employee);
-        return employee;
+    public EmployeeService(EmployeeRepository employees) {
+        this.employees = employees;
     }
 
-    public ArrayList<Employee> getAllEmployees() {
-        return employees;
+    public Employee addEmployee(Employee employee) {
+        return employees.save(employee);
+    }
+
+    public List<Employee> getAllEmployees() {
+        return employees.findAll();
     }
 
     public Employee getEmployee(String id) {
-        return employees.stream()
-                .filter(employee -> id.equals(employee.getId()))
-                .findFirst()
-                .orElse(null);
+        return employees.findById(id).orElse(null);
     }
 
+    @Transactional
     public Employee updateEmployee(String id, Employee updatedEmployee) {
         Employee employee = getEmployee(id);
-
         if (employee == null) {
             return null;
         }
-
         employee.setName(updatedEmployee.getName());
-        return employee;
+        return employees.save(employee);
     }
 
+    @Transactional
     public boolean deleteEmployee(String id) {
         Employee employee = getEmployee(id);
-
         if (employee == null) {
             return false;
         }
-
-        employees.remove(employee);
+        employees.delete(employee);
         return true;
     }
 
@@ -53,8 +53,7 @@ public class EmployeeService {
         if (!"true".equals(confirm)) {
             return false;
         }
-
-        employees.clear();
+        employees.deleteAllInBatch();
         return true;
     }
 }
