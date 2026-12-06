@@ -1,13 +1,17 @@
 package com.example.empapi.service;
 
+import com.example.empapi.enums.FeedbackType;
 import com.example.empapi.model.Customer;
+import com.example.empapi.model.Feedback;
 import com.example.empapi.repository.CustomerRepository;
+import com.example.empapi.repository.FeedbackRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -24,6 +28,9 @@ class CustomerServiceTest {
 
     @Mock
     private CustomerRepository customerRepository;
+
+    @Mock
+    private FeedbackRepository feedbackRepository;
 
     @InjectMocks
     private CustomerService customerService;
@@ -55,6 +62,24 @@ class CustomerServiceTest {
     }
 
     @Test
+    void findByCodeReturnsTheMatchingCustomer() {
+        Customer sara = new Customer("Sara");
+        sara.setCode("C001");
+        Customer noor = new Customer("Noor");
+        noor.setCode("C002");
+        when(customerRepository.findAll()).thenReturn(List.of(sara, noor));
+
+        assertSame(noor, customerService.findByCode("C002"));
+    }
+
+    @Test
+    void findByCodeReturnsNullWhenMissing() {
+        when(customerRepository.findAll()).thenReturn(List.of());
+
+        assertNull(customerService.findByCode("C999"));
+    }
+
+    @Test
     void updateChangesTheName() {
         Customer customer = new Customer("Sara");
         when(customerRepository.findById("id1")).thenReturn(Optional.of(customer));
@@ -81,10 +106,19 @@ class CustomerServiceTest {
     }
 
     @Test
-    void deleteRemovesTheCustomer() {
+    void deleteRemovesTheCustomerAndTheirFeedback() {
+        Customer sara = new Customer("Sara");
+        sara.setId("id1");
+        Customer noor = new Customer("Noor");
+        noor.setId("id2");
+        Feedback saraFeedback = new Feedback(sara, "Great", 5, FeedbackType.PRAISE);
+        Feedback noorFeedback = new Feedback(noor, "Slow", 2, FeedbackType.COMPLAIN);
         when(customerRepository.existsById("id1")).thenReturn(true);
+        when(feedbackRepository.findAll()).thenReturn(List.of(saraFeedback, noorFeedback));
 
         assertTrue(customerService.delete("id1"));
+
+        verify(feedbackRepository).deleteAll(List.of(saraFeedback));
         verify(customerRepository).deleteById("id1");
     }
 }

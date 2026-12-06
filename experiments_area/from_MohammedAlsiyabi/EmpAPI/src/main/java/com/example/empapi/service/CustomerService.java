@@ -1,7 +1,9 @@
 package com.example.empapi.service;
 
 import com.example.empapi.model.Customer;
+import com.example.empapi.model.Feedback;
 import com.example.empapi.repository.CustomerRepository;
+import com.example.empapi.repository.FeedbackRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -12,6 +14,9 @@ public class CustomerService {
 
     @Autowired
     private CustomerRepository customerRepository;
+
+    @Autowired
+    private FeedbackRepository feedbackRepository;
 
     public Customer create(Customer customer) {
         return customerRepository.save(customer);
@@ -26,7 +31,10 @@ public class CustomerService {
     }
 
     public Customer findByCode(String code) {
-        return customerRepository.findByCode(code);
+        return customerRepository.findAll().stream()
+                .filter((customer) -> code.equals(customer.getCode()))
+                .findFirst()
+                .orElse(null);
     }
 
     public Customer update(String id, String name) {
@@ -42,11 +50,16 @@ public class CustomerService {
         if (!customerRepository.existsById(id)) {
             return false;
         }
+        List<Feedback> customerFeedback = feedbackRepository.findAll().stream()
+                .filter((feedback) -> feedback.getCustomer().getId().equals(id))
+                .toList();
+        feedbackRepository.deleteAll(customerFeedback);
         customerRepository.deleteById(id);
         return true;
     }
 
     public void deleteAll() {
+        feedbackRepository.deleteAll();
         customerRepository.deleteAll();
     }
 }
