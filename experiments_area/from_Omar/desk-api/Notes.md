@@ -187,24 +187,21 @@ All status codes and role restrictions behaved as expected.
 
 # Ticket #832 Notes — Feedback Portal API Migration (Swagger UI, JPA & Oracle Free DB)
 
-## 1. Overview & Goal
-Migrated the Feedback Portal API from volatile in-memory `ArrayList` storage to a persistent **Oracle Free DB** backend using **Spring Data JPA** and **Hibernate**, while exposing interactive API documentation via **Swagger UI** (`/docs`) and verifying end-to-end persistence across application restarts.
+# Notes
 
----
+## Database & Persistence
+- Connected the Feedback Portal API to Oracle Free DB (`FREEPDB1`) at `localhost:1521/FREEPDB1` using the `desk` user and `oracle.jdbc.OracleDriver`.
+- Set `spring.jpa.hibernate.ddl-auto=update` so tables stay intact and saved rows persist across restarts instead of being wiped with `create`.
+- Kept `spring.jpa.show-sql=true` enabled to see SQL queries during development.
 
-## 2. Database & Environment Configuration
-* **Database Engine:** Oracle Free DB running in Docker on `localhost:1521` (pluggable database service `FREEPDB1`, user `desk`).
-* **SQL Client Verification:** Connected and inspected schema tables and persisted rows via **DbVisualizer**.
-* **Application Properties (`src/main/resources/application.properties`):**
-  ```properties
-  server.port=8091
-  springdoc.swagger-ui.path=/docs
-  spring.datasource.url=jdbc:oracle:thin:@localhost:1521/FREEPDB1
-  spring.datasource.username=desk
-  spring.datasource.password=desk
-  spring.datasource.driver-class-name=oracle.jdbc.OracleDriver
-  spring.jpa.hibernate.ddl-auto=update
-  spring.jpa.show-sql=true
+## Entities & Services
+- Kept `Customer` and `Feedback` annotations simple (`@GeneratedValue(strategy = GenerationType.UUID)`, plain `@ManyToOne` without `FetchType.LAZY`, and no `updatable = false`).
+- Removed helper logic that builds a fake `Customer` from an ID alone, and removed `try/catch` blocks around `NoSuchElementException` in favor of `.orElseThrow(...)` and `existsById(...)`.
+- Let Hibernate/Oracle generate IDs on creation instead of generating IDs manually from list sizes.
+
+## Controllers & Tests
+- Updated `CustomerController` and `FeedbackController` to pass `null` for generated IDs on create and avoid `try/catch` wrappers around `NoSuchElementException`.
+- Replaced verbose repository stubs in `CustomerServiceTest` and `FeedbackServiceTest` with lightweight `Proxy`-based in-memory fakes backed by `HashMap`s.
 
 ## Blockers & Findings
 - Downgraded `springdoc-openapi-starter-webmvc-ui` from `2.8.15` to `2.6.0` for compatibility with Spring Boot `3.3.5` / Spring Framework `6.1.14` (resolving `java.lang.NoClassDefFoundError: org/springframework/web/servlet/resource/LiteWebJarsResourceResolver`).
