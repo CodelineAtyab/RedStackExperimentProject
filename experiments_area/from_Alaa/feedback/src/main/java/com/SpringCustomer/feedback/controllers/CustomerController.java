@@ -7,7 +7,6 @@ import com.SpringCustomer.feedback.dto.CustomerResponse;
 import com.SpringCustomer.feedback.services.UserAccountService;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -39,7 +38,8 @@ public class CustomerController {
                 ))
                 .toList();
 
-        return ResponseEntity.status(HttpStatus.OK).body(customers);
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(customers);
     }
 
     // GET - Get a specific customer
@@ -68,7 +68,8 @@ public class CustomerController {
                 null
         ).setMessage("Customer found successfully");
 
-        return ResponseEntity.status(HttpStatus.OK).body(response);
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(response);
     }
 
     // POST - Register a new customer
@@ -150,7 +151,8 @@ public class CustomerController {
                 null
         ).setMessage("Customer updated successfully");
 
-        return ResponseEntity.status(HttpStatus.OK).body(response);
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(response);
     }
 
     // DELETE - Delete a specific customer
@@ -158,51 +160,41 @@ public class CustomerController {
     public ResponseEntity<String> deleteSpecific(
             @PathVariable String id) {
 
-        try {
+        // Check if customer exists
+        if (!customerService.customerExists(id)) {
 
-            Boolean deleted = customerService.deleteSpecific(id);
-
-            if (!deleted) {
-                return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                        .body("Customer not found");
-            }
-
-            return ResponseEntity.status(HttpStatus.ACCEPTED)
-                    .body("Customer deleted successfully");
-
-        } catch (IllegalStateException e) {
-
-            return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body(e.getMessage());
-
-        } catch (DataIntegrityViolationException e) {
-
-            return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body("Customer has related database records");
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body("Customer not found");
         }
+
+        Boolean deleted = customerService.deleteSpecific(id);
+
+        // Check if deletion was successful
+        if (!deleted) {
+
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body("Customer has related feedback");
+        }
+
+        return ResponseEntity.status(HttpStatus.ACCEPTED)
+                .body("Customer deleted successfully");
     }
 
     // DELETE - Delete all customers
     @DeleteMapping
     public ResponseEntity<String> deleteAll() {
 
-        try {
+        Boolean deleted = customerService.deleteAll();
 
-            customerService.deleteAll();
-
-            return ResponseEntity.status(HttpStatus.ACCEPTED)
-                    .body("All customers deleted successfully");
-
-        } catch (IllegalStateException e) {
+        // Check if deletion was successful
+        if (!deleted) {
 
             return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body(e.getMessage());
-
-        } catch (DataIntegrityViolationException e) {
-
-            return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body("Customers have related database records");
+                    .body("Customers have related feedback");
         }
+
+        return ResponseEntity.status(HttpStatus.ACCEPTED)
+                .body("All customers deleted successfully");
     }
 
     // GET - Profile endpoint
@@ -246,6 +238,7 @@ public class CustomerController {
                 "Profile retrieved successfully"
         );
 
-        return ResponseEntity.status(HttpStatus.OK).body(response);
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(response);
     }
 }
