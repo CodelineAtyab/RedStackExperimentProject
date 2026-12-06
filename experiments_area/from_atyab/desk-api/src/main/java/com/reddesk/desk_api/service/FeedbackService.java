@@ -35,6 +35,10 @@ public class FeedbackService {
         return feedbackRepository.findById(id).orElse(null);
     }
 
+    public List<String> getAllCommentsOnAllFeedbacks() {
+        return feedbackRepository.getAllFeedbackComments();
+    }
+
     public Feedback createFeedback(String comment, FeedbackType type, Customer givenBy) {
         return feedbackRepository.save(new Feedback(comment, type, givenBy));
     }
