@@ -1,36 +1,42 @@
-# Part 1 – Swagger UI API Testing
+## Part 2 – JPA Entity and Repository Setup
 
-## Testing Environment
-- **Application:** Feedback Portal API
-- **Testing tool:** Swagger UI
-- **Interface:** `http://localhost:8080/swagger-ui/index.html`
+### Customer Entity
+- Added `@Entity`.
+- Added UUID-generated String primary key using `@GeneratedValue(strategy = GenerationType.UUID)`.
+- Mapped to the `customers` table.
 
-## Test Results
+### Feedback Entity
+- Added `@Entity`.
+- Added UUID-generated String primary key.
+- Added `@ManyToOne` relationship with Customer.
+- Added `@JoinColumn(name = "customer_id")`.
+- Added `@Enumerated(EnumType.STRING)` for `FeedbackType`.
+- Renamed message column to `feedback_message`.
 
-| # | Test Case | HTTP Method | Expected Status | Actual Status | Result |
-|---|---|---|---|---|---|
-| 1 | Get all customers | GET | 200 | 200 | PASS |
-| 2 | Get customer by ID (C001) | GET | 200 | 200 | PASS |
-| 3 | Create a customer | POST | 201 | 201 | PASS |
-| 4 | Update customer name | PUT | 200 | 200 | PASS |
-| 5 | Delete customer | DELETE | 202 | 202 | PASS |
-| 6 | Get all feedback | GET | 200 | 200 | PASS |
-| 7 | Submit feedback | POST | 201 | 201 | PASS |
+### Repositories
+- Created `CustomerRepository` extending `JpaRepository<Customer, String>`.
+- Created `FeedbackRepository` extending `JpaRepository<Feedback, String>`.
 
-## Testing Summary
+### Enum Values Preserved
+- `PRAISE`
+- `COMPLAIN`
+- `SUGGESTION`
 
-- Total test cases: 7
-- Passed: 7
-- Failed: 0
+### Database Configuration and Testing
+- Configured Oracle Free Database using Docker.
+- Added Spring Data JPA and Oracle JDBC dependencies.
+- Configured datasource connection in `application.properties`.
+- Enabled Hibernate SQL logging using `spring.jpa.show-sql=true`.
+- Tested `ddl-auto=create`: existing data disappeared after restarting the application.
+- Changed `ddl-auto` to `update`.
+- Tested persistence: customer Salma remained in the database after restarting the application.
 
-All seven API operations were tested successfully using Swagger UI.
+### API Testing
+- Tested customer and feedback endpoints using Swagger UI.
+- Tested every endpoint using Postman.
+- Verified customer creation, retrieval, updating and deletion.
+- Verified feedback creation and retrieval.
+- Confirmed successful HTTP responses.
 
-## Blocker
-
-Postman OpenAPI import was not completed. Swagger UI was used as the primary API testing tool instead.
-
-## Conclusion
-
-The existing Feedback Portal API endpoints are responding successfully. Part 1 API testing is complete using Swagger UI.
-
-**Note:** Trainer approval is still needed if Postman import is a mandatory submission requirement.
+**Current Hibernate configuration:**
+`spring.jpa.hibernate.ddl-auto=update`

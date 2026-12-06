@@ -1,3 +1,4 @@
+
 package org.example.tests;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -5,44 +6,71 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.util.List;
 import java.util.Optional;
 
+import org.example.Customer;
 import org.example.Feedback;
 import org.example.enums.FeedbackType;
+import org.example.repo.CustomerRepository;
+import org.example.repo.FeedbackRepository;
 import org.example.services.FeedbackService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 
 class FeedbackServiceTest {
 
     private FeedbackService feedbackService;
+    private FeedbackRepository feedbackRepository;
+    private CustomerRepository customerRepository;
 
     @BeforeEach
     void setUp() {
-        // plain new: Spring does not run, so the @Autowired CustomerService stays null.
-        // That is why customerExists(...) is NOT tested here (see NOTES.md).
-        feedbackService = new FeedbackService();
+        feedbackRepository = Mockito.mock(FeedbackRepository.class);
+        customerRepository = Mockito.mock(CustomerRepository.class);
+
+        feedbackService = new FeedbackService(
+                feedbackRepository,
+                customerRepository
+        );
     }
 
     // ---------- CREATE ----------
 
     @Test
-    void create_newFeedback_addsToList() {
-        feedbackService.create(new Feedback("f1", "Great service", FeedbackType.PRAISE, "c1"));
+    void create_newFeedback_returnsSavedFeedback() {
+        Customer customer = new Customer("c1", "Customer One");
 
-        assertEquals(1, feedbackService.getAll().size());
-    }
+        Mockito.when(customerRepository.findById("c1"))
+                .thenReturn(Optional.of(customer));
 
-    @Test
-    void create_newFeedback_returnsSameObject() {
-        Feedback feedback = new Feedback("f1", "Great service", FeedbackType.PRAISE, "c1");
+        Mockito.when(feedbackRepository.save(Mockito.any(Feedback.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        Feedback feedback = new Feedback(
+                "f1", "Great service", FeedbackType.PRAISE, "c1"
+        );
 
         Feedback result = feedbackService.create(feedback);
 
         assertSame(feedback, result);
+        assertEquals("c1", result.getCustomerId());
+        assertEquals("Great service", result.getMessage());
     }
 
     @Test
     void create_newFeedback_keepsTheType() {
-        Feedback result = feedbackService.create(new Feedback("f1", "Too slow", FeedbackType.COMPLAIN, "c1"));
+        Customer customer = new Customer("c1", "Customer One");
+
+        Mockito.when(customerRepository.findById("c1"))
+                .thenReturn(Optional.of(customer));
+
+        Mockito.when(feedbackRepository.save(Mockito.any(Feedback.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        Feedback feedback = new Feedback(
+                "f1", "Too slow", FeedbackType.COMPLAIN, "c1"
+        );
+
+        Feedback result = feedbackService.create(feedback);
 
         assertEquals(FeedbackType.COMPLAIN, result.getType());
     }
@@ -51,14 +79,35 @@ class FeedbackServiceTest {
 
     @Test
     void getAll_noFeedback_returnsEmptyList() {
+        Mockito.when(feedbackRepository.findAll())
+                .thenReturn(List.of());
+
         assertTrue(feedbackService.getAll().isEmpty());
+    }
+
+    @Test
+    void getAll_existingFeedback_returnsAllFeedback() {
+        List<Feedback> feedbackList = List.of(
+                new Feedback("f1", "Great", FeedbackType.PRAISE, "c1"),
+                new Feedback("f2", "Slow", FeedbackType.COMPLAIN, "c2")
+        );
+
+        Mockito.when(feedbackRepository.findAll())
+                .thenReturn(feedbackList);
+
+        assertEquals(2, feedbackService.getAll().size());
     }
 
     // ---------- READ ONE ----------
 
     @Test
     void getOne_existingId_returnsFeedback() {
-        Feedback feedback = feedbackService.create(new Feedback("f1", "Great service", FeedbackType.PRAISE, "c1"));
+        Feedback feedback = new Feedback(
+                "f1", "Great service", FeedbackType.PRAISE, "c1"
+        );
+
+        Mockito.when(feedbackRepository.findById("f1"))
+                .thenReturn(Optional.of(feedback));
 
         Optional<Feedback> result = feedbackService.getOne("f1");
 
@@ -68,7 +117,8 @@ class FeedbackServiceTest {
 
     @Test
     void getOne_unknownId_returnsEmpty() {
-        feedbackService.create(new Feedback("f1", "Great service", FeedbackType.PRAISE, "c1"));
+        Mockito.when(feedbackRepository.findById("99"))
+                .thenReturn(Optional.empty());
 
         assertTrue(feedbackService.getOne("99").isEmpty());
     }
@@ -76,10 +126,14 @@ class FeedbackServiceTest {
     // ---------- READ BY CUSTOMER ----------
 
     @Test
-    void getByCustomerId_twoCustomers_returnsOnlyThatCustomersFeedback() {
-        feedbackService.create(new Feedback("f1", "Great", FeedbackType.PRAISE, "c1"));
-        feedbackService.create(new Feedback("f2", "Slow", FeedbackType.COMPLAIN, "c2"));
-        feedbackService.create(new Feedback("f3", "Thanks", FeedbackType.PRAISE, "c1"));
+    void getByCustomerId_returnsOnlyThatCustomersFeedback() {
+        List<Feedback> feedbackList = List.of(
+                new Feedback("f1", "Great", FeedbackType.PRAISE, "c1"),
+                new Feedback("f3", "Thanks", FeedbackType.PRAISE, "c1")
+        );
+
+        Mockito.when(feedbackRepository.findByCustomer_Id("c1"))
+                .thenReturn(feedbackList);
 
         List<Feedback> result = feedbackService.getByCustomerId("c1");
 
@@ -89,8 +143,9 @@ class FeedbackServiceTest {
     }
 
     @Test
-    void getByCustomerId_noFeedbackForCustomer_returnsEmptyList() {
-        feedbackService.create(new Feedback("f1", "Great", FeedbackType.PRAISE, "c1"));
+    void getByCustomerId_noFeedback_returnsEmptyList() {
+        Mockito.when(feedbackRepository.findByCustomer_Id("c99"))
+                .thenReturn(List.of());
 
         assertTrue(feedbackService.getByCustomerId("c99").isEmpty());
     }
@@ -99,30 +154,72 @@ class FeedbackServiceTest {
 
     @Test
     void update_existingId_replacesMessageAndCustomer() {
-        feedbackService.create(new Feedback("f1", "old", FeedbackType.PRAISE, "c1"));
+        Customer oldCustomer = new Customer("c1", "Customer One");
+        Customer newCustomer = new Customer("c2", "Customer Two");
 
-        Optional<Feedback> result = feedbackService.update("f1", new Feedback(null, "new", FeedbackType.PRAISE, "c2"));
+        Feedback existing = new Feedback(
+                "f1", "old", FeedbackType.PRAISE, "c1"
+        );
+
+        Mockito.when(feedbackRepository.findById("f1"))
+                .thenReturn(Optional.of(existing));
+
+        Mockito.when(customerRepository.findById("c2"))
+                .thenReturn(Optional.of(newCustomer));
+
+        Mockito.when(feedbackRepository.save(Mockito.any(Feedback.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        Feedback updated = new Feedback(
+                null, "new", FeedbackType.PRAISE, "c2"
+        );
+
+        Optional<Feedback> result = feedbackService.update("f1", updated);
 
         assertTrue(result.isPresent());
         assertEquals("f1", result.get().getId());
         assertEquals("new", result.get().getMessage());
         assertEquals("c2", result.get().getCustomerId());
     }
-
     @Test
     void update_existingId_replacesTheType() {
-        feedbackService.create(new Feedback("f1", "old", FeedbackType.COMPLAIN, "c1"));
+        Customer customer = new Customer("c1", "Customer One");
 
-        Optional<Feedback> result = feedbackService.update("f1", new Feedback(null, "new", FeedbackType.PRAISE, "c1"));
+        Feedback existing = new Feedback(
+                "f1", "old", FeedbackType.COMPLAIN, "c1"
+        );
 
+        Mockito.when(feedbackRepository.findById("f1"))
+                .thenReturn(Optional.of(existing));
+
+        // This was missing!
+        Mockito.when(customerRepository.findById("c1"))
+                .thenReturn(Optional.of(customer));
+
+        Mockito.when(feedbackRepository.save(Mockito.any(Feedback.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        Feedback updated = new Feedback(
+                null, "new", FeedbackType.PRAISE, "c1"
+        );
+
+        Optional<Feedback> result = feedbackService.update("f1", updated);
+
+        assertTrue(result.isPresent());
         assertEquals(FeedbackType.PRAISE, result.get().getType());
     }
 
+
     @Test
     void update_unknownId_returnsEmpty() {
-        feedbackService.create(new Feedback("f1", "old", FeedbackType.PRAISE, "c1"));
+        Mockito.when(feedbackRepository.findById("99"))
+                .thenReturn(Optional.empty());
 
-        Optional<Feedback> result = feedbackService.update("99", new Feedback(null, "new", FeedbackType.PRAISE, "c1"));
+        Feedback updated = new Feedback(
+                null, "new", FeedbackType.PRAISE, "c1"
+        );
+
+        Optional<Feedback> result = feedbackService.update("99", updated);
 
         assertTrue(result.isEmpty());
     }
@@ -130,22 +227,25 @@ class FeedbackServiceTest {
     // ---------- DELETE ----------
 
     @Test
-    void deleteOne_existingId_returnsTrueAndRemoves() {
-        feedbackService.create(new Feedback("f1", "Great", FeedbackType.PRAISE, "c1"));
+    void deleteOne_existingId_returnsTrueAndDeletes() {
+        Mockito.when(feedbackRepository.existsById("f1"))
+                .thenReturn(true);
 
         boolean deleted = feedbackService.deleteOne("f1");
 
         assertTrue(deleted);
-        assertTrue(feedbackService.getAll().isEmpty());
+        Mockito.verify(feedbackRepository).deleteById("f1");
     }
 
     @Test
     void deleteOne_unknownId_returnsFalse() {
-        feedbackService.create(new Feedback("f1", "Great", FeedbackType.PRAISE, "c1"));
+        Mockito.when(feedbackRepository.existsById("99"))
+                .thenReturn(false);
 
         boolean deleted = feedbackService.deleteOne("99");
 
         assertFalse(deleted);
-        assertEquals(1, feedbackService.getAll().size());
+        Mockito.verify(feedbackRepository, Mockito.never())
+                .deleteById("99");
     }
 }
