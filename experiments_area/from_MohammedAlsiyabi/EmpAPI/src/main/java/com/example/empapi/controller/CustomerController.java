@@ -36,10 +36,10 @@ public class CustomerController {
     @GetMapping("/profile")
     @PreAuthorize("hasRole('CUSTOMER')")
     public ResponseEntity<CustomerResponse> getProfile(Authentication authentication) {
-        String customerId = userAccountService.getCustomerId(authentication.getName());
-        Customer customer = customerService.findById(customerId);
+        String customerCode = userAccountService.getCustomerId(authentication.getName());
+        Customer customer = customerService.findByCode(customerCode);
         if (customer == null) {
-            CustomerResponse notFound = new CustomerResponse(customerId, null)
+            CustomerResponse notFound = new CustomerResponse(customerCode, null)
                     .setMessage("No customer profile found for " + authentication.getName());
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(notFound);
         }
