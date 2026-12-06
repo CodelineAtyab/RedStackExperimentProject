@@ -1,70 +1,64 @@
-
 package com.noor.employeesapi.service;
 
 import com.noor.employeesapi.model.Employee;
+import com.noor.employeesapi.repository.EmployeeRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @Service
 public class EmployeeService {
 
-    private final List<Employee> employees = new ArrayList<>();
+    @Autowired
+    private EmployeeRepository employeeRepository;
 
     // GET all employees
     public List<Employee> getAllEmployees() {
-        return employees;
+        return employeeRepository.findAll();
     }
 
     // GET employee by ID
     public Employee getEmployeeById(int id) {
-        for (Employee employee : employees) {
-            if (employee.getId() == id) {
-                return employee;
-            }
-        }
-        return null;
+        return employeeRepository.findById(id).orElse(null);
     }
 
     // POST create employee
     public Employee addEmployee(Employee employee) {
-        for (Employee existing : employees) {
-            if (existing.getId() == employee.getId()) {
-                return null;
-            }
+        if (employeeRepository.existsById(employee.getId())) {
+            return null;
         }
 
-        employees.add(employee);
-        return employee;
+        return employeeRepository.save(employee);
     }
 
     // PUT update employee
     public Employee updateEmployee(int id, Employee updatedEmployee) {
-        for (Employee employee : employees) {
-            if (employee.getId() == id) {
-                employee.setName(updatedEmployee.getName());
-                employee.setDepartment(updatedEmployee.getDepartment());
-                return employee;
-            }
+        Employee employee = getEmployeeById(id);
+
+        if (employee == null) {
+            return null;
         }
-        return null;
+
+        employee.setName(updatedEmployee.getName());
+        employee.setDepartment(updatedEmployee.getDepartment());
+
+        return employeeRepository.save(employee);
     }
 
     // DELETE employee
     public String deleteEmployee(int id) {
-        for (int i = 0; i < employees.size(); i++) {
-            if (employees.get(i).getId() == id) {
-                employees.remove(i);
-                return "Employee deleted successfully";
-            }
+        if (employeeRepository.existsById(id)) {
+            employeeRepository.deleteById(id);
+            return "Employee deleted successfully";
         }
+
         return "Employee not found";
     }
 
     // DELETE all employees
     public String deleteAllEmployees() {
-        employees.clear();
+        employeeRepository.deleteAll();
         return "All employees deleted successfully";
     }
 }

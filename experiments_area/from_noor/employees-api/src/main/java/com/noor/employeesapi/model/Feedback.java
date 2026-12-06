@@ -1,18 +1,27 @@
 package com.noor.employeesapi.model;
-import com.noor.employeesapi.enums.FeedbackType;
 
+import com.noor.employeesapi.enums.FeedbackType;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.EnumType;
+
+@Entity
 public class Feedback {
 
+    @Id
     private String id;
     private String customerId;
     private String message;
     private int rating;
+
+    @Enumerated(EnumType.STRING)
     private FeedbackType type;
 
     public Feedback() {
     }
 
-    public Feedback(String id, String customerId, String message, int rating , FeedbackType type) {
+    public Feedback(String id, String customerId, String message, int rating, FeedbackType type) {
         this.id = id;
         this.customerId = customerId;
         this.message = message;
@@ -60,4 +69,3 @@ public class Feedback {
         this.type = type;
     }
 }
-
