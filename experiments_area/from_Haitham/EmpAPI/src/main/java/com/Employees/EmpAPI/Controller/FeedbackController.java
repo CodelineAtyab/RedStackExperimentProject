@@ -5,6 +5,8 @@ import com.Employees.EmpAPI.DTO.FeedbackResponse;
 import com.Employees.EmpAPI.Models.Feedback;
 import com.Employees.EmpAPI.Service.FeedbackService;
 import com.Employees.EmpAPI.enums.FeedbackType;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -16,6 +18,8 @@ import java.util.Map;
 @RestController
 @RequestMapping("/feedback")
 public class FeedbackController {
+    private static final Logger log = LoggerFactory.getLogger(FeedbackController.class);
+
     private final FeedbackService feedback;
 
     public FeedbackController(FeedbackService feedback) {
@@ -100,11 +104,21 @@ public class FeedbackController {
     @GetMapping("/type/{type}")
     public ResponseEntity<List<FeedbackResponse>> getbyType(@PathVariable FeedbackType type) {
         List<Feedback> entry = feedback.FindByType(type);
+        if (entry.isEmpty()) {
+            log.warn("Feedback type search for {} returned {} results", type, entry.size());
+        } else {
+            log.info("Feedback type search for {} returned {} results", type, entry.size());
+        }
         return ResponseEntity.ok(entry.stream().map(this::toResponse).toList());
     }
     @GetMapping("/customer/{name}")
     public ResponseEntity<List<FeedbackResponse>> getbyCname(@PathVariable String name) {
         List<Feedback> entry = feedback.feedbackbycustomernamee(name);
+        if (entry.isEmpty()) {
+            log.warn("Feedback by customer name returned {} results", entry.size());
+        } else {
+            log.info("Feedback by customer name returned {} results", entry.size());
+        }
         return ResponseEntity.ok(entry.stream().map(this::toResponse).toList());
     }
 
