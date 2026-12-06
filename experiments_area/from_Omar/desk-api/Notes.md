@@ -185,6 +185,24 @@ All status codes and role restrictions behaved as expected.
 - **Rule order & production risk:** Security filter rules are evaluated top-to-bottom. Putting `.anyRequest().authenticated()` or broader matchers before public `/docs` or `/v3/api-docs` rules blocks documentation access; putting `.permitAll()` too high or matching `/feedback/**` too broadly in production risks exposing private endpoints or data without authentication.
 - **`permitAll()` vs. `authenticated()`:** `permitAll()` allows anonymous requests without credentials, whereas `authenticated()` requires a valid authenticated identity (and role checks such as `hasRole(...)` or `hasAnyRole(...)` further restrict which authenticated roles can access the route).
 
+# Ticket #832 Notes — Feedback Portal API Migration (Swagger UI, JPA & Oracle Free DB)
+
+# Notes
+
+## Database & Persistence
+- Connected the Feedback Portal API to Oracle Free DB (`FREEPDB1`) at `localhost:1521/FREEPDB1` using the `desk` user and `oracle.jdbc.OracleDriver`.
+- Set `spring.jpa.hibernate.ddl-auto=update` so tables stay intact and saved rows persist across restarts instead of being wiped with `create`.
+- Kept `spring.jpa.show-sql=true` enabled to see SQL queries during development.
+
+## Entities & Services
+- Kept `Customer` and `Feedback` annotations simple (`@GeneratedValue(strategy = GenerationType.UUID)`, plain `@ManyToOne` without `FetchType.LAZY`, and no `updatable = false`).
+- Removed helper logic that builds a fake `Customer` from an ID alone, and removed `try/catch` blocks around `NoSuchElementException` in favor of `.orElseThrow(...)` and `existsById(...)`.
+- Let Hibernate/Oracle generate IDs on creation instead of generating IDs manually from list sizes.
+
+## Controllers & Tests
+- Updated `CustomerController` and `FeedbackController` to pass `null` for generated IDs on create and avoid `try/catch` wrappers around `NoSuchElementException`.
+- Replaced verbose repository stubs in `CustomerServiceTest` and `FeedbackServiceTest` with lightweight `Proxy`-based in-memory fakes backed by `HashMap`s.
+
 ## Blockers & Findings
 - Downgraded `springdoc-openapi-starter-webmvc-ui` from `2.8.15` to `2.6.0` for compatibility with Spring Boot `3.3.5` / Spring Framework `6.1.14` (resolving `java.lang.NoClassDefFoundError: org/springframework/web/servlet/resource/LiteWebJarsResourceResolver`).
 - Saved raw JSON from `/v3/api-docs` into `Server_Side/openapi.json` rather than HTML from `/docs`.

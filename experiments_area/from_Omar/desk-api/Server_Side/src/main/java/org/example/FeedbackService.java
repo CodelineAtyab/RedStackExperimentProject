@@ -1,36 +1,48 @@
 package org.example;
 
+import org.example.repository.CustomerRepository;
+import org.example.repository.FeedbackRepository;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
 
 @Service
 public class FeedbackService {
-    private final List<Feedback> feedbacks = new ArrayList<>();
+
+    private final FeedbackRepository feedbackRepository;
+    private final CustomerRepository customerRepository;
+
+    public FeedbackService(FeedbackRepository feedbackRepository, CustomerRepository customerRepository) {
+        this.feedbackRepository = feedbackRepository;
+        this.customerRepository = customerRepository;
+    }
 
     public List<Feedback> getAllFeedbacks() {
-        return feedbacks;
+        return feedbackRepository.findAll();
     }
 
     public Feedback getFeedbackById(String id) {
-        return feedbacks.stream()
-                .filter(f -> f.getId().equals(id))
-                .findFirst()
+        return feedbackRepository.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("Feedback with ID " + id + " not found."));
     }
 
     public Feedback createFeedback(String id, String message, String customerId, FeedbackType type) {
-        Feedback feedback = new Feedback(id, message, customerId, type);
-        feedbacks.add(feedback);
-        return feedback;
+        Feedback feedback = new Feedback();
+        feedback.setMessage(message);
+        feedback.setType(type);
+        if (customerId != null && !customerId.isBlank()) {
+            Customer customer = customerRepository.findById(customerId)
+                    .orElseThrow(() -> new NoSuchElementException("Customer with ID " + customerId + " not found."));
+            feedback.setCustomer(customer);
+        }
+        return feedbackRepository.save(feedback);
     }
 
     public Feedback updateFeedback(String id, String message) {
         Feedback existing = getFeedbackById(id);
         existing.setMessage(message);
-        return existing;
+        return feedbackRepository.save(existing);
     }
 
     public Feedback updateFeedback(String id, String message, FeedbackType type) {
@@ -39,23 +51,19 @@ public class FeedbackService {
         if (type != null) {
             existing.setType(type);
         }
-        return existing;
+        return feedbackRepository.save(existing);
     }
 
     public void deleteFeedback(String id) {
-        boolean removed = feedbacks.removeIf(f -> f.getId().equals(id));
-        if (!removed) {
+        if (!feedbackRepository.existsById(id)) {
             throw new NoSuchElementException("Feedback with ID " + id + " not found.");
         }
+        feedbackRepository.deleteById(id);
     }
 
     public List<Feedback> getFeedbackByCustomerId(String customerId) {
-        List<Feedback> matches = new ArrayList<>();
-        for (Feedback f : feedbacks) {
-            if (customerId.equals(f.getCustomerId())) {
-                matches.add(f);
-            }
-        }
-        return matches;
+        return feedbackRepository.findAll().stream()
+                .filter(f -> customerId != null && customerId.equals(f.getCustomerId()))
+                .toList();
     }
 }

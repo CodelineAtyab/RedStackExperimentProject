@@ -57,4 +57,8 @@ public class CustomerService {
     public void deleteAll() {
         customerRepository.deleteAll();
     }
+
+    public List<Customer> searchByName(String text) {
+        return customerRepository.searchByName(text);
+    }
 }
