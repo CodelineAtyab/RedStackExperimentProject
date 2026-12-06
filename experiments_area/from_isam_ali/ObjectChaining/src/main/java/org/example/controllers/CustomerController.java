@@ -29,8 +29,6 @@ public class CustomerController {
     private FeedbackService feedbackService;
 
     private int nextId = 3;   // the server creates ids, the client cannot send one
-    private Customer request;
-    Customer customer = new Customer(String.format("C%03d", nextId++), request.getName());
 
     // 200, also when the list is empty
     @GetMapping
