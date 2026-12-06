@@ -2,7 +2,6 @@ package com.redstack.feedbackcrudcustomerlink.controller;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -45,11 +44,9 @@ public class FeedbackController {
     @PostMapping("/feedback")
     public ResponseEntity<FeedbackResponse> createFeedback(@RequestBody FeedbackRequest request) {
         Feedback feedback = new Feedback();
-        feedback.id = UUID.randomUUID().toString();
         feedback.message = request.getMessage();
-        feedback.customerId = request.getCustomerId();
         feedback.type = request.getType();
-        Feedback created = feedbackService.createFeedback(feedback);
+        Feedback created = feedbackService.createFeedback(feedback, request.getCustomerId());
         return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(created, "Feedback created"));
     }
 
@@ -58,9 +55,8 @@ public class FeedbackController {
     public ResponseEntity<?> updateFeedback(@PathVariable String id, @RequestBody FeedbackRequest request) {
         Feedback feedback = new Feedback();
         feedback.message = request.getMessage();
-        feedback.customerId = request.getCustomerId();
         feedback.type = request.getType();
-        Optional<Feedback> updated = feedbackService.updateFeedback(id, feedback);
+        Optional<Feedback> updated = feedbackService.updateFeedback(id, feedback, request.getCustomerId());
         if (updated.isPresent()) {
             return ResponseEntity.ok(toResponse(updated.get(), "Feedback updated"));
         }
@@ -89,8 +85,8 @@ public class FeedbackController {
     }
 
     private FeedbackResponse toResponse(Feedback feedback, String messageType) {
-        return new FeedbackResponse(feedback.id, feedback.message, feedback.customerId, feedback.type,
-                messageType);
+        String customerId = feedback.customer == null ? null : feedback.customer.id;
+        return new FeedbackResponse(feedback.id, feedback.message, customerId, feedback.type, messageType);
     }
 
     private ResponseEntity<String> feedbackNotFound(String id) {

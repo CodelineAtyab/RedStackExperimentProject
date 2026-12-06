@@ -2,7 +2,6 @@ package com.redstack.feedbackcrudcustomerlink.controller;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -46,9 +45,7 @@ public class CustomerController {
 
     @PostMapping
     public ResponseEntity<CustomerResponse> createCustomer(@RequestBody CustomerRequest request) {
-        Customer customer = new Customer();
-        customer.id = UUID.randomUUID().toString();
-        customer.name = request.getName();
+        Customer customer = new Customer(request.getName());
         Customer created = customerService.createCustomer(customer);
         CustomerResponse response = new CustomerResponse(created.id, created.name, null)
                 .setMessageType("Customer created");

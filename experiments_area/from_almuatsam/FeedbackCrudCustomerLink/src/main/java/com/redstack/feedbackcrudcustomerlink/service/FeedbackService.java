@@ -7,70 +7,69 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.redstack.feedbackcrudcustomerlink.model.Customer;
 import com.redstack.feedbackcrudcustomerlink.model.Feedback;
 import com.redstack.feedbackcrudcustomerlink.model.FeedbackType;
-import com.redstack.feedbackcrudcustomerlink.store.InMemoryDataStore;
+import com.redstack.feedbackcrudcustomerlink.repository.CustomerRepository;
+import com.redstack.feedbackcrudcustomerlink.repository.FeedbackRepository;
 
 @Service
 public class FeedbackService {
 
-    private final List<Feedback> feedbackList = InMemoryDataStore.feedbackList;
-    private final CustomerService customerService;
+    private final FeedbackRepository feedbackRepository;
+    private final CustomerRepository customerRepository;
 
-    public FeedbackService(CustomerService customerService) {
-        this.customerService = customerService;
+    public FeedbackService(FeedbackRepository feedbackRepository, CustomerRepository customerRepository) {
+        this.feedbackRepository = feedbackRepository;
+        this.customerRepository = customerRepository;
     }
 
     public List<Feedback> getAllFeedback() {
-        return feedbackList;
+        return feedbackRepository.findAll();
     }
 
     public Optional<Feedback> getFeedbackById(String id) {
-        return feedbackList.stream()
-                .filter(currFeedback -> id.equals(currFeedback.id))
-                .findFirst();
+        return feedbackRepository.findById(id);
     }
 
     public List<Feedback> getFeedbackByCustomerId(String customerId) {
-        if (!customerExists(customerId)) {
+        if (!customerRepository.existsById(customerId)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Customer not found: id=" + customerId);
         }
-        return feedbackList.stream()
-                .filter(currFeedback -> customerId.equals(currFeedback.customerId))
-                .toList();
+        return feedbackRepository.findByCustomer_Id(customerId);
     }
 
-    public Feedback createFeedback(Feedback feedback) {
-        requireExistingCustomer(feedback.customerId);
+    public Feedback createFeedback(Feedback feedback, String customerId) {
+        Customer customer = requireExistingCustomer(customerId);
         requireType(feedback.type);
-        feedbackList.add(feedback);
-        return feedback;
+        feedback.customer = customer;
+        return feedbackRepository.save(feedback);
     }
 
-    public Optional<Feedback> updateFeedback(String id, Feedback request) {
-        Optional<Feedback> existing = getFeedbackById(id);
+    public Optional<Feedback> updateFeedback(String id, Feedback request, String customerId) {
+        Optional<Feedback> existing = feedbackRepository.findById(id);
         if (existing.isEmpty()) {
             return Optional.empty();
         }
-        requireExistingCustomer(request.customerId);
+        Customer customer = requireExistingCustomer(customerId);
         requireType(request.type);
         Feedback feedback = existing.get();
         feedback.message = request.message;
-        feedback.customerId = request.customerId;
+        feedback.customer = customer;
         feedback.type = request.type;
-        return Optional.of(feedback);
+        return Optional.of(feedbackRepository.save(feedback));
     }
 
     public boolean deleteFeedback(String id) {
-        return feedbackList.removeIf(currFeedback -> id.equals(currFeedback.id));
+        if (!feedbackRepository.existsById(id)) {
+            return false;
+        }
+        feedbackRepository.deleteById(id);
+        return true;
     }
 
     public void deleteAllFeedback() {
-        feedbackList.clear();
-    }
-
-    private boolean customerExists(String customerId) {
-        return customerService.getCustomerById(customerId).isPresent();
+        feedbackRepository.deleteAll();
     }
 
     private void requireType(FeedbackType type) {
@@ -80,10 +79,12 @@ public class FeedbackService {
         }
     }
 
-    private void requireExistingCustomer(String customerId) {
-        if (!customerExists(customerId)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Customer does not exist: customerId=" + customerId);
+    private Customer requireExistingCustomer(String customerId) {
+        if (customerId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Customer id is required");
         }
+        return customerRepository.findById(customerId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "Customer does not exist: customerId=" + customerId));
     }
 }

@@ -808,3 +808,89 @@ One important observation was the difference between 401 Unauthorized and 403 Fo
 - Springdoc OpenAPI: https://springdoc.org/
 - Spring Security Authorization: https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html
 - OpenAPI Specification: https://spec.openapis.org/oas/latest.html
+
+## 17. Issue #832 – Spring Data JPA and Oracle
+
+### Objective
+
+Replace the in-memory storage with Spring Data JPA and an Oracle database so that customer and feedback data survives an application restart.
+
+### Implementation
+
+- Added the `spring-boot-starter-data-jpa` and `ojdbc11` (Oracle JDBC) dependencies. Both versions are managed by the Spring Boot parent.
+- Configured Oracle Free through Docker. The container is named `desk-oracle` and uses the image `gvenzl/oracle-free:23-slim-faststart`. It publishes port 1521, and the application connects to the `FREEPDB1` service.
+- Converted `Customer` and `Feedback` into JPA entities.
+  - Both use a UUID-generated `String` ID.
+  - `Feedback` replaces the `customerId` text field with a `@ManyToOne` `Customer` reference, joined through the `customer_id` column.
+  - `Feedback.message` is stored in the `feedback_message` column.
+  - `Feedback.type` is stored as text with `@Enumerated(EnumType.STRING)`.
+- Added `CustomerRepository` and `FeedbackRepository`, both extending `JpaRepository` with `String` IDs. `FeedbackRepository` also has `findByCustomer_Id` and `existsByCustomer_Id`.
+- Updated `CustomerService` and `FeedbackService` to use the repositories.
+  - The API still accepts and returns `customerId`. The service looks up the `Customer` for that ID and returns `400 Bad Request` if it does not exist.
+  - `CustomerService.deleteCustomer` throws `409 Conflict` if the customer still has feedback.
+- Removed `InMemoryDataStore` and its `store` package after confirming that nothing referenced it.
+- Updated the tests to use mocked repositories. `CustomerServiceTest` and `FeedbackServiceTest` use Mockito. `FeedbackControllerTest` mocks `FeedbackService` and runs as a `@WebMvcTest`.
+
+### Database Connection Settings
+
+The datasource username and password are not stored in the project. `application.properties` reads them from environment variables:
+
+- `ORACLE_DB_USERNAME`
+- `ORACLE_DB_PASSWORD`
+
+Set both variables before starting the application or running the tests. Without them the application fails to start because Spring cannot resolve the placeholders.
+
+### Schema Generation: create vs update
+
+| `spring.jpa.hibernate.ddl-auto` | Behaviour at startup |
+|---|---|
+| `create` | Drops and recreates the tables. Records are lost on every restart. |
+| `update` | Updates the database schema while preserving existing data. |
+
+### Persistence Verification
+
+Tested with `create`:
+
+- Created a customer and linked feedback through the API.
+- Both records were returned correctly.
+- After restarting the application, both lists were empty.
+
+Tested with `update`:
+
+- Created a customer and linked feedback.
+- After restarting the application, the customer and the feedback were still returned.
+- `GET /customers/{id}/feedback` returned the feedback for that customer.
+- Deleting the customer while feedback still referenced it returned `409 Conflict`.
+
+The application is configured with `update`.
+
+### Bug Found During Testing
+
+The first `POST /customers` returned `500 Internal Server Error`. `CustomerController` assigned its own UUID before saving. JPA treated the customer as an existing row and threw a `StaleObjectStateException`. Removing the manual ID assignment fixed it, because JPA now generates the ID.
+
+### Test Results
+
+Executed:
+
+`.\mvnw.cmd clean test`
+
+Results:
+
+| Test class | Tests | Failures |
+|---|---:|---:|
+| `FeedbackCrudCustomerLinkApplicationTests` | 1 | 0 |
+| `FeedbackControllerTest` | 16 | 0 |
+| `CustomerServiceTest` | 13 | 0 |
+| `FeedbackServiceTest` | 18 | 0 |
+| Total | 48 | 0 |
+
+- Errors: 0
+- Skipped: 0
+- Build: SUCCESS
+
+The application test connects to the real Oracle database, so the container must be running and both environment variables must be set.
+
+### Observations
+
+- `GET /feedback`, `GET /feedback/{id}` and `GET /customers/{id}/feedback` return `Feedback` entities, so their JSON contains a nested `customer` object instead of a `customerId` field. `POST` and `PUT` responses still return `customerId` through `FeedbackResponse`.
+- The application took about 170 seconds to start in one run against the Oracle container.
