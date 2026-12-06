@@ -11,6 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import com.redstack.EmployeesApi.dto.FeedbackUpdateRequest;
+import com.redstack.EmployeesApi.enums.FeedbackType;
 
 import java.util.List;
 import java.util.Map;
@@ -131,5 +132,15 @@ public class FeedbackController {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<Map<String, String>> handleInvalidJson(HttpMessageNotReadableException exception) {
         return badRequest("Could not read the request. Check the JSON format and feedback type (PRAISE, COMPLAIN, SUGGESTION).");
+    }
+
+    @GetMapping("/type/{type}")
+    public ResponseEntity<List<Feedback>> getFeedbackByType(@PathVariable FeedbackType type) {
+        return ResponseEntity.ok(feedbackService.getFeedbackByType(type));
+    }
+
+    @GetMapping("/customer")
+    public ResponseEntity<List<Feedback>> getFeedbackByCustomerName(@RequestParam String name) {
+        return ResponseEntity.ok(feedbackService.getFeedbackByCustomerName(name));
     }
 }

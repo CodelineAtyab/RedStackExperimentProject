@@ -116,4 +116,9 @@ public class CustomerController {
     private ResponseEntity<Map<String, String>> badRequest(String message) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("message", message));
     }
+
+    @GetMapping("/search")
+    public ResponseEntity<List<Customer>> searchCustomers(@RequestParam String text) {
+        return ResponseEntity.ok(customerService.searchByName(text));
+    }
 }
