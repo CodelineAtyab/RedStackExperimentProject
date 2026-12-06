@@ -1,4 +1,3 @@
-
 package org.example;
 
 import org.example.enums.FeedbackType;
@@ -23,6 +22,11 @@ public class Feedback {
     @JoinColumn(name = "customer_id")
     private Customer customer;
 
+    // Not a DB column - just holds the raw id from the request
+    // until the service looks up the real Customer and calls setCustomer(...).
+    @Transient
+    private String pendingCustomerId;
+
     public Feedback() {
     }
 
@@ -30,7 +34,7 @@ public class Feedback {
         this.id = id;
         this.message = message;
         this.type = type;
-        setCustomerId(customerId);
+        this.pendingCustomerId = customerId;
     }
 
     public String getId() {
@@ -66,16 +70,10 @@ public class Feedback {
     }
 
     public String getCustomerId() {
-        return customer != null ? customer.getId() : null;
+        return customer != null ? customer.getId() : pendingCustomerId;
     }
 
     public void setCustomerId(String customerId) {
-        if (customerId == null) {
-            this.customer = null;
-        } else {
-            Customer customer = new Customer();
-            customer.setId(customerId);
-            this.customer = customer;
-        }
+        this.pendingCustomerId = customerId;
     }
 }

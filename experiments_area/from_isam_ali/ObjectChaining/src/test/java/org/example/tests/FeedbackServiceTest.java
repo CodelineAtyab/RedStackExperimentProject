@@ -1,4 +1,3 @@
-
 package org.example.tests;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -129,10 +128,11 @@ class FeedbackServiceTest {
     void getByCustomerId_returnsOnlyThatCustomersFeedback() {
         List<Feedback> feedbackList = List.of(
                 new Feedback("f1", "Great", FeedbackType.PRAISE, "c1"),
+                new Feedback("f2", "Meh", FeedbackType.COMPLAIN, "c2"),
                 new Feedback("f3", "Thanks", FeedbackType.PRAISE, "c1")
         );
 
-        Mockito.when(feedbackRepository.findByCustomer_Id("c1"))
+        Mockito.when(feedbackRepository.findAll())
                 .thenReturn(feedbackList);
 
         List<Feedback> result = feedbackService.getByCustomerId("c1");
@@ -144,7 +144,7 @@ class FeedbackServiceTest {
 
     @Test
     void getByCustomerId_noFeedback_returnsEmptyList() {
-        Mockito.when(feedbackRepository.findByCustomer_Id("c99"))
+        Mockito.when(feedbackRepository.findAll())
                 .thenReturn(List.of());
 
         assertTrue(feedbackService.getByCustomerId("c99").isEmpty());

@@ -1,8 +1,8 @@
-
 package org.example.services;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import org.example.Customer;
 import org.example.Feedback;
 import org.example.repo.CustomerRepository;
@@ -40,7 +40,10 @@ public class FeedbackService {
 
     // Retrieve feedback belonging to a customer
     public List<Feedback> getByCustomerId(String customerId) {
-        return feedbackRepository.findByCustomer_Id(customerId);
+        return feedbackRepository.findAll()
+                .stream()
+                .filter(feedback -> customerId.equals(feedback.getCustomerId()))
+                .collect(Collectors.toList());
     }
 
     // Create feedback

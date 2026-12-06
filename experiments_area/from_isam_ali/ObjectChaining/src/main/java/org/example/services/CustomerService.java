@@ -1,4 +1,3 @@
-
 package org.example.services;
 
 import java.util.List;
@@ -6,16 +5,14 @@ import java.util.Optional;
 
 import org.example.Customer;
 import org.example.repo.CustomerRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 @Service
 public class CustomerService {
 
-    private final CustomerRepository customerRepository;
-
-    public CustomerService(CustomerRepository customerRepository) {
-        this.customerRepository = customerRepository;
-    }
+    @Autowired
+    private CustomerRepository customerRepository;
 
     public List<Customer> getAll() {
         return customerRepository.findAll();
@@ -33,11 +30,17 @@ public class CustomerService {
 
     public Optional<Customer> update(String id, Customer updated) {
 
-        return customerRepository.findById(id)
-                .map(existing -> {
-                    existing.setName(updated.getName());
-                    return customerRepository.save(existing);
-                });
+        Optional<Customer> existingOpt = customerRepository.findById(id);
+
+        if (existingOpt.isEmpty()) {
+            return Optional.empty();
+        }
+
+        Customer existing = existingOpt.get();
+        existing.setName(updated.getName());
+        Customer saved = customerRepository.save(existing);
+
+        return Optional.of(saved);
     }
 
     public boolean deleteOne(String id) {

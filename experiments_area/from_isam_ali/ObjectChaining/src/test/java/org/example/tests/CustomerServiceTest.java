@@ -1,4 +1,3 @@
-
 package org.example.tests;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -11,17 +10,22 @@ import org.example.repo.CustomerRepository;
 import org.example.services.CustomerService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
 import org.mockito.Mockito;
+import org.mockito.MockitoAnnotations;
 
 class CustomerServiceTest {
 
+    @InjectMocks
     private CustomerService customerService;
+
+    @Mock
     private CustomerRepository customerRepository;
 
     @BeforeEach
     void setUp() {
-        customerRepository = Mockito.mock(CustomerRepository.class);
-        customerService = new CustomerService(customerRepository);
+        MockitoAnnotations.openMocks(this);
     }
 
     // ---------- CREATE ----------

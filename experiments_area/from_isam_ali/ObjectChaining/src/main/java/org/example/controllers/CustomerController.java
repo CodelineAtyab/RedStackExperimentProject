@@ -120,7 +120,9 @@ public class CustomerController {
     // 200, or 404 if that customer no longer exists. ADMIN and MAINTAINER get 403 from @PreAuthorize.
     @GetMapping("/profile")
     @PreAuthorize("hasRole('CUSTOMER')")
-    public ResponseEntity<CustomerResponse> profile(@Parameter(hidden = true)@AuthenticationPrincipal AppUser user) {
+    // the ( hidden = true ) was just used for the previous task for swagger annotation
+    //that hides the auto-injected principal from generated API docs, that doesnt affect the security logic.
+    public ResponseEntity<CustomerResponse> profile(@AuthenticationPrincipal AppUser user) {
         String customerId = user.getCustomerId();
         Optional<Customer> found = customerService.getOne(customerId);
         if (found.isPresent()) {
