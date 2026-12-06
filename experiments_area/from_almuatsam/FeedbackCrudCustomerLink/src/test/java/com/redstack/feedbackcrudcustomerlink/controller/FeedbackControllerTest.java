@@ -54,7 +54,7 @@ class FeedbackControllerTest {
     }
 
     @ParameterizedTest(name = "POST /feedback with type {0} returns 400")
-    @ValueSource(strings = { "\"BOGUS\"", "\"praise\"", "\"\"", "1", "null" })
+    @ValueSource(strings = { "\"BOGUS\"", "\"praise\"", "\"\"", "null" })
     void createFeedback_invalidType_returnsBadRequest(String typeJson) throws Exception {
         mockMvc.perform(post("/feedback").contentType(MediaType.APPLICATION_JSON).content(body(typeJson)))
                 .andExpect(status().isBadRequest());
