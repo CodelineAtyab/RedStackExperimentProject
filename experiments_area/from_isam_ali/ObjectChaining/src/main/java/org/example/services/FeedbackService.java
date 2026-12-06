@@ -7,21 +7,17 @@ import org.example.Customer;
 import org.example.Feedback;
 import org.example.repo.CustomerRepository;
 import org.example.repo.FeedbackRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 @Service
 public class FeedbackService {
 
-    private final FeedbackRepository feedbackRepository;
-    private final CustomerRepository customerRepository;
+    @Autowired
+    private FeedbackRepository feedbackRepository;
 
-    public FeedbackService(
-            FeedbackRepository feedbackRepository,
-            CustomerRepository customerRepository) {
-
-        this.feedbackRepository = feedbackRepository;
-        this.customerRepository = customerRepository;
-    }
+    @Autowired
+    private CustomerRepository customerRepository;
 
     // Check whether a customer exists
     public boolean customerExists(String customerId) {
@@ -47,44 +43,47 @@ public class FeedbackService {
     }
 
     // Create feedback
-    public Feedback create(Feedback feedback) {
+    public Feedback create(Feedback feedback, String customerId) {
 
-        String customerId = feedback.getCustomerId();
+        Optional<Customer> customerOpt = customerRepository.findById(customerId);
 
-        Customer customer = customerRepository.findById(customerId)
-                .orElseThrow(() ->
-                        new IllegalArgumentException("Customer not found"));
+        if (customerOpt.isEmpty()) {
+            throw new IllegalArgumentException("Customer not found");
+        }
 
         feedback.setId(null);
-        feedback.setCustomer(customer);
+        feedback.setCustomer(customerOpt.get());
 
         return feedbackRepository.save(feedback);
     }
 
     // Update feedback
-    public Optional<Feedback> update(String id, Feedback updated) {
+    public Optional<Feedback> update(String id, Feedback updated, String customerId) {
 
-        return feedbackRepository.findById(id)
-                .flatMap(existing -> {
+        Optional<Feedback> existingOpt = feedbackRepository.findById(id);
 
-                    String customerId = updated.getCustomerId();
+        if (existingOpt.isEmpty()) {
+            return Optional.empty();
+        }
 
-                    if (customerId != null) {
-                        Optional<Customer> customer =
-                                customerRepository.findById(customerId);
+        Feedback existing = existingOpt.get();
 
-                        if (customer.isEmpty()) {
-                            return Optional.empty();
-                        }
+        if (customerId != null) {
+            Optional<Customer> customerOpt = customerRepository.findById(customerId);
 
-                        existing.setCustomer(customer.get());
-                    }
+            if (customerOpt.isEmpty()) {
+                return Optional.empty();
+            }
 
-                    existing.setMessage(updated.getMessage());
-                    existing.setType(updated.getType());
+            existing.setCustomer(customerOpt.get());
+        }
 
-                    return Optional.of(feedbackRepository.save(existing));
-                });
+        existing.setMessage(updated.getMessage());
+        existing.setType(updated.getType());
+
+        Feedback saved = feedbackRepository.save(existing);
+
+        return Optional.of(saved);
     }
 
     // Delete feedback

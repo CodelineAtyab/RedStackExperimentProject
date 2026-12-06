@@ -22,19 +22,13 @@ public class Feedback {
     @JoinColumn(name = "customer_id")
     private Customer customer;
 
-    // Not a DB column - just holds the raw id from the request
-    // until the service looks up the real Customer and calls setCustomer(...).
-    @Transient
-    private String pendingCustomerId;
-
     public Feedback() {
     }
 
-    public Feedback(String id, String message, FeedbackType type, String customerId) {
+    public Feedback(String id, String message, FeedbackType type) {
         this.id = id;
         this.message = message;
         this.type = type;
-        this.pendingCustomerId = customerId;
     }
 
     public String getId() {
@@ -70,10 +64,6 @@ public class Feedback {
     }
 
     public String getCustomerId() {
-        return customer != null ? customer.getId() : pendingCustomerId;
-    }
-
-    public void setCustomerId(String customerId) {
-        this.pendingCustomerId = customerId;
+        return customer != null ? customer.getId() : null;
     }
 }
