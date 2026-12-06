@@ -16,8 +16,13 @@ public class CustomerService {
 
     @PostConstruct
     public void initializeCustomers() {
-        addCustomer(new Customer("C001", "Customer One", "customer1@example.com"));
-        addCustomer(new Customer("C002", "Customer Two", "customer2@example.com"));
+        if (!customerRepository.existsByEmail("customer1@example.com")) {
+            addCustomer(new Customer("Customer One", "customer1@example.com"));
+        }
+
+        if (!customerRepository.existsByEmail("customer2@example.com")) {
+            addCustomer(new Customer("Customer Two", "customer2@example.com"));
+        }
     }
 
     public List<Customer> getAllCustomers() {
@@ -28,11 +33,12 @@ public class CustomerService {
         return customerRepository.findById(id).orElse(null);
     }
 
-    public boolean addCustomer(Customer newCustomer) {
-        if (customerRepository.existsById(newCustomer.getId())) {
-            return false;
-        }
+    public Customer getCustomerByEmail(String email) {
+        return customerRepository.findByEmail(email);
+    }
 
+    public boolean addCustomer(Customer newCustomer) {
+        newCustomer.setId(null);
         customerRepository.save(newCustomer);
         return true;
     }

@@ -2,29 +2,31 @@ package com.noor.employeesapi.model;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 
 @Entity
 public class Employee {
 
     @Id
-    private int id;
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private String id;
     private String name;
     private String department;
 
     public Employee() {
     }
 
-    public Employee(int id, String name, String department) {
-        this.id = id;
+    public Employee(String name, String department) {
         this.name = name;
         this.department = department;
     }
 
-    public int getId() {
+    public String getId() {
         return id;
     }
 
-    public void setId(int id) {
+    public void setId(String id) {
         this.id = id;
     }
 

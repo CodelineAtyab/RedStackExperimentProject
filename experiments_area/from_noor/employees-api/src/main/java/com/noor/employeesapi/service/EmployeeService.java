@@ -19,21 +19,18 @@ public class EmployeeService {
     }
 
     // GET employee by ID
-    public Employee getEmployeeById(int id) {
+    public Employee getEmployeeById(String id) {
         return employeeRepository.findById(id).orElse(null);
     }
 
     // POST create employee
     public Employee addEmployee(Employee employee) {
-        if (employeeRepository.existsById(employee.getId())) {
-            return null;
-        }
-
+        employee.setId(null);
         return employeeRepository.save(employee);
     }
 
     // PUT update employee
-    public Employee updateEmployee(int id, Employee updatedEmployee) {
+    public Employee updateEmployee(String id, Employee updatedEmployee) {
         Employee employee = getEmployeeById(id);
 
         if (employee == null) {
@@ -47,7 +44,7 @@ public class EmployeeService {
     }
 
     // DELETE employee
-    public String deleteEmployee(int id) {
+    public String deleteEmployee(String id) {
         if (employeeRepository.existsById(id)) {
             employeeRepository.deleteById(id);
             return "Employee deleted successfully";

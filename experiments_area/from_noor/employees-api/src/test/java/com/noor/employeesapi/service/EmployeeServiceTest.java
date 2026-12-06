@@ -32,9 +32,8 @@ public class EmployeeServiceTest {
 
     @Test
     void addEmployee_newEmployee_addsEmployee() {
-        Employee employee = new Employee(1, "Ali", "IT");
+        Employee employee = new Employee("Ali", "IT");
 
-        when(employeeRepository.existsById(1)).thenReturn(false);
         when(employeeRepository.save(employee)).thenReturn(employee);
 
         assertSame(employee, employeeService.addEmployee(employee));
@@ -44,34 +43,37 @@ public class EmployeeServiceTest {
 
     @Test
     void getEmployeeById_existingId_returnsEmployee() {
-        Employee employee = new Employee(1, "Ali", "IT");
+        Employee employee = new Employee("Ali", "IT");
+        employee.setId("1");
 
-        when(employeeRepository.findById(1))
+        when(employeeRepository.findById("1"))
                 .thenReturn(Optional.of(employee));
 
-        assertSame(employee, employeeService.getEmployeeById(1));
+        assertSame(employee, employeeService.getEmployeeById("1"));
     }
 
     @Test
     void getEmployeeById_unknownId_returnsNull() {
-        when(employeeRepository.findById(99))
+        when(employeeRepository.findById("99"))
                 .thenReturn(Optional.empty());
 
-        assertNull(employeeService.getEmployeeById(99));
+        assertNull(employeeService.getEmployeeById("99"));
     }
 
     @Test
     void updateEmployee_existingId_updatesEmployee() {
-        Employee employee = new Employee(1, "Ali", "IT");
-        Employee updated = new Employee(1, "Ahmed", "HR");
+        Employee employee = new Employee("Ali", "IT");
+        employee.setId("1");
 
-        when(employeeRepository.findById(1))
+        Employee updated = new Employee("Ahmed", "HR");
+
+        when(employeeRepository.findById("1"))
                 .thenReturn(Optional.of(employee));
 
         when(employeeRepository.save(employee))
                 .thenReturn(employee);
 
-        Employee result = employeeService.updateEmployee(1, updated);
+        Employee result = employeeService.updateEmployee("1", updated);
 
         assertNotNull(result);
         assertEquals("Ahmed", result.getName());
@@ -82,16 +84,16 @@ public class EmployeeServiceTest {
 
     @Test
     void deleteEmployee_existingId_deletesEmployee() {
-        when(employeeRepository.existsById(1)).thenReturn(true);
+        when(employeeRepository.existsById("1")).thenReturn(true);
 
         assertEquals("Employee deleted successfully",
-                employeeService.deleteEmployee(1));
+                employeeService.deleteEmployee("1"));
 
-        verify(employeeRepository).deleteById(1);
+        verify(employeeRepository).deleteById("1");
     }
 
     @Test
-    void deleteAllEmployees_existingEmployees_returnsEmptyList() {
+    void deleteAllEmployees_callsRepositoryDeleteAll() {
         assertEquals("All employees deleted successfully",
                 employeeService.deleteAllEmployees());
 
@@ -99,13 +101,16 @@ public class EmployeeServiceTest {
     }
 
     @Test
-    void addEmployee_duplicateId_returnsNull() {
-        Employee duplicate = new Employee(1, "Ahmed", "HR");
+    void addEmployee_withId_clearsIdBeforeSaving() {
+        Employee employee = new Employee("Ahmed", "HR");
+        employee.setId("1");
 
-        when(employeeRepository.existsById(1)).thenReturn(true);
+        when(employeeRepository.save(employee)).thenReturn(employee);
 
-        assertNull(employeeService.addEmployee(duplicate));
+        employeeService.addEmployee(employee);
 
-        verify(employeeRepository, never()).save(duplicate);
+        assertNull(employee.getId());
+
+        verify(employeeRepository).save(employee);
     }
 }

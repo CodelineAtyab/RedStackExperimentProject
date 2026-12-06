@@ -1,5 +1,6 @@
 package com.noor.employeesapi.service;
 
+import com.noor.employeesapi.model.Customer;
 import com.noor.employeesapi.model.Feedback;
 import com.noor.employeesapi.repository.FeedbackRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,22 +29,38 @@ public class FeedbackService {
 
     public Feedback addFeedback(Feedback feedback) {
 
-        if (customerService.getCustomerById(feedback.getCustomerId()) == null) {
+        if (feedback.getByCustomer() == null
+                || feedback.getByCustomer().getId() == null) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "Customer not found");
         }
 
-        if (getFeedbackById(feedback.getId()) != null) {
+        Customer customer = customerService.getCustomerById(
+                feedback.getByCustomer().getId());
+
+        if (customer == null) {
             throw new ResponseStatusException(
-                    HttpStatus.CONFLICT, "Feedback already exists");
+                    HttpStatus.BAD_REQUEST, "Customer not found");
         }
+
+        feedback.setByCustomer(customer);
+        feedback.setId(null);
 
         return feedbackRepository.save(feedback);
     }
 
     public Feedback updateFeedback(String id, Feedback updated) {
 
-        if (customerService.getCustomerById(updated.getCustomerId()) == null) {
+        if (updated.getByCustomer() == null
+                || updated.getByCustomer().getId() == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Customer not found");
+        }
+
+        Customer customer = customerService.getCustomerById(
+                updated.getByCustomer().getId());
+
+        if (customer == null) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "Customer not found");
         }
@@ -51,7 +68,7 @@ public class FeedbackService {
         Feedback feedback = getFeedbackById(id);
 
         if (feedback != null) {
-            feedback.setCustomerId(updated.getCustomerId());
+            feedback.setByCustomer(customer);
             feedback.setMessage(updated.getMessage());
             feedback.setRating(updated.getRating());
             feedback.setType(updated.getType());
@@ -80,6 +97,6 @@ public class FeedbackService {
                     HttpStatus.NOT_FOUND, "Customer not found");
         }
 
-        return feedbackRepository.findByCustomerId(customerId);
+        return feedbackRepository.findByByCustomer_Id(customerId);
     }
 }

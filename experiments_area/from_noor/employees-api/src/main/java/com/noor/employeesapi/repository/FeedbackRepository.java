@@ -7,5 +7,5 @@ import java.util.List;
 
 public interface FeedbackRepository extends JpaRepository<Feedback, String> {
 
-    List<Feedback> findByCustomerId(String customerId);
+    List<Feedback> findByByCustomer_Id(String customerId);
 }

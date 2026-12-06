@@ -1,17 +1,19 @@
 package com.noor.employeesapi.model;
 
 import com.noor.employeesapi.enums.FeedbackType;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.EnumType;
+import jakarta.persistence.*;
 
 @Entity
 public class Feedback {
 
     @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
     private String id;
-    private String customerId;
+
+    @ManyToOne
+    @JoinColumn(name = "customer_id")
+    private Customer byCustomer;
+
     private String message;
     private int rating;
 
@@ -21,9 +23,8 @@ public class Feedback {
     public Feedback() {
     }
 
-    public Feedback(String id, String customerId, String message, int rating, FeedbackType type) {
-        this.id = id;
-        this.customerId = customerId;
+    public Feedback(Customer byCustomer, String message, int rating, FeedbackType type) {
+        this.byCustomer = byCustomer;
         this.message = message;
         this.rating = rating;
         this.type = type;
@@ -37,12 +38,12 @@ public class Feedback {
         this.id = id;
     }
 
-    public String getCustomerId() {
-        return customerId;
+    public Customer getByCustomer() {
+        return byCustomer;
     }
 
-    public void setCustomerId(String customerId) {
-        this.customerId = customerId;
+    public void setByCustomer(Customer byCustomer) {
+        this.byCustomer = byCustomer;
     }
 
     public String getMessage() {

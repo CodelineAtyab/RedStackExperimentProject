@@ -32,9 +32,7 @@ public class CustomerServiceTest {
 
     @Test
     void addCustomer_newCustomer_returnsTrue() {
-        Customer customer = new Customer("1", "Ali", "ali@gmail.com");
-
-        when(customerRepository.existsById("1")).thenReturn(false);
+        Customer customer = new Customer("Ali", "ali@gmail.com");
 
         assertTrue(customerService.addCustomer(customer));
 
@@ -43,7 +41,8 @@ public class CustomerServiceTest {
 
     @Test
     void getCustomerById_existingId_returnsCustomer() {
-        Customer customer = new Customer("1", "Ali", "ali@gmail.com");
+        Customer customer = new Customer("Ali", "ali@gmail.com");
+        customer.setId("1");
 
         when(customerRepository.findById("1"))
                 .thenReturn(Optional.of(customer));
@@ -60,20 +59,23 @@ public class CustomerServiceTest {
     }
 
     @Test
-    void addCustomer_duplicateId_returnsFalse() {
-        Customer duplicate = new Customer("1", "Ahmed", "ahmed@gmail.com");
+    void addCustomer_withId_clearsIdBeforeSaving() {
+        Customer customer = new Customer("Ahmed", "ahmed@gmail.com");
+        customer.setId("1");
 
-        when(customerRepository.existsById("1")).thenReturn(true);
+        assertTrue(customerService.addCustomer(customer));
 
-        assertFalse(customerService.addCustomer(duplicate));
+        assertNull(customer.getId());
 
-        verify(customerRepository, never()).save(duplicate);
+        verify(customerRepository).save(customer);
     }
 
     @Test
     void updateCustomer_existingId_updatesCustomer() {
-        Customer customer = new Customer("1", "Ali", "ali@gmail.com");
-        Customer updated = new Customer("1", "Ahmed", "ahmed@gmail.com");
+        Customer customer = new Customer("Ali", "ali@gmail.com");
+        customer.setId("1");
+
+        Customer updated = new Customer("Ahmed", "ahmed@gmail.com");
 
         when(customerRepository.findById("1"))
                 .thenReturn(Optional.of(customer));
@@ -97,5 +99,16 @@ public class CustomerServiceTest {
         assertTrue(customerService.deleteCustomer("1"));
 
         verify(customerRepository).deleteById("1");
+    }
+
+    @Test
+    void getCustomerByEmail_existingEmail_returnsCustomer() {
+        Customer customer = new Customer("Ali", "ali@gmail.com");
+
+        when(customerRepository.findByEmail("ali@gmail.com"))
+                .thenReturn(customer);
+
+        assertSame(customer,
+                customerService.getCustomerByEmail("ali@gmail.com"));
     }
 }
