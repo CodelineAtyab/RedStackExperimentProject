@@ -4,7 +4,6 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -18,13 +17,13 @@ public class Feedback {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
-    @Column(name = "id", nullable = false, updatable = false)
+    @Column(name = "id", nullable = false)
     private String id;
 
     @Column(name = "feedback_message")
     private String message;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne
     @JoinColumn(name = "customer_id")
     private Customer customer;
 
@@ -64,17 +63,6 @@ public class Feedback {
 
     public String getCustomerId() {
         return customer != null ? customer.getId() : null;
-    }
-
-    public void setCustomerId(String customerId) {
-        if (customerId == null) {
-            this.customer = null;
-        } else {
-            if (this.customer == null) {
-                this.customer = new Customer();
-            }
-            this.customer.setId(customerId);
-        }
     }
 
     public Customer getCustomer() {

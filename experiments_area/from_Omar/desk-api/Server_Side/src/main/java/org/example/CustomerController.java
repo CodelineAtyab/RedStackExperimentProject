@@ -8,7 +8,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.NoSuchElementException;
 
 @RestController
 @RequestMapping("/customers")
@@ -71,7 +70,7 @@ public class CustomerController {
                     .body(new CustomerResponse(null, req != null ? req.name : null).setMessage("name is required"));
         }
 
-        Customer c = customerService.createCustomer(req.id, req.name);
+        Customer c = customerService.createCustomer(null, req.name);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(new CustomerResponse(c.getId(), c.getName()).setMessage("Created"));
     }
@@ -117,11 +116,12 @@ public class CustomerController {
     }
 
     private Customer findCustomerOrNull(String id) {
-        try {
-            return customerService.getCustomerById(id);
-        } catch (NoSuchElementException ex) {
-            return null;
+        for (Customer c : customerService.getAllCustomers()) {
+            if (id.equals(c.getId())) {
+                return c;
+            }
         }
+        return null;
     }
 
     private boolean isBlank(String value) {
