@@ -9,6 +9,7 @@ public class Main {
         Employee khalid = new Employee("e1", "Khalid", 650.0);
         Manager aisha = new Manager("m1", "Aisha", 1200.0);
 
+        //
         List<Person> people = List.of(salma, khalid, aisha);
         for (Person p : people) {
             p.introduce();
