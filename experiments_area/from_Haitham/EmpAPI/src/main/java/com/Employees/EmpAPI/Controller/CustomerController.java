@@ -102,4 +102,10 @@ public class CustomerController {
     private FeedbackResponse toFeedbackResponse(Feedback entry) {
         return new FeedbackResponse(entry.getId(), entry.getCustomerId(), entry.getMessage(), entry.getType());
     }
+    @GetMapping("/name/{name}")
+    public ResponseEntity<List<CustomerResponse>> getAllCustomersbyName(@PathVariable String name) {
+        List<Customer> entry = customers.searchByName(name);
+        return ResponseEntity.ok(entry.stream().map(this::toResponse).toList());
+    }
+
 }

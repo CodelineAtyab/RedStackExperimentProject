@@ -4,6 +4,7 @@ import com.Employees.EmpAPI.DTO.FeedbackRequest;
 import com.Employees.EmpAPI.DTO.FeedbackResponse;
 import com.Employees.EmpAPI.Models.Feedback;
 import com.Employees.EmpAPI.Service.FeedbackService;
+import com.Employees.EmpAPI.enums.FeedbackType;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -96,4 +97,15 @@ public class FeedbackController {
     private FeedbackResponse toResponse(Feedback entry) {
         return new FeedbackResponse(entry.getId(), entry.getCustomerId(), entry.getMessage(), entry.getType());
     }
+    @GetMapping("/type/{type}")
+    public ResponseEntity<List<FeedbackResponse>> getbyType(@PathVariable FeedbackType type) {
+        List<Feedback> entry = feedback.FindByType(type);
+        return ResponseEntity.ok(entry.stream().map(this::toResponse).toList());
+    }
+    @GetMapping("/customer/{name}")
+    public ResponseEntity<List<FeedbackResponse>> getbyCname(@PathVariable String name) {
+        List<Feedback> entry = feedback.feedbackbycustomernamee(name);
+        return ResponseEntity.ok(entry.stream().map(this::toResponse).toList());
+    }
+
 }
