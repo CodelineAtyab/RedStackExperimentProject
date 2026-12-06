@@ -129,6 +129,16 @@ public class CustomerController {
         Customer incomingCustomerObj = new Customer();
         incomingCustomerObj.setName(request.getName());
 
+        if (!customerService.customerExists(id)) {
+
+            CustomerResponse response =
+                    new CustomerResponse(id, null, null)
+                            .setMessage("Customer not found");
+
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(response);
+        }
+        
         Customer updatedCustomer =
                 customerService.updateExistingCustomer(
                         id, incomingCustomerObj);

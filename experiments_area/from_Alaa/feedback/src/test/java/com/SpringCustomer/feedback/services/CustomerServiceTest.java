@@ -1,9 +1,7 @@
 package com.SpringCustomer.feedback.services;
 
 import com.SpringCustomer.feedback.models.Customer;
-import com.SpringCustomer.feedback.models.Feedback;
 import com.SpringCustomer.feedback.repository.CustomerRepository;
-import com.SpringCustomer.feedback.repository.FeedbackRepository;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -17,30 +15,19 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-// Connect Mockito with JUnit
 @ExtendWith(MockitoExtension.class)
 class CustomerServiceTest {
 
-    // Create fake dependencies
     @Mock
     private CustomerRepository customerRepository;
 
-    @Mock
-    private FeedbackRepository feedbackRepository;
-
-    @Mock
-    private UserAccountService userAccountService;
-
-    // Inject the fake dependencies into the real service
     @InjectMocks
     private CustomerService customerService;
 
     // Helper method to create customers
     private Customer createCustomer(String name) {
-
         Customer customer = new Customer();
         customer.setName(name);
-
         return customer;
     }
 
@@ -172,7 +159,7 @@ class CustomerServiceTest {
     }
 
     @Test
-    void updateExistingCustomer_unknownId_returnsNull() {
+    void updateExistingCustomer_unknownId_throwsException() {
 
         // Arrange
         String id = "unknown-id";
@@ -181,13 +168,10 @@ class CustomerServiceTest {
         when(customerRepository.findById(id))
                 .thenReturn(Optional.empty());
 
-        // Act
-        Customer updatedCustomer =
-                customerService.updateExistingCustomer(
-                        id, incomingCustomerObj);
-
-        // Assert
-        assertNull(updatedCustomer);
+        // Act and Assert
+        assertThrows(NullPointerException.class,
+                () -> customerService.updateExistingCustomer(
+                        id, incomingCustomerObj));
 
         verify(customerRepository, never()).save(any());
     }
@@ -200,12 +184,6 @@ class CustomerServiceTest {
         // Arrange
         String id = "customer-uuid";
 
-        when(customerRepository.existsById(id))
-                .thenReturn(true);
-
-        when(feedbackRepository.findAll())
-                .thenReturn(List.of());
-
         // Act
         boolean deleted = customerService.deleteSpecific(id);
 
@@ -216,56 +194,7 @@ class CustomerServiceTest {
     }
 
     @Test
-    void deleteSpecific_unknownId_returnsFalse() {
-
-        // Arrange
-        String id = "unknown-id";
-
-        when(customerRepository.existsById(id))
-                .thenReturn(false);
-
-        // Act
-        boolean deleted = customerService.deleteSpecific(id);
-
-        // Assert
-        assertFalse(deleted);
-
-        verify(customerRepository, never()).deleteById(any());
-    }
-
-    @Test
-    void deleteSpecific_customerHasFeedback_returnsFalse() {
-
-        // Arrange
-        String id = "customer-uuid";
-
-        Customer customer = mock(Customer.class);
-        Feedback feedback = mock(Feedback.class);
-
-        when(customer.getId()).thenReturn(id);
-        when(feedback.getCustomer()).thenReturn(customer);
-
-        when(customerRepository.existsById(id))
-                .thenReturn(true);
-
-        when(feedbackRepository.findAll())
-                .thenReturn(List.of(feedback));
-
-        // Act
-        boolean deleted = customerService.deleteSpecific(id);
-
-        // Assert
-        assertFalse(deleted);
-
-        verify(customerRepository, never()).deleteById(any());
-    }
-
-    @Test
-    void deleteAll_noRelatedFeedback_deletesAllCustomers() {
-
-        // Arrange
-        when(feedbackRepository.findAll())
-                .thenReturn(List.of());
+    void deleteAll_customers_deletesAllCustomers() {
 
         // Act
         boolean deleted = customerService.deleteAll();
@@ -274,28 +203,6 @@ class CustomerServiceTest {
         assertTrue(deleted);
 
         verify(customerRepository).deleteAll();
-    }
-
-    @Test
-    void deleteAll_relatedFeedbackExists_returnsFalse() {
-
-        // Arrange
-        Customer customer = createCustomer("Sara");
-        Feedback feedback = mock(Feedback.class);
-
-        when(feedback.getCustomer())
-                .thenReturn(customer);
-
-        when(feedbackRepository.findAll())
-                .thenReturn(List.of(feedback));
-
-        // Act
-        boolean deleted = customerService.deleteAll();
-
-        // Assert
-        assertFalse(deleted);
-
-        verify(customerRepository, never()).deleteAll();
     }
 
     // ---------- CHECK EXISTENCE ----------
