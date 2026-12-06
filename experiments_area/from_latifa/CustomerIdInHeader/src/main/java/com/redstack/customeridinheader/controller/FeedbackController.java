@@ -58,7 +58,6 @@ public class FeedbackController {
         return ResponseEntity.ok(response);
     }
 
-
     @PostMapping
     public ResponseEntity<?> addFeedback(
             @RequestHeader(value = "X-Customer-Id", required = false) String customerId,
@@ -99,7 +98,6 @@ public class FeedbackController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
-
     @PutMapping("/{id}")
     public ResponseEntity<FeedbackResponse> updateFeedback(
             @PathVariable String id,
@@ -113,19 +111,12 @@ public class FeedbackController {
 
         if (feedbackRequest.getComment() == null ||
                 feedbackRequest.getComment().isBlank() ||
-                feedbackRequest.getType() == null ||
-                feedbackRequest.getBelongsToId() == null ||
-                feedbackRequest.getBelongsToId().isBlank()) {
-            return ResponseEntity.badRequest().build();
-        }
-
-        if (customerService.getSpecificCustomer(feedbackRequest.getBelongsToId()) == null) {
+                feedbackRequest.getType() == null) {
             return ResponseEntity.badRequest().build();
         }
 
         feedback.setComment(feedbackRequest.getComment());
         feedback.setType(feedbackRequest.getType());
-        feedback.setBelongsToId(feedbackRequest.getBelongsToId());
 
         feedbackService.updateFeedback(feedback);
 
