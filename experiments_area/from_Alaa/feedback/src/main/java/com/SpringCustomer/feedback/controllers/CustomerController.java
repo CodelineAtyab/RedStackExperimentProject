@@ -11,6 +11,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import com.SpringCustomer.feedback.models.Feedback;
+import com.SpringCustomer.feedback.services.FeedbackService;
 
 import java.util.List;
 
@@ -24,6 +26,8 @@ public class CustomerController {
     @Autowired
     UserAccountService userAccountService;
 
+    @Autowired
+    FeedbackService feedbackService;
     // GET - Get all customers
     @GetMapping
     public ResponseEntity<List<CustomerResponse>> getAllCustomers() {
@@ -167,44 +171,36 @@ public class CustomerController {
 
     // DELETE - Delete a specific customer
     @DeleteMapping(path = "/{id}")
-    public ResponseEntity<String> deleteSpecific(
-            @PathVariable String id) {
+    public ResponseEntity<String> deleteSpecific(@PathVariable String id) {
 
-        // Check if customer exists
         if (!customerService.customerExists(id)) {
-
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body("Customer not found");
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Customer not found");
         }
 
-        Boolean deleted = customerService.deleteSpecific(id);
-
-        // Check if deletion was successful
-        if (!deleted) {
-
-            return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body("Customer has related feedback");
+        for (Feedback feedback : feedbackService.getAllFeedback()) {
+            if (feedback.getCustomer() != null && id.equals(feedback.getCustomer().getId())) {
+                return ResponseEntity.status(HttpStatus.CONFLICT).body("Customer has related feedback");
+            }
         }
 
-        return ResponseEntity.status(HttpStatus.ACCEPTED)
-                .body("Customer deleted successfully");
+        customerService.deleteSpecific(id);
+
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body("Customer deleted successfully");
     }
 
     // DELETE - Delete all customers
     @DeleteMapping
     public ResponseEntity<String> deleteAll() {
 
-        Boolean deleted = customerService.deleteAll();
-
-        // Check if deletion was successful
-        if (!deleted) {
-
-            return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body("Customers have related feedback");
+        for (Feedback feedback : feedbackService.getAllFeedback()) {
+            if (feedback.getCustomer() != null) {
+                return ResponseEntity.status(HttpStatus.CONFLICT).body("Customers have related feedback");
+            }
         }
 
-        return ResponseEntity.status(HttpStatus.ACCEPTED)
-                .body("All customers deleted successfully");
+        customerService.deleteAll();
+
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body("All customers deleted successfully");
     }
 
     // GET - Profile endpoint
