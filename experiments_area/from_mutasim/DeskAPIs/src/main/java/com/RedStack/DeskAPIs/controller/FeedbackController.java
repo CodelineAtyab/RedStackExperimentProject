@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.util.ArrayList;
+import com.RedStack.DeskAPIs.dto.FeedbackUpdateRequest;
 
 @RestController
 @RequestMapping("/feedbacks")
@@ -101,7 +102,7 @@ public class FeedbackController {
     @PatchMapping("/{id}")
     public ResponseEntity<FeedbackResponse> updateFeedback(
             @PathVariable("id") String id,
-            @RequestBody(required = false) FeedbackRequest.UpdateRequest request) {
+            @RequestBody(required = false) FeedbackUpdateRequest request) {
         if (request == null) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(
                     new FeedbackResponse(null, null, null, null)
