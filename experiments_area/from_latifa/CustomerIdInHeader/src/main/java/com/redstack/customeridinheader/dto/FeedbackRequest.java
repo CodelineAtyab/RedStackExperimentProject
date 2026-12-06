@@ -7,7 +7,6 @@ public class FeedbackRequest {
 
     private String comment;
     private FeedbackType type;
-    private String belongsToId;
 
     public String getComment() {
         return comment;
@@ -25,11 +24,4 @@ public class FeedbackRequest {
         this.type = type;
     }
 
-    public String getBelongsToId() {
-        return belongsToId;
-    }
-
-    public void setBelongsToId(String belongsToId) {
-        this.belongsToId = belongsToId;
-    }
 }
