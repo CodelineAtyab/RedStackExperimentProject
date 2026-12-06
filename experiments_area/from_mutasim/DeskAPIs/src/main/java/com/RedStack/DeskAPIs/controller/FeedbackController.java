@@ -9,9 +9,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.util.ArrayList;
-import com.RedStack.DeskAPIs.enums.FeedbackType;
-import org.springframework.http.converter.HttpMessageNotReadableException;
-import java.util.Arrays;
 
 @RestController
 @RequestMapping("/feedbacks")
@@ -26,15 +23,7 @@ public class FeedbackController {
 
     @PostMapping
     public ResponseEntity<FeedbackResponse> registerFeedback(
-            @RequestHeader(value = "X-Customer-Id", required = false) String headerCustomerId,
             @RequestBody(required = false) FeedbackRequest request) {
-
-        if (headerCustomerId == null || headerCustomerId.isBlank()) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(
-                    new FeedbackResponse(null, null, null, null)
-                            .setMessage("X-Customer-Id header is required")
-                            .setMessageType("Error"));
-        }
         if (request == null) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(
                     new FeedbackResponse(null, null, null, null)
@@ -53,19 +42,24 @@ public class FeedbackController {
                             .setMessage("Feedback type is required")
                             .setMessageType("Error"));
         }
-        if (!customerService.customerExists(headerCustomerId)) {
+        if (request.customerId == null || request.customerId.isBlank()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(
                     new FeedbackResponse(null, null, null, null)
-                            .setMessage("Customer " + headerCustomerId + " does not exist")
+                            .setMessage("Customer ID is required")
+                            .setMessageType("Error"));
+        }
+        if (!customerService.customerExists(request.customerId)) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(
+                    new FeedbackResponse(null, null, null, null)
+                            .setMessage("Customer " + request.customerId + " does not exist")
                             .setMessageType("Error"));
         }
         Feedback feedback = feedbackService.registerFeedback(
-                headerCustomerId, request.comment, request.type);
-
+                request.customerId, request.comment, request.type);
         if (feedback == null) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(
                     new FeedbackResponse(null, null, null, null)
-                            .setMessage("Customer " + headerCustomerId + " does not exist")
+                            .setMessage("Customer " + request.customerId + " does not exist")
                             .setMessageType("Error"));
         }
         return ResponseEntity.status(HttpStatus.CREATED).body(
@@ -104,7 +98,7 @@ public class FeedbackController {
     @PatchMapping("/{id}")
     public ResponseEntity<FeedbackResponse> updateFeedback(
             @PathVariable("id") String id,
-            @RequestBody(required = false) FeedbackRequest.UpdateRequest request) {
+            @RequestBody(required = false) FeedbackRequest request) {
         if (request == null) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(
                     new FeedbackResponse(null, null, null, null)
@@ -194,15 +188,6 @@ public class FeedbackController {
                 new FeedbackResponse(null, null, null, null)
                         .setMessage("All feedbacks deleted")
                         .setMessageType("Success"));
-    }
-
-    @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<FeedbackResponse> invalidFeedbackBody() {
-        String allowedTypes = Arrays.toString(FeedbackType.values());
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(
-                new FeedbackResponse(null, null, null, null)
-                        .setMessage("Invalid feedback request. Check the JSON and use one of these types: " + allowedTypes)
-                        .setMessageType("Error"));
     }
 
 }
