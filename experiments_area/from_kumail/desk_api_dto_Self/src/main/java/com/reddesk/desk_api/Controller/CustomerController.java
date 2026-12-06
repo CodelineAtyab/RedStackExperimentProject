@@ -6,13 +6,14 @@ import com.reddesk.desk_api.dto.FeedbackResponse;
 import com.reddesk.desk_api.model.Customer;
 import com.reddesk.desk_api.model.Feedback;
 import com.reddesk.desk_api.security.InMemoryUserStore;
-import org.springframework.http.ResponseEntity;
+import com.reddesk.desk_api.service.CustomerService;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -21,17 +22,11 @@ import java.util.Optional;
 @PreAuthorize("hasRole('ADMIN')")
 public class CustomerController {
 
-    public static ArrayList<Customer> listOfCustomers = new ArrayList<>();
-    private static int nextCustomerId = 1;
-
-    static {
-        listOfCustomers.add(new Customer("C001", "Customer One"));
-        listOfCustomers.add(new Customer("C002", "Customer Two"));
-    }
-
+    private final CustomerService customerService;
     private final InMemoryUserStore userStore;
 
-    public CustomerController(InMemoryUserStore userStore) {
+    public CustomerController(CustomerService customerService, InMemoryUserStore userStore) {
+        this.customerService = customerService;
         this.userStore = userStore;
     }
 
@@ -51,15 +46,9 @@ public class CustomerController {
         }
 
         String customerId = customerIdOpt.get();
-        for (Customer customer : listOfCustomers) {
-            if (customer.id != null && customer.id.equals(customerId)) {
-                CustomerResponse response = new CustomerResponse(
-                        customer.name,
-                        "Customer profile found",
-                        "success"
-                ).setCustomerId(customer.id);
-                return ResponseEntity.status(HttpStatus.OK).body(response);
-            }
+        Optional<Customer> customerOpt = customerService.getCustomerById(customerId);
+        if (customerOpt.isPresent()) {
+            return ResponseEntity.ok(toResponse(customerOpt.get(), "Customer profile found"));
         }
 
         CustomerResponse response = new CustomerResponse(
@@ -71,34 +60,18 @@ public class CustomerController {
     }
 
     @GetMapping
-    public ResponseEntity<ArrayList<CustomerResponse>> getAllCustomers() {
-
-        ArrayList<CustomerResponse> responses = new ArrayList<>();
-
-        for (Customer customer : listOfCustomers) {
-            responses.add(new CustomerResponse(
-                    customer.name,
-                    "Customer found",
-                    "success"
-            ).setCustomerId(customer.id));
-        }
-
-        return ResponseEntity.status(HttpStatus.OK).body(responses);
+    public ResponseEntity<List<CustomerResponse>> getAllCustomers() {
+        List<CustomerResponse> responses = customerService.getAllCustomers().stream()
+                .map(c -> toResponse(c, "Customer found"))
+                .toList();
+        return ResponseEntity.ok(responses);
     }
 
     @GetMapping(path = "/{id}")
     public ResponseEntity<CustomerResponse> getSpecificCustomer(@PathVariable String id) {
-
-        for (Customer customer : listOfCustomers) {
-            if (customer.id != null && customer.id.equals(id)) {
-                CustomerResponse response = new CustomerResponse(
-                        customer.name,
-                        "Customer found",
-                        "success"
-                ).setCustomerId(customer.id);
-
-                return ResponseEntity.status(HttpStatus.OK).body(response);
-            }
+        Optional<Customer> customerOpt = customerService.getCustomerById(id);
+        if (customerOpt.isPresent()) {
+            return ResponseEntity.ok(toResponse(customerOpt.get(), "Customer found"));
         }
 
         CustomerResponse response = new CustomerResponse(
@@ -106,7 +79,6 @@ public class CustomerController {
                 "Customer not found",
                 "error"
         ).setCustomerId(id);
-
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
     }
 
@@ -115,30 +87,18 @@ public class CustomerController {
             @RequestBody(required = false) CustomerRequest request) {
 
         if (request == null || request.name == null || request.name.isBlank()) {
-
             CustomerResponse response = new CustomerResponse(
                     request == null ? null : request.name,
                     "Customer name is required",
                     "error"
             );
-
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
         }
 
-        String id = "c" + nextCustomerId++;
-
-        Customer customer = new Customer(id, request.name);
-        listOfCustomers.add(customer);
-
-        CustomerResponse response = new CustomerResponse(
-                customer.name,
-                "Customer created",
-                "success"
-        ).setCustomerId(customer.id);
-
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        Customer customer = customerService.createCustomer(request.name);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(toResponse(customer, "Customer created"));
     }
-
 
     @PutMapping(path = "/{id}")
     public ResponseEntity<CustomerResponse> updateCustomer(
@@ -146,98 +106,61 @@ public class CustomerController {
             @RequestBody(required = false) CustomerRequest request) {
 
         if (request == null || request.name == null || request.name.isBlank()) {
-
             CustomerResponse response = new CustomerResponse(
                     request == null ? null : request.name,
                     "Customer name is required",
                     "error"
             ).setCustomerId(id);
-
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
         }
 
-        Customer foundCustomer = null;
-
-        for (Customer customer : listOfCustomers) {
-            if (customer.id != null && customer.id.equals(id)) {
-                foundCustomer = customer;
-                break;
-            }
-        }
-
-        if (foundCustomer == null) {
-
+        Optional<Customer> updatedOpt = customerService.updateCustomer(id, request.name);
+        if (updatedOpt.isEmpty()) {
             CustomerResponse response = new CustomerResponse(
                     null,
                     "Customer " + id + " not found",
                     "error"
             ).setCustomerId(id);
-
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
         }
 
-        foundCustomer.name = request.name;
-
-        CustomerResponse response = new CustomerResponse(
-                foundCustomer.name,
-                "Customer updated",
-                "success"
-        ).setCustomerId(foundCustomer.id);
-
-        return ResponseEntity.status(HttpStatus.OK).body(response);
+        return ResponseEntity.ok(toResponse(updatedOpt.get(), "Customer updated"));
     }
 
     @DeleteMapping(path = "/{id}")
     public ResponseEntity<?> deleteCustomer(@PathVariable String id) {
-
-        boolean removed = listOfCustomers.removeIf(
-                customer -> customer.id != null && customer.id.equals(id)
-        );
-
-        if (!removed) {
-            return ResponseEntity.status(404)
+        if (!customerService.deleteCustomer(id)) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body(Map.of("message", "Customer not found"));
         }
 
-        FeedbackController.listOfFeedback.removeIf(
-                feedback -> feedback.customerId != null
-                        && feedback.customerId.equals(id)
-        );
-
         return ResponseEntity.status(HttpStatus.ACCEPTED)
                 .body(Map.of("message", "Customer " + id + " and their feedback deleted"));
-
     }
 
     @GetMapping(path = "/{id}/feedback")
     public ResponseEntity<?> getCustomerFeedback(@PathVariable String id) {
-
-        boolean customerExists = false;
-
-        for (Customer customer : listOfCustomers) {
-            if (customer.id != null && customer.id.equals(id)) {
-                customerExists = true;
-                break;
-            }
-        }
-
-        if (!customerExists) {
+        if (customerService.getCustomerById(id).isEmpty()) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body(Map.of("message", "Customer " + id + " not found"));
         }
 
-        ArrayList<FeedbackResponse> responses = new ArrayList<>();
+        List<FeedbackResponse> responses = customerService.getCustomerFeedback(id).stream()
+                .map(this::toFeedbackResponse)
+                .toList();
 
-        for (Feedback feedback : FeedbackController.listOfFeedback) {
-            if (feedback.customerId != null && feedback.customerId.equals(id)) {
-                responses.add(new FeedbackResponse(
-                        feedback.message,
-                        feedback.customerId,
-                        "success"
-                ).setFeedbackId(feedback.id).setType(feedback.type));
-            }
-        }
+        return ResponseEntity.ok(responses);
+    }
 
-        return ResponseEntity.status(HttpStatus.OK).body(responses);
+    private CustomerResponse toResponse(Customer customer, String message) {
+        return new CustomerResponse(customer.name, message, "success")
+                .setCustomerId(customer.id);
+    }
+
+    private FeedbackResponse toFeedbackResponse(Feedback feedback) {
+        String customerId = feedback.customer != null ? feedback.customer.id : null;
+        return new FeedbackResponse(feedback.message, customerId, "success")
+                .setFeedbackId(feedback.id)
+                .setType(feedback.type);
     }
 }

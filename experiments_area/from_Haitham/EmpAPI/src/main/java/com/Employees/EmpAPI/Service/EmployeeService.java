@@ -1,65 +1,52 @@
 package com.Employees.EmpAPI.Service;
 
-import com.Employees.EmpAPI.Controller.EmployeeController;
+import com.Employees.EmpAPI.Models.Employees;
+import com.Employees.EmpAPI.repository.EmployeeRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-
-import java.util.ArrayList;
 import java.util.List;
 
 @Service
 public class EmployeeService {
-    List<EmployeeController.Employees> emps = new ArrayList<>();
+    private final EmployeeRepository employees;
 
-
-    public List<EmployeeController.Employees> getAllEmp(){
-
-        return emps;
+    @Autowired
+    public EmployeeService(EmployeeRepository employees) {
+        this.employees = employees;
     }
 
-
-    public EmployeeController.Employees getSpecificId(String id){
-        for (int i = 0; i < emps.size(); i++) {
-            if(emps.get(i).id().equals(id)){
-                return emps.get(i);
-            }
-        }return null;
+    public List<Employees> findAll() {
+        return employees.findAll();
     }
 
-    public EmployeeController.Employees newFeedbackk(EmployeeController.Employees newEmp) {
-        emps.add(newEmp);
-        return newEmp;
+    public Employees findById(String id) {
+        return employees.findById(id).orElse(null);
     }
 
-
-    public EmployeeController.Employees updatee(String id, EmployeeController.Employees newEmp){
-        for (int i = 0; i < emps.size(); i++) {
-            if(emps.get(i).id().equals(id)){
-                EmployeeController.Employees xx = new EmployeeController.Employees(emps.get(i).id(), newEmp.name());
-                emps.set(i,xx);
-                return xx;
-            }
-        }return null;
+    public Employees create(String name) {
+        return employees.save(new Employees(null, name));
     }
 
-    public boolean deletee( String id) {
-        for (int i = 0; i < emps.size(); i++) {
-            if(emps.get(i).id().equals(id)){
-                emps.remove(i);
-                return true;
-            }
+    public Employees update(String id, String name) {
+        Employees employee = findById(id);
+        if (employee == null) {
+            return null;
         }
-        return false;
+        employee.setName(name);
+        return employees.save(employee);
     }
 
-    public boolean deleteAlll (Boolean confirm){
-        if (confirm == null || !confirm) {
+    public boolean delete(String id) {
+        Employees employee = findById(id);
+        if (employee == null) {
             return false;
         }
-
-        emps.clear();
+        employees.delete(employee);
         return true;
-
     }
 
+    public void deleteAll() {
+        employees.deleteAllInBatch();
+    }
 }
