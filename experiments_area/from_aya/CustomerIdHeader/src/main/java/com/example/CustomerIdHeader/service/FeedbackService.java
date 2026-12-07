@@ -1,4 +1,3 @@
-
 package com.example.CustomerIdHeader.service;
 
 import com.example.CustomerIdHeader.dto.FeedbackRequest;
@@ -36,7 +35,7 @@ public class FeedbackService {
         Feedback feedback = new Feedback();
 
         feedback.setId("f" + nextId);
-        feedback.getMessage(request.getMessage());
+        feedback.setMessage(request.getMessage());
         feedback.setCustomerId(customerId);
         feedback.setType(request.getType());
 
