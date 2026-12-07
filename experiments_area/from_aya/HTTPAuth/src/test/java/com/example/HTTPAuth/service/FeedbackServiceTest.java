@@ -1,8 +1,8 @@
 package com.example.HTTPAuth.service;
 
-import com.example.EnumRefactorSpring.Security.enums.FeedbackType;
-import com.example.EnumRefactorSpring.Security.model.Customer;
-import com.example.EnumRefactorSpring.Security.model.Feedback;
+import com.example.HTTPAuth.enums.FeedbackType;
+import com.example.HTTPAuth.model.Customer;
+import com.example.HTTPAuth.model.Feedback;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
