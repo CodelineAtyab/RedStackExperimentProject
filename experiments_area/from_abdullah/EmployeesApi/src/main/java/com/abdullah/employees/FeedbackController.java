@@ -5,10 +5,12 @@ import com.abdullah.employees.dto.FeedbackResponse;
 import com.abdullah.employees.service.CustomerService;
 import com.abdullah.employees.service.FeedbackService;
 
-import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -17,6 +19,8 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/feedback")
 public class FeedbackController {
+
+    private static final Logger log = LoggerFactory.getLogger(FeedbackController.class);
 
     @Autowired
     private FeedbackService feedbackService;
@@ -32,20 +36,39 @@ public class FeedbackController {
         }
 
         Feedback feedback = new Feedback();
-        feedback.id = UUID.randomUUID().toString();
+
         feedback.message = request.message;
-        feedback.customerId = request.customerId;
+
         feedback.type = request.type;
 
-        Feedback saved = feedbackService.addFeedback(feedback);
+        Feedback saved = feedbackService.addFeedback(feedback, request.customerId);
         FeedbackResponse response = new FeedbackResponse(
-                saved.id, saved.message, saved.customerId, saved.type);
+                saved.id, saved.message, saved.getCustomerId(), saved.type);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @GetMapping
-    public ResponseEntity<ArrayList<Feedback>> getAllFeedback() {
+    public ResponseEntity<List<Feedback>> getAllFeedback() {
         return ResponseEntity.ok(feedbackService.getAllFeedback());
+    }
+
+    @GetMapping("/type/{type}")
+    public ResponseEntity<List<Feedback>> getFeedbackByType(@PathVariable("type") FeedbackType type) {
+        List<Feedback> feedback = feedbackService.getFeedbackByType(type);
+        log.info("Feedback type search returned {} results for {}", feedback.size(), type);
+        return ResponseEntity.ok(feedback);
+    }
+
+    @GetMapping("/customer")
+    public ResponseEntity<List<Feedback>> getFeedbackByCustomerName(@RequestParam("name") String name) {
+        if (name.isBlank()) {
+            return ResponseEntity.badRequest().build();
+        }
+        List<Feedback> feedback = feedbackService.getFeedbackByCustomerName(name);
+        if (feedback.isEmpty()) {
+            log.warn("Feedback customer-name search returned {} results", feedback.size());
+        }
+        return ResponseEntity.ok(feedback);
     }
 
     @GetMapping("/{id}")
@@ -57,7 +80,7 @@ public class FeedbackController {
         }
 
         return ResponseEntity.ok(new FeedbackResponse(
-                feedback.id, feedback.message, feedback.customerId, feedback.type));
+                feedback.id, feedback.message, feedback.getCustomerId(), feedback.type));
     }
 
     @PutMapping("/{id}")
@@ -75,9 +98,9 @@ public class FeedbackController {
 
         Feedback feedback = new Feedback();
         feedback.message = request.message;
-        feedback.customerId = request.customerId;
+
         feedback.type = request.type;
-        return ResponseEntity.ok(feedbackService.updateFeedback(id, feedback));
+        return ResponseEntity.ok(feedbackService.updateFeedback(id, feedback, request.customerId));
     }
 
     @DeleteMapping("/{id}")

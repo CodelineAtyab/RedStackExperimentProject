@@ -1,6 +1,7 @@
 package com.SpringCustomer.feedback.services;
 
 import com.SpringCustomer.feedback.models.Customer;
+import jakarta.annotation.PostConstruct;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -10,6 +11,15 @@ import java.util.Optional;
 public class CustomerService {
 
     private final ArrayList<Customer> listOfCustomers = new ArrayList<>();
+
+    // Initialize customers for the stored security users
+    @PostConstruct //tells Spring to execute a method automatically after creating and initializing the bean
+    public void initializeCustomers() {
+        Customer customerOne = new Customer("C001", "Alaa");
+        Customer customerTwo = new Customer("C002", "Sara");
+        listOfCustomers.add(customerOne);
+        listOfCustomers.add(customerTwo);
+    }
 
     // Get all customers
     public ArrayList<Customer> getAllCustomers() {
