@@ -5,18 +5,23 @@ import com.noor.employeesapi.dto.FeedbackResponse;
 import com.noor.employeesapi.dto.FeedbackCreateRequest;
 import com.noor.employeesapi.model.Customer;
 import com.noor.employeesapi.model.Feedback;
+import com.noor.employeesapi.enums.FeedbackType;
 import com.noor.employeesapi.service.CustomerService;
 import com.noor.employeesapi.service.FeedbackService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.List;
 
 @RestController
 @RequestMapping("/feedback")
 public class FeedbackController {
+
+    private static final Logger log = LoggerFactory.getLogger(FeedbackController.class);
 
     @Autowired
     private FeedbackService feedbackService;
@@ -42,6 +47,44 @@ public class FeedbackController {
                         .toList());
     }
 
+    @GetMapping("/type")
+    public ResponseEntity<List<FeedbackResponse>> getFeedbackByType(
+            @RequestParam FeedbackType type) {
+
+        List<FeedbackResponse> responses =
+                feedbackService.getFeedbackByType(type)
+                        .stream()
+                        .map(this::toResponse)
+                        .toList();
+
+        log.info("Found {} feedbacks of type {}", responses.size(), type);
+
+        if (responses.isEmpty()) {
+            log.warn("No feedback found for type {}", type);
+        }
+
+        return ResponseEntity.ok(responses);
+    }
+
+    @GetMapping("/customer-name")
+    public ResponseEntity<List<FeedbackResponse>> getFeedbackByCustomerName(
+            @RequestParam String name) {
+
+        List<FeedbackResponse> responses =
+                feedbackService.getFeedbackByCustomerName(name)
+                        .stream()
+                        .map(this::toResponse)
+                        .toList();
+
+        log.info("Found {} feedbacks for customer {}", responses.size(), name);
+
+        if (responses.isEmpty()) {
+            log.warn("No feedback found for customer {}", name);
+        }
+
+        return ResponseEntity.ok(responses);
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<?> getFeedbackById(
             @PathVariable String id) {
@@ -49,6 +92,8 @@ public class FeedbackController {
         Feedback feedback = feedbackService.getFeedbackById(id);
 
         if (feedback == null) {
+            log.warn("Feedback with ID {} not found", id);
+
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body("Feedback not found");
         }

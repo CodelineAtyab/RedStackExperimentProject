@@ -9,6 +9,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.List;
 import java.util.HashMap;
@@ -17,6 +19,8 @@ import java.util.Map;
 @RestController
 @RequestMapping("/customers")
 public class CustomerController {
+
+    private static final Logger log = LoggerFactory.getLogger(CustomerController.class);
 
     @Autowired
     private CustomerService customerService;
@@ -62,6 +66,24 @@ public class CustomerController {
                         .toList());
     }
 
+    @GetMapping("/search")
+    public ResponseEntity<List<CustomerResponse>> searchCustomers(
+            @RequestParam String text) {
+
+        List<CustomerResponse> customers = customerService.searchCustomersByName(text)
+                .stream()
+                .map(this::toResponse)
+                .toList();
+
+        log.info("Found {} customers for search text {}", customers.size(), text);
+
+        if (customers.isEmpty()) {
+            log.warn("No customers found for search text {}", text);
+        }
+
+        return ResponseEntity.ok(customers);
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<?> getCustomerById(
             @PathVariable String id) {
@@ -69,6 +91,8 @@ public class CustomerController {
         Customer customer = customerService.getCustomerById(id);
 
         if (customer == null) {
+            log.warn("Customer with ID {} not found", id);
+
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body("Customer not found");
         }
