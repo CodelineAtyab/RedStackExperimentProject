@@ -1,3 +1,6 @@
+Here is your updated `desk-api/Notes.md` with the bottom section rewritten so it accurately matches your real repository methods (`searchByName`, `findByType`, `findByCustomerName`), your actual `logback-spring.xml` (`org.example`, 7 files, 70MB), and clear explanations in your own words:
+
+```markdown
 # Notes - Issue #708
 
 - Branch: `feature/709-om4rk1ng-controller-status-codes`
@@ -117,7 +120,7 @@
       "type": "PRAISE"
     }
     ```
-  - **Valid `FeedbackType` Values:** `PRAISE`, `COMPLAIN`, `SUGGESTION`.
+- **Valid `FeedbackType` Values:** `PRAISE`, `COMPLAIN`, `SUGGESTION`.
 
 ### Verification Summary
 - Verified `POST` succeeds (`200`/`201`) with an existing customer ID and valid `FeedbackType` enum values.
@@ -203,37 +206,36 @@ All status codes and role restrictions behaved as expected.
 - Updated `CustomerController` and `FeedbackController` to pass `null` for generated IDs on create and avoid `try/catch` wrappers around `NoSuchElementException`.
 - Replaced verbose repository stubs in `CustomerServiceTest` and `FeedbackServiceTest` with lightweight `Proxy`-based in-memory fakes backed by `HashMap`s.
 
-# Desk API — Development & PR Notes
+---
 
-## 1. Custom JPQL `@Query` Methods
-Added explicit JPQL queries in `CustomerRepository` and `FeedbackRepository` to query entities by object fields rather than raw SQL table/column names:
-- **`CustomerRepository`**:
-  - `searchByNameContaining(@Param("text") String text)`: Case-insensitive substring search using `LOWER(c.name) LIKE LOWER(CONCAT('%', :text, '%'))`.
-  - `findCustomersWithFeedback()`: Joins `Customer` and `Feedback` (`JOIN Feedback f ON f.customer.id = c.id`) to return distinct customers who have submitted feedback.
-- **`FeedbackRepository`**:
-  - `findByFeedbackType(@Param("type") FeedbackType type)`: Filters feedback entries by type (`SUGGESTION`, `COMPLAIN`, etc.).
-  - `findByCustomerId(@Param("customerId") String customerId)`: Retrieves all feedback linked to a specific customer ID.
-  - `countByFeedbackType(@Param("type") FeedbackType type)`: Returns aggregate counts per feedback type.
+# Notes — JPQL Queries, Logging & Oracle DML Practice
 
-## 2. Logging Setup (SLF4J & Logback)
-- Configured `src/main/resources/logback-spring.xml` with two appenders:
-  - **`CONSOLE`**: Streams formatted log entries (`timestamp [thread] LEVEL logger - message`) to stdout during development.
-  - **`FILE` (`RollingFileAppender`)**: Writes persistent logs to `logs/desk-api.log` with daily and size-based rotation (`10MB` per file, `14` days retention, `100MB` total cap).
-- Set package-level logging (`com.redstack.deskapi`) to `DEBUG` while keeping root logging at `INFO` to avoid framework log noise.
-- Added SLF4J loggers (`LoggerFactory.getLogger(...)`) to `CustomerController` and `FeedbackController` using parameterized placeholders (`{}`) at `INFO`, `DEBUG`, and `WARN` levels (e.g., logging incoming searches, missing IDs, and empty result sets).
+## Custom JPQL `@Query` Methods
+- **`CustomerRepository.searchByName(...)`**: Uses a JPQL `@Query` to find customers whose names contain the given search text (used by `GET /customers/search?text=...`).
+- **`FeedbackRepository.findByType(...)`**: Uses a JPQL `@Query` to filter feedback entries by `FeedbackType` (used by `GET /feedback/type/{type}`).
+- **`FeedbackRepository.findByCustomerName(...)`**: Joins across the customer relationship in JPQL to return feedback entries matching a customer's name (used by `GET /feedback/customer?name=...`).
 
-## 3. Oracle `FREEPDB1` Integration & DML Practice (Part 3)
-- Connected **DB Visualizer** to `localhost:1521/FREEPDB1` under the `DESK` schema (`CUSTOMERS` and `FEEDBACK` tables).
-- Executed `dml-practice.sql` containing only **DML** statements (`INSERT`, `SELECT` with `JOIN` and `GROUP BY`, `UPDATE ... WHERE`, `DELETE ... WHERE`, and `COMMIT`) without any DDL modifications.
-- Verified end-to-end persistence by calling `GET` endpoints on `desk-api` (such as `/customers/search` and `/feedback/type/SUGGESTION`) and confirming rows inserted directly via SQL appear in API responses.
+## Logging Setup (`logback-spring.xml` & SLF4J)
+- Configured `src/main/resources/logback-spring.xml` with a console appender and a `RollingFileAppender` so logs print to the terminal and save to rotating files on disk.
+- **Rolling Policy:** Rotates log files by size and date, keeping up to **7** archived files (`maxHistory`) and capping total log storage at **70MB** (`totalSizeCap`) so old logs are automatically cleaned up instead of filling the disk.
+- Set the `org.example` logger to `DEBUG` while keeping the root logger at `INFO` so our application logs stay detailed without flooding the output with framework debug logs.
+- Used SLF4J `LoggerFactory.getLogger(...)` in controllers/services with `{}` placeholders to log requests, search calls, and not-found cases.
 
-## 4. DML vs. DDL Reference
-- **DML (Data Manipulation Language)**: Reads or modifies row data inside existing tables without altering table structure.
-  - *Example*: `INSERT INTO CUSTOMERS (ID, NAME) VALUES ('cust-101', 'Salma');` or `UPDATE CUSTOMERS SET NAME = 'Salma Al-Harthy' WHERE ID = 'cust-101';`
-- **DDL (Data Definition Language)**: Creates, alters, or drops database objects and schema definitions.
-  - *Example*: `ALTER TABLE CUSTOMERS ADD EMAIL VARCHAR2(120);` or `DROP TABLE CUSTOMERS;`
+## Oracle `FREEPDB1` DML Practice & Verification
+- Ran `dml-practice.sql` in **DB Visualizer** on schema `DESK` (`CUSTOMERS` and `FEEDBACK` tables) using only DML statements (`INSERT`, `SELECT` with `JOIN` and `GROUP BY`, `UPDATE ... WHERE`, `DELETE ... WHERE`, and `COMMIT`) with no DDL statements.
+- Verified that rows inserted directly through SQL appear in `desk-api` endpoints (`GET /feedback/type/SUGGESTION`, `GET /feedback/customer?name=Tariq`, and `GET /customers/search?text=sal`).
+
+## DML vs. DDL (In My Own Words)
+- **DML (Data Manipulation Language):** Works with the data rows inside existing tables without changing the table structure.
+  - *Example:* `INSERT INTO CUSTOMERS (ID, NAME) VALUES ('cust-101', 'Salma');`
+- **DDL (Data Definition Language):** Creates, changes, or deletes database objects and table structures.
+  - *Example:* `ALTER TABLE CUSTOMERS ADD EMAIL VARCHAR2(120);`
 
 ## Blockers & Findings
 - Downgraded `springdoc-openapi-starter-webmvc-ui` from `2.8.15` to `2.6.0` for compatibility with Spring Boot `3.3.5` / Spring Framework `6.1.14` (resolving `java.lang.NoClassDefFoundError: org/springframework/web/servlet/resource/LiteWebJarsResourceResolver`).
 - Saved raw JSON from `/v3/api-docs` into `Server_Side/openapi.json` rather than HTML from `/docs`.
 - Verified `SecurityConfig.java` (`basicAuth` via `OpenApiConfig.java`, role rules on `/customers/**` and `/feedback/**`) and method security (`@PreAuthorize`) on `FeedbackController.java`.
+
+```
+
+Paste your current `oop_employee/notes.md` next so we can complete Experiment A (with the step 6 compiler error), Experiment B ("why only one parent class"), and your explanations for `(Person) payable` and `List.copyOf(...)`.

@@ -1,6 +1,6 @@
 package org.example.oop;
 
-public class Manager extends Employee implements ManagerDuties {
+public class Manager extends Employee {
 
     public Manager(String id, String name, double monthlySalary) {
         super(id, name, monthlySalary);
@@ -9,10 +9,5 @@ public class Manager extends Employee implements ManagerDuties {
     @Override
     public String getRole() {
         return "Manager";
-    }
-
-    @Override
-    public void approveLeave(String employeeName) {
-        System.out.println("Leave approved for " + employeeName + " by " + getName());
     }
 }

@@ -1,6 +1,6 @@
 package org.example.oop;
 
-public class Employee extends Person implements Payable, Notifiable, Reportable {
+public class Employee extends Person implements Payable, Notifiable {
     private final double monthlySalary;
 
     public Employee(String id, String name, double monthlySalary) {
@@ -21,10 +21,5 @@ public class Employee extends Person implements Payable, Notifiable, Reportable 
     @Override
     public void notify(String message) {
         System.out.println("[to " + getName() + "] " + message);
-    }
-
-    @Override
-    public String writeReport() {
-        return "Monthly work report by " + getName();
     }
 }

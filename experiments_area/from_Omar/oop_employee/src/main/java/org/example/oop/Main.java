@@ -24,7 +24,5 @@ public class Main {
 			notifiable.notify("Shop closes early today");
 		}
 
-		System.out.println(employee.writeReport());
-		manager.approveLeave(employee.getName());
 	}
 }
