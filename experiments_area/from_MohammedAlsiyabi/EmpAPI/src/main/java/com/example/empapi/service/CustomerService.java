@@ -1,51 +1,50 @@
 package com.example.empapi.service;
 
 import com.example.empapi.model.Customer;
+import com.example.empapi.model.Feedback;
+import com.example.empapi.repository.CustomerRepository;
+import com.example.empapi.repository.FeedbackRepository;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 @Service
 public class CustomerService {
-    private final Map<String, Customer> customers = new LinkedHashMap<>();
-    private int counter = 0;
+    private final CustomerRepository customerRepository;
+    private final FeedbackRepository feedbackRepository;
 
-    public Customer create(Customer customer) {
-        counter++;
-        customer.setId("c" + counter);
-        customers.put(customer.getId(), customer);
-        return customer;
+    public CustomerService(CustomerRepository customerRepository, FeedbackRepository feedbackRepository) {
+        this.customerRepository = customerRepository;
+        this.feedbackRepository = feedbackRepository;
     }
 
-    public Customer add(Customer customer) {
-        customers.put(customer.getId(), customer);
-        return customer;
-    }
-
-    public List<Customer> findAll() {
-        return new ArrayList<>(customers.values());
-    }
-
-    public Customer findById(String id) {
-        return customers.get(id);
-    }
+    public Customer create(Customer customer) { return customerRepository.save(customer); }
+    public Customer add(Customer customer) { return customerRepository.save(customer); }
+    public List<Customer> findAll() { return customerRepository.findAll(); }
+    public Customer findById(String id) { return customerRepository.findById(id).orElse(null); }
+    public List<Customer> searchByName(String text) { return customerRepository.searchByNameContaining(text); }
 
     public Customer update(String id, String name) {
-        Customer customer = customers.get(id);
+        Customer customer = findById(id);
         if (customer != null) {
             customer.setName(name);
+            return customerRepository.save(customer);
         }
-        return customer;
+        return null;
     }
 
     public boolean delete(String id) {
-        return customers.remove(id) != null;
+        if (!customerRepository.existsById(id)) return false;
+        List<Feedback> customerFeedback = feedbackRepository.findAll().stream()
+                .filter(feedback -> feedback.getCustomerId().equals(id))
+                .toList();
+        feedbackRepository.deleteAll(customerFeedback);
+        customerRepository.deleteById(id);
+        return true;
     }
 
     public void deleteAll() {
-        customers.clear();
+        feedbackRepository.deleteAll();
+        customerRepository.deleteAll();
     }
 }

@@ -18,10 +18,12 @@ public class DataLoader implements CommandLineRunner {
     public void run(String... args) {
         Customer sara = new Customer("Sara");
         sara.setId("C001");
+        sara.setCode("C001");
         customerService.add(sara);
 
         Customer noor = new Customer("Noor");
         noor.setId("C002");
+        noor.setCode("C002");
         customerService.add(noor);
     }
 }

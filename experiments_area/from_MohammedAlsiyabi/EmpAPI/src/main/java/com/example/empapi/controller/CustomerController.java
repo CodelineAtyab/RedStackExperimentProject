@@ -5,6 +5,8 @@ import com.example.empapi.dto.CustomerResponse;
 import com.example.empapi.model.Customer;
 import com.example.empapi.service.CustomerService;
 import com.example.empapi.service.UserAccountService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -16,6 +18,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -24,6 +27,7 @@ import java.util.List;
 @RequestMapping("/customers")
 @PreAuthorize("hasRole('ADMIN')")
 public class CustomerController {
+    private static final Logger log = LoggerFactory.getLogger(CustomerController.class);
 
     private final CustomerService customerService;
     private final UserAccountService userAccountService;
@@ -39,6 +43,7 @@ public class CustomerController {
         String customerId = userAccountService.getCustomerId(authentication.getName());
         Customer customer = customerService.findById(customerId);
         if (customer == null) {
+            log.warn("No customer profile found for user {}", authentication.getName());
             CustomerResponse notFound = new CustomerResponse(customerId, null)
                     .setMessage("No customer profile found for " + authentication.getName());
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(notFound);
@@ -53,6 +58,20 @@ public class CustomerController {
         List<CustomerResponse> responses = customerService.findAll().stream()
                 .map((customer) -> new CustomerResponse(customer.getId(), customer.getName()))
                 .toList();
+        log.info("GET /customers - returned {} customers", responses.size());
+        return ResponseEntity.ok(responses);
+    }
+
+    @GetMapping("/search")
+    public ResponseEntity<List<CustomerResponse>> searchCustomers(@RequestParam("text") String text) {
+        List<CustomerResponse> responses = customerService.searchByName(text).stream()
+                .map(customer -> new CustomerResponse(customer.getId(), customer.getName()))
+                .toList();
+        if (responses.isEmpty()) {
+            log.warn("GET /customers/search - no customer found for text '{}'", text);
+        } else {
+            log.info("GET /customers/search - found {} customers for text '{}'", responses.size(), text);
+        }
         return ResponseEntity.ok(responses);
     }
 
@@ -60,6 +79,7 @@ public class CustomerController {
     public ResponseEntity<CustomerResponse> getSpecificCustomer(@PathVariable String id) {
         Customer customer = customerService.findById(id);
         if (customer == null) {
+            log.warn("GET /customers/{} - customer not found", id);
             CustomerResponse notFound = new CustomerResponse(id, null)
                     .setMessage("Customer " + id + " not found");
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(notFound);
@@ -79,6 +99,7 @@ public class CustomerController {
 
         Customer customer = new Customer(request.name);
         Customer saved = customerService.create(customer);
+        log.info("POST /customers - created customer {}", saved.getId());
 
         CustomerResponse response = new CustomerResponse(saved.getId(), saved.getName())
                 .setMessage("Created");
@@ -94,6 +115,7 @@ public class CustomerController {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(badRequest);
         }
         if (customerService.findById(id) == null) {
+            log.warn("PATCH /customers/{} - customer not found", id);
             CustomerResponse notFound = new CustomerResponse(id, null)
                     .setMessage("Customer " + id + " not found");
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(notFound);
@@ -108,15 +130,18 @@ public class CustomerController {
     @DeleteMapping("/{id}")
     public ResponseEntity<String> deleteCustomer(@PathVariable String id) {
         if (customerService.findById(id) == null) {
+            log.warn("DELETE /customers/{} - customer not found", id);
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Customer " + id + " not found");
         }
         customerService.delete(id);
+        log.info("DELETE /customers/{} - customer deleted", id);
         return ResponseEntity.status(HttpStatus.ACCEPTED).body("Customer " + id + " deleted");
     }
 
     @DeleteMapping
     public ResponseEntity<String> deleteAllCustomers() {
         customerService.deleteAll();
+        log.info("DELETE /customers - all customers deleted");
         return ResponseEntity.status(HttpStatus.ACCEPTED).body("All customers deleted");
     }
 }

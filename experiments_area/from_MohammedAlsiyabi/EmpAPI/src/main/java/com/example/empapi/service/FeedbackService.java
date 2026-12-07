@@ -2,48 +2,41 @@ package com.example.empapi.service;
 
 import com.example.empapi.enums.FeedbackType;
 import com.example.empapi.model.Feedback;
+import com.example.empapi.repository.FeedbackRepository;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 @Service
 public class FeedbackService {
-    private final Map<String, Feedback> feedbacks = new LinkedHashMap<>();
-    private int counter = 0;
+    private final FeedbackRepository feedbackRepository;
 
-    public Feedback create(Feedback feedback) {
-        counter++;
-        feedback.setId("f" + counter);
-        feedbacks.put(feedback.getId(), feedback);
-        return feedback;
+    public FeedbackService(FeedbackRepository feedbackRepository) {
+        this.feedbackRepository = feedbackRepository;
     }
 
-    public List<Feedback> findAll() {
-        return new ArrayList<>(feedbacks.values());
-    }
-
-    public Feedback findById(String id) {
-        return feedbacks.get(id);
-    }
+    public Feedback create(Feedback feedback) { return feedbackRepository.save(feedback); }
+    public List<Feedback> findAll() { return feedbackRepository.findAll(); }
+    public Feedback findById(String id) { return feedbackRepository.findById(id).orElse(null); }
+    public List<Feedback> findByType(FeedbackType type) { return feedbackRepository.findByType(type); }
+    public List<Feedback> findByCustomerName(String name) { return feedbackRepository.findByCustomerName(name); }
 
     public Feedback update(String id, String text, int rating, FeedbackType type) {
-        Feedback feedback = feedbacks.get(id);
+        Feedback feedback = findById(id);
         if (feedback != null) {
             feedback.setText(text);
             feedback.setRating(rating);
             feedback.setType(type);
+            return feedbackRepository.save(feedback);
         }
-        return feedback;
+        return null;
     }
 
     public boolean delete(String id) {
-        return feedbacks.remove(id) != null;
+        if (!feedbackRepository.existsById(id)) return false;
+        feedbackRepository.deleteById(id);
+        return true;
     }
 
-    public void deleteAll() {
-        feedbacks.clear();
-    }
+    public void deleteAll() { feedbackRepository.deleteAll(); }
 }
