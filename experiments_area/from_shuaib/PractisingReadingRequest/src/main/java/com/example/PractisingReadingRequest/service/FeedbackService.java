@@ -52,4 +52,12 @@ public class FeedbackService {
     public void deleteAll() {
         feedbackRepository.deleteAll();
     }
+
+    public List<Feedback> findByType(FeedbackType type) {
+        return feedbackRepository.findAllOfType(type);
+    }
+
+    public List<Feedback> findByCustomerName(String name) {
+        return feedbackRepository.findAllByCustomerName(name);
+    }
 }
