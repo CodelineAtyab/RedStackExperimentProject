@@ -37,9 +37,7 @@ public class FeedbackController {
 
     @PostMapping
     public ResponseEntity<FeedbackResponse> addFeedback(
-            @RequestHeader(value = "X-Customer-Id", required = false") //x-customer-id-->send customer id in the header not insaid json 
-                                                                      //if we remove it the application will not know who send the feedback 
-            String customerId,
+            @RequestHeader(value = "X-Customer-Id", required = false) String customerId,
             @RequestBody FeedbackRequest request) {
 
         if (customerId == null || customerId.isBlank()) {
