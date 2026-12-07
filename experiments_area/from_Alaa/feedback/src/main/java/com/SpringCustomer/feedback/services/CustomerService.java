@@ -58,8 +58,12 @@ public class CustomerService {
         return customerRepository.save(existingCustomer);
     }
 
-    // Delete a specific customer
+    // Search customers by name
+    public List<Customer> getCustomerSpecificName(String text) {
+        return customerRepository.getCustomerSpecificName(text);
+    }
 
+    // Delete a specific customer
     public Boolean deleteSpecific(String id) {
         customerRepository.deleteById(id);
         return true;

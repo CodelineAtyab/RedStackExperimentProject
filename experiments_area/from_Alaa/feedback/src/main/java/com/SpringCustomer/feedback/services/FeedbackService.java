@@ -51,6 +51,21 @@ public class FeedbackService {
         return feedbackRepository.save(existingFeedback);
     }
 
+    // Get all feedback comments
+    public List<String> getAllComments() {
+        return feedbackRepository.getAllComments();
+    }
+
+    // Get feedback by type
+    public List<Feedback> getFeedbackByType(FeedbackType type) {
+        return feedbackRepository.getFeedbackByType(type);
+    }
+
+    // Get feedback by customer name
+    public List<Feedback> getAllFeedbackBySpecificCustomer(String name) {
+        return feedbackRepository.getAllFeedbackBySpecificCustomer(name);
+    }
+
     // Delete specific feedback
     public Boolean deleteSpecific(String id) {
         Feedback existingFeedback = getSpecificFeedback(id);

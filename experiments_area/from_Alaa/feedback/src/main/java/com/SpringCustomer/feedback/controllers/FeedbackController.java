@@ -8,18 +8,20 @@ import com.SpringCustomer.feedback.models.Feedback;
 import com.SpringCustomer.feedback.services.CustomerService;
 import com.SpringCustomer.feedback.services.FeedbackService;
 import com.SpringCustomer.feedback.services.UserAccountService;
-
+import com.SpringCustomer.feedback.enums.FeedbackType;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.util.List;
 
 @RestController
 @RequestMapping(path = "/feedbacks")
 public class FeedbackController {
+    private static final Logger log = LoggerFactory.getLogger(FeedbackController.class);
 
     @Autowired
     FeedbackService feedbackService;
@@ -30,62 +32,86 @@ public class FeedbackController {
     @Autowired
     UserAccountService userAccountService;
 
+
     // Convert Feedback model to response DTO
-    private FeedbackResponse toResponse(
-            Feedback feedback, String statusMessage) {
-
+    private FeedbackResponse toResponse(Feedback feedback, String statusMessage) {
         Customer customer = feedback.getCustomer();
-
         return new FeedbackResponse(
                 feedback.getId(),
                 customer == null ? null : customer.getName(),
                 feedback.getMessage(),
                 null
-        ).setStatusMessage(statusMessage)
-                .setBelongsToId(
-                        customer == null ? null : customer.getId())
-                .setType(feedback.getType());
+        ).setStatusMessage(statusMessage).setBelongsToId(customer == null ? null : customer.getId()).setType(feedback.getType());
+    }
+
+    //GET all feedback comments
+    @GetMapping(path = "/comments")
+    public ResponseEntity<List<String>> getAllComments() {
+        List<String> comments = feedbackService.getAllComments();
+        log.info("Found {} feedback comments", comments.size());
+        return ResponseEntity.status(HttpStatus.OK).body(comments);
+    }
+
+    //Get feedback by type
+    @GetMapping(path = "/type/{type}")
+    public ResponseEntity<List<FeedbackResponse>> getFeedbackByType(@PathVariable FeedbackType type) {
+        List<FeedbackResponse> feedbacks = feedbackService.getFeedbackByType(type)
+                .stream()
+                .map(feedback -> toResponse(feedback, null))
+                .toList();
+        log.info("Found {} feedbacks of type {}", feedbacks.size(), type);
+
+        if (feedbacks.isEmpty()) {
+            log.warn("No feedback found for type {}", type);
+        }
+
+        return ResponseEntity.status(HttpStatus.OK).body(feedbacks);
+    }
+
+    //GET feedback by customer name
+    @GetMapping(path = "/customer")
+    public ResponseEntity<List<FeedbackResponse>> getAllFeedbackBySpecificCustomer(@RequestParam String name) {
+        List<FeedbackResponse> feedbacks = feedbackService.getAllFeedbackBySpecificCustomer(name)
+                .stream()
+                .map(feedback -> toResponse(feedback, null))
+                .toList();
+        log.info("Customer feedback search returned {} results", feedbacks.size());
+
+        if (feedbacks.isEmpty()) {
+            log.warn("No feedback found for customer search");
+        }
+        return ResponseEntity.status(HttpStatus.OK).body(feedbacks);
     }
 
     // GET - Get all feedback
     @GetMapping
     public ResponseEntity<List<FeedbackResponse>> getAllFeedback() {
-
         List<FeedbackResponse> feedbacks = feedbackService
                 .getAllFeedback()
                 .stream()
                 .map(feedback -> toResponse(feedback, null))
                 .toList();
-
         return ResponseEntity.status(HttpStatus.OK)
                 .body(feedbacks);
     }
 
     // GET - Get specific feedback by ID
     @GetMapping(path = "/{id}")
-    public ResponseEntity<FeedbackResponse> getSpecificFeedback(
-            @PathVariable String id) {
+    public ResponseEntity<FeedbackResponse> getSpecificFeedback(@PathVariable String id) {
 
-        Feedback fetchedFeedback =
-                feedbackService.getSpecificFeedback(id);
+        Feedback fetchedFeedback = feedbackService.getSpecificFeedback(id);
 
         // Check if feedback exists
         if (fetchedFeedback == null) {
-
-            FeedbackResponse response =
-                    new FeedbackResponse(id, null, null, null)
+            FeedbackResponse response = new FeedbackResponse(id, null, null, null)
                             .setStatusMessage("Feedback not found");
 
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(response);
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
         }
 
         // Convert model to response DTO
-        FeedbackResponse response = toResponse(
-                fetchedFeedback, "Feedback found successfully");
-
-        return ResponseEntity.status(HttpStatus.OK)
-                .body(response);
+        FeedbackResponse response = toResponse(fetchedFeedback, "Feedback found successfully");
+        return ResponseEntity.status(HttpStatus.OK).body(response);
     }
 
     // POST - Register new feedback
@@ -100,14 +126,10 @@ public class FeedbackController {
 
         // Validate the customer ID header
         if (customerId == null || customerId.isBlank()) {
+            FeedbackResponse response = new FeedbackResponse(null, null, null, null)
+                            .setStatusMessage("X-Customer-Id header is required");
 
-            FeedbackResponse response =
-                    new FeedbackResponse(null, null, null, null)
-                            .setStatusMessage(
-                                    "X-Customer-Id header is required");
-
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(response);
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
         }
 
         // Check if the authenticated user is an admin
