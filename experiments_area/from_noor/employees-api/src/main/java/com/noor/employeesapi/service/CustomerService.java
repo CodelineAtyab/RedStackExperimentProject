@@ -1,67 +1,71 @@
 package com.noor.employeesapi.service;
 
 import com.noor.employeesapi.model.Customer;
+import com.noor.employeesapi.repository.CustomerRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.PostConstruct;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @Service
 public class CustomerService {
 
-    private final List<Customer> customersList = new ArrayList<>();
+    @Autowired
+    private CustomerRepository customerRepository;
 
     @PostConstruct
     public void initializeCustomers() {
-        customersList.add(new Customer("C001", "Customer One", "customer1@example.com"));
-        customersList.add(new Customer("C002", "Customer Two", "customer2@example.com"));
+        if (!customerRepository.existsByEmail("customer1@example.com")) {
+            addCustomer(new Customer("Customer One", "customer1@example.com"));
+        }
+
+        if (!customerRepository.existsByEmail("customer2@example.com")) {
+            addCustomer(new Customer("Customer Two", "customer2@example.com"));
+        }
     }
 
     public List<Customer> getAllCustomers() {
-        return customersList;
+        return customerRepository.findAll();
     }
 
     public Customer getCustomerById(String id) {
-        for (Customer customer : customersList) {
-            if (customer.getId().equals(id)) {
-                return customer;
-            }
-        }
-        return null;
+        return customerRepository.findById(id).orElse(null);
+    }
+
+    public Customer getCustomerByEmail(String email) {
+        return customerRepository.findByEmail(email);
     }
 
     public boolean addCustomer(Customer newCustomer) {
-        for (Customer existing : customersList) {
-            if (existing.getId().equals(newCustomer.getId())) {
-                return false;
-            }
-        }
-
-        customersList.add(newCustomer);
+        newCustomer.setId(null);
+        customerRepository.save(newCustomer);
         return true;
     }
 
     public Customer updateCustomer(String id, Customer updatedCustomer) {
-        for (Customer customer : customersList) {
-            if (customer.getId().equals(id)) {
-                customer.setName(updatedCustomer.getName());
-                customer.setEmail(updatedCustomer.getEmail());
-                return customer;
-            }
+        Customer customer = getCustomerById(id);
+
+        if (customer == null) {
+            return null;
         }
 
-        return null;
+        customer.setName(updatedCustomer.getName());
+        customer.setEmail(updatedCustomer.getEmail());
+
+        return customerRepository.save(customer);
     }
 
     public boolean deleteCustomer(String id) {
-        Customer customer = getCustomerById(id);
-
-        if (customer != null) {
-            customersList.remove(customer);
+        if (customerRepository.existsById(id)) {
+            customerRepository.deleteById(id);
             return true;
         }
 
         return false;
+    }
+
+    public List<Customer> searchCustomersByName(String text) {
+        return customerRepository.searchByName(text);
     }
 }

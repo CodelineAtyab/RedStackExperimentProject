@@ -9,15 +9,18 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.List;
-import java.util.UUID;
 import java.util.HashMap;
 import java.util.Map;
 
 @RestController
 @RequestMapping("/customers")
 public class CustomerController {
+
+    private static final Logger log = LoggerFactory.getLogger(CustomerController.class);
 
     @Autowired
     private CustomerService customerService;
@@ -32,19 +35,19 @@ public class CustomerController {
     @GetMapping("/profile")
     public ResponseEntity<?> getProfile(Authentication authentication) {
 
-        Map<String, String> customerIds = new HashMap<>();
-        customerIds.put("customer1", "C001");
-        customerIds.put("customer2", "C002");
+        Map<String, String> customerEmails = new HashMap<>();
+        customerEmails.put("customer1", "customer1@example.com");
+        customerEmails.put("customer2", "customer2@example.com");
 
         String username = authentication.getName();
-        String customerId = customerIds.get(username);
+        String email = customerEmails.get(username);
 
-        if (customerId == null) {
+        if (email == null) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
                     .body("No customer profile assigned");
         }
 
-        Customer customer = customerService.getCustomerById(customerId);
+        Customer customer = customerService.getCustomerByEmail(email);
 
         if (customer == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
@@ -63,6 +66,24 @@ public class CustomerController {
                         .toList());
     }
 
+    @GetMapping("/search")
+    public ResponseEntity<List<CustomerResponse>> searchCustomers(
+            @RequestParam String text) {
+
+        List<CustomerResponse> customers = customerService.searchCustomersByName(text)
+                .stream()
+                .map(this::toResponse)
+                .toList();
+
+        log.info("Found {} customers for search text {}", customers.size(), text);
+
+        if (customers.isEmpty()) {
+            log.warn("No customers found for search text {}", text);
+        }
+
+        return ResponseEntity.ok(customers);
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<?> getCustomerById(
             @PathVariable String id) {
@@ -70,6 +91,8 @@ public class CustomerController {
         Customer customer = customerService.getCustomerById(id);
 
         if (customer == null) {
+            log.warn("Customer with ID {} not found", id);
+
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body("Customer not found");
         }
@@ -89,18 +112,14 @@ public class CustomerController {
         }
 
         Customer customer = new Customer(
-                UUID.randomUUID().toString(),
                 request.getName(),
                 request.getEmail()
         );
 
-        if (customerService.addCustomer(customer)) {
-            return ResponseEntity.status(HttpStatus.CREATED)
-                    .body(toResponse(customer));
-        }
+        customerService.addCustomer(customer);
 
-        return ResponseEntity.badRequest()
-                .body("Customer already exists");
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(toResponse(customer));
     }
 
     @PutMapping("/{id}")
@@ -116,7 +135,6 @@ public class CustomerController {
         }
 
         Customer updatedCustomer = new Customer(
-                id,
                 request.getName(),
                 request.getEmail()
         );
