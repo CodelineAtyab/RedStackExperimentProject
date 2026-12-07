@@ -29,8 +29,7 @@ public class CustomerService {
     }
 
     public List<Customer> searchCustomers(String text) {
-        String escaped = text.strip().replace("!", "!!").replace("%", "!%").replace("_", "!_");
-        return customers.findByNamePattern("%" + escaped + "%");
+        return customers.searchByName(text);
     }
 
     public Customer getCustomer(String id) {

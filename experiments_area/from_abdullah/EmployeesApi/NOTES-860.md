@@ -4,8 +4,8 @@ The Spring Boot API keeps its existing singular route prefix. The new routes are
 GET /feedback/type/{type}, GET /feedback/customer?name=... and
 GET /customers/search?text=.... Feedback searches require ADMIN or MAINTAINER.
 The customer search requires ADMIN. Name equality and substring matching ignore
-case. The substring search escapes percent, underscore and its escape character
-before adding the wildcard pattern. Names and search text stay out of the logs.
+case. The substring query adds a percent wildcard on each side of the bound
+search text. Names and search text stay out of the logs.
 
 The type search declares this JPQL and binds a FeedbackType value:
 
