@@ -1,64 +1,53 @@
 package com.redstack.swaggerjpaoracle.service;
 
 import com.redstack.swaggerjpaoracle.model.Feedback;
+import com.redstack.swaggerjpaoracle.repository.FeedbackRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
+import java.util.List;
 
 @Service
 public class FeedbackService {
 
-    private ArrayList<Feedback> feedbacks = new ArrayList<>();
+    @Autowired
+    private FeedbackRepository feedbackRepository;
 
     // Get all feedback
-    public ArrayList<Feedback> getAllFeedbacks() {
+    public List<Feedback> getAllFeedbacks() {
 
-        return feedbacks;
+        return feedbackRepository.findAll();
     }
 
     // Get feedback by ID
     public Feedback getSpecificFeedback(String id) {
 
-        for (Feedback feedback : feedbacks) {
-
-            if (feedback.getId().equals(id)) {
-                return feedback;
-            }
-        }
-
-        return null;
+        return feedbackRepository.findById(id).orElse(null);
     }
 
     // Add feedback
-    public void addFeedback(Feedback feedback) {
+    public Feedback addFeedback(Feedback feedback) {
 
-        feedbacks.add(feedback);
+        return feedbackRepository.save(feedback);
     }
 
     // Update feedback
-    public void updateFeedback(Feedback updatedFeedback) {
+    public Feedback updateFeedback(Feedback feedback) {
 
-        for (int i = 0; i < feedbacks.size(); i++) {
-
-            if (feedbacks.get(i).getId().equals(updatedFeedback.getId())) {
-
-                feedbacks.set(i, updatedFeedback);
-                return;
-            }
-        }
+        return feedbackRepository.save(feedback);
     }
 
     // Delete feedback
     public void deleteFeedback(String id) {
 
-        feedbacks.removeIf(feedback ->
-                feedback.getId().equals(id));
+        feedbackRepository.deleteById(id);
     }
 
     // Delete feedback belonging to a customer
+    @Transactional
     public void deleteFeedbackByCustomerId(String customerId) {
 
-        feedbacks.removeIf(feedback ->
-                feedback.getBelongsToId().equals(customerId));
+        feedbackRepository.deleteByCustomer_Id(customerId);
     }
 }

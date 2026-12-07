@@ -2,6 +2,7 @@ package com.redstack.swaggerjpaoracle.controller;
 
 import com.redstack.swaggerjpaoracle.dto.FeedbackRequest;
 import com.redstack.swaggerjpaoracle.dto.FeedbackResponse;
+import com.redstack.swaggerjpaoracle.model.Customer;
 import com.redstack.swaggerjpaoracle.model.Feedback;
 import com.redstack.swaggerjpaoracle.service.CustomerService;
 import com.redstack.swaggerjpaoracle.service.FeedbackService;
@@ -13,7 +14,6 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
-import java.util.UUID;
 
 @RestController
 @RequestMapping("/feedbacks")
@@ -38,7 +38,7 @@ public class FeedbackController {
             response.setId(feedback.getId());
             response.setComment(feedback.getComment());
             response.setType(feedback.getType());
-            response.setBelongsToId(feedback.getBelongsToId());
+            response.setBelongsToId(feedback.getCustomer().getId());
 
             responses.add(response);
         }
@@ -62,7 +62,7 @@ public class FeedbackController {
         response.setId(feedback.getId());
         response.setComment(feedback.getComment());
         response.setType(feedback.getType());
-        response.setBelongsToId(feedback.getBelongsToId());
+        response.setBelongsToId(feedback.getCustomer().getId());
 
         return ResponseEntity.ok(response);
     }
@@ -81,7 +81,9 @@ public class FeedbackController {
                     .body("Customer ID is required");
         }
 
-        if (customerService.getSpecificCustomer(customerId) == null) {
+        Customer customer = customerService.getSpecificCustomer(customerId);
+
+        if (customer == null) {
 
             return ResponseEntity.badRequest()
                     .body("Customer " + customerId + " does not exist");
@@ -103,19 +105,18 @@ public class FeedbackController {
 
         Feedback feedback = new Feedback();
 
-        feedback.setId(UUID.randomUUID().toString());
         feedback.setComment(feedbackRequest.getComment());
         feedback.setType(feedbackRequest.getType());
-        feedback.setBelongsToId(customerId);
+        feedback.setCustomer(customer);
 
-        feedbackService.addFeedback(feedback);
+        feedback = feedbackService.addFeedback(feedback);
 
         FeedbackResponse response = new FeedbackResponse();
 
         response.setId(feedback.getId());
         response.setComment(feedback.getComment());
         response.setType(feedback.getType());
-        response.setBelongsToId(feedback.getBelongsToId());
+        response.setBelongsToId(feedback.getCustomer().getId());
 
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
@@ -155,7 +156,9 @@ public class FeedbackController {
                     .body("Customer ID is required");
         }
 
-        if (customerService.getSpecificCustomer(customerId) == null) {
+        Customer customer = customerService.getSpecificCustomer(customerId);
+
+        if (customer == null) {
 
             return ResponseEntity.badRequest()
                     .body("Customer " + customerId + " does not exist");
@@ -163,16 +166,16 @@ public class FeedbackController {
 
         feedback.setComment(feedbackRequest.getComment());
         feedback.setType(feedbackRequest.getType());
-        feedback.setBelongsToId(customerId);
+        feedback.setCustomer(customer);
 
-        feedbackService.updateFeedback(feedback);
+        feedback = feedbackService.updateFeedback(feedback);
 
         FeedbackResponse response = new FeedbackResponse();
 
         response.setId(feedback.getId());
         response.setComment(feedback.getComment());
         response.setType(feedback.getType());
-        response.setBelongsToId(feedback.getBelongsToId());
+        response.setBelongsToId(feedback.getCustomer().getId());
 
         return ResponseEntity.ok(response);
     }

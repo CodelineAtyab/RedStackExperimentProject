@@ -1,84 +1,87 @@
 package com.redstack.swaggerjpaoracle.service;
 
 import com.redstack.swaggerjpaoracle.model.Customer;
+import com.redstack.swaggerjpaoracle.repository.CustomerRepository;
+import jakarta.annotation.PostConstruct;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.List;
 
 @Service
 public class CustomerService {
 
-    private ArrayList<Customer> customers = new ArrayList<>();
+    @Autowired
+    private CustomerRepository customerRepository;
 
-    private HashMap<String, String> customerIds = new HashMap<>();
+    @Autowired
+    private FeedbackService feedbackService;
 
-    public CustomerService() {
+    // Add default customers if they do not exist
+    @PostConstruct
+    public void addDefaultCustomers() {
 
-        Customer customer1 = new Customer();
-        customer1.setId("C001");
-        customer1.setName("Customer One");
+        if (customerRepository.findByUsername("customer1") == null) {
 
-        Customer customer2 = new Customer();
-        customer2.setId("C002");
-        customer2.setName("Customer Two");
+            Customer customer1 = new Customer();
+            customer1.setName("Customer One");
+            customer1.setUsername("customer1");
 
-        customers.add(customer1);
-        customers.add(customer2);
+            customerRepository.save(customer1);
+        }
 
-        // Link usernames to customer IDs
-        customerIds.put("customer1", "C001");
-        customerIds.put("customer2", "C002");
+        if (customerRepository.findByUsername("customer2") == null) {
+
+            Customer customer2 = new Customer();
+            customer2.setName("Customer Two");
+            customer2.setUsername("customer2");
+
+            customerRepository.save(customer2);
+        }
     }
 
     // Get customer ID from username
     public String getCustomerIdByUsername(String username) {
 
-        return customerIds.get(username);
+        Customer customer = customerRepository.findByUsername(username);
+
+        if (customer == null) {
+            return null;
+        }
+
+        return customer.getId();
     }
 
     // Get all customers
-    public ArrayList<Customer> getAllCustomers() {
+    public List<Customer> getAllCustomers() {
 
-        return customers;
+        return customerRepository.findAll();
     }
 
     // Get customer by ID
     public Customer getSpecificCustomer(String id) {
 
-        for (Customer customer : customers) {
-
-            if (customer.getId().equals(id)) {
-                return customer;
-            }
-        }
-
-        return null;
+        return customerRepository.findById(id).orElse(null);
     }
 
     // Add customer
-    public void addCustomer(Customer customer) {
+    public Customer addCustomer(Customer customer) {
 
-        customers.add(customer);
+        return customerRepository.save(customer);
     }
 
     // Update customer
-    public void updateCustomer(Customer updatedCustomer) {
+    public Customer updateCustomer(Customer customer) {
 
-        for (int i = 0; i < customers.size(); i++) {
-
-            if (customers.get(i).getId().equals(updatedCustomer.getId())) {
-
-                customers.set(i, updatedCustomer);
-                return;
-            }
-        }
+        return customerRepository.save(customer);
     }
 
-    // Delete customer
+    // Delete customer and linked feedback
+    @Transactional
     public void deleteCustomer(String id) {
 
-        customers.removeIf(customer ->
-                customer.getId().equals(id));
+        feedbackService.deleteFeedbackByCustomerId(id);
+        customerRepository.deleteById(id);
     }
 }

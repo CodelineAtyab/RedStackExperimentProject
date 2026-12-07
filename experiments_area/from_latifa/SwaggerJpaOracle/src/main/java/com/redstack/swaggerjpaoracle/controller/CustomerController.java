@@ -4,7 +4,6 @@ import com.redstack.swaggerjpaoracle.dto.CustomerRequest;
 import com.redstack.swaggerjpaoracle.dto.CustomerResponse;
 import com.redstack.swaggerjpaoracle.model.Customer;
 import com.redstack.swaggerjpaoracle.service.CustomerService;
-import com.redstack.swaggerjpaoracle.service.FeedbackService;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -12,7 +11,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
-import java.util.UUID;
 
 @RestController
 @RequestMapping("/customers")
@@ -20,9 +18,6 @@ public class CustomerController {
 
     @Autowired
     private CustomerService customerService;
-
-    @Autowired
-    private FeedbackService feedbackService;
 
     // Get all customers
     @GetMapping
@@ -76,10 +71,9 @@ public class CustomerController {
 
         Customer customer = new Customer();
 
-        customer.setId(UUID.randomUUID().toString());
         customer.setName(customerRequest.getName());
 
-        customerService.addCustomer(customer);
+        customer = customerService.addCustomer(customer);
 
         CustomerResponse response = new CustomerResponse();
 
@@ -110,7 +104,7 @@ public class CustomerController {
 
         customer.setName(customerRequest.getName());
 
-        customerService.updateCustomer(customer);
+        customer = customerService.updateCustomer(customer);
 
         CustomerResponse response = new CustomerResponse();
 
@@ -131,7 +125,6 @@ public class CustomerController {
             return ResponseEntity.notFound().build();
         }
 
-        feedbackService.deleteFeedbackByCustomerId(id);
         customerService.deleteCustomer(id);
 
         return ResponseEntity.status(HttpStatus.ACCEPTED).build();
