@@ -1,57 +1,42 @@
-## Swagger UI – API Security Test Results
+## Part 2 – JPA Entity and Repository Setup
 
-All tests were performed using Swagger UI at `http://localhost:8080/docs`.
+### Customer Entity
+- Added `@Entity`.
+- Added UUID-generated String primary key using `@GeneratedValue(strategy = GenerationType.UUID)`.
+- Mapped to the `customers` table.
 
-### Test 1: Successful request (200 OK)
+### Feedback Entity
+- Added `@Entity`.
+- Added UUID-generated String primary key.
+- Added `@ManyToOne` relationship with Customer.
+- Added `@JoinColumn(name = "customer_id")`.
+- Added `@Enumerated(EnumType.STRING)` for `FeedbackType`.
+- Renamed message column to `feedback_message`.
 
-| Item | Result |
-|---|---|
-| Endpoint | `GET /feedback` |
-| Authentication | HTTP Basic |
-| Username | `admin` |
-| Password | `admin123` |
-| Expected status | 200 |
-| Actual status | 200 |
-| Result | PASS |
+### Repositories
+- Created `CustomerRepository` extending `JpaRepository<Customer, String>`.
+- Created `FeedbackRepository` extending `JpaRepository<Feedback, String>`.
 
-Response body:
-```json
-[]
-```
+### Enum Values Preserved
+- `PRAISE`
+- `COMPLAIN`
+- `SUGGESTION`
 
-### Test 2: Request without credentials (401 Unauthorized)
+### Database Configuration and Testing
+- Configured Oracle Free Database using Docker.
+- Added Spring Data JPA and Oracle JDBC dependencies.
+- Configured datasource connection in `application.properties`.
+- Enabled Hibernate SQL logging using `spring.jpa.show-sql=true`.
+- Tested `ddl-auto=create`: existing data disappeared after restarting the application.
+- Changed `ddl-auto` to `update`.
+- Tested persistence: customer Salma remained in the database after restarting the application.
 
-| Item | Result |
-|---|---|
-| Endpoint | `GET /feedback` |
-| Authentication | None |
-| Expected status | 401 |
-| Actual status | 401 |
-| Result | PASS |
+### API Testing
+- Tested customer and feedback endpoints using Swagger UI.
+- Tested every endpoint using Postman.
+- Verified customer creation, retrieval, updating and deletion.
+- Verified feedback creation and retrieval.
+- Confirmed successful HTTP responses.
 
-The request was executed without providing credentials. Spring Security rejected the unauthenticated request.
-
-### Test 3: Request with insufficient role (403 Forbidden)
-
-| Item | Result |
-|---|---|
-| Endpoint | `GET /customers` |
-| Authentication | HTTP Basic |
-| Username | `customer1` |
-| Password | `customer123` |
-| Role | CUSTOMER |
-| Required role | ADMIN |
-| Expected status | 403 |
-| Actual status | Pending confirmation |
-| Result | Pending |
-
-A CUSTOMER user is not authorized to access the admin-only customer endpoints.
-
-### Summary
-[NOTES.md](NOTES.md)
-| Test | Expected | Actual |
-|---|---:|---:|
-| Admin request | 200 | 200 |
-| No credentials | 401 | 401 |
-| CUSTOMER accessing admin endpoint | 403 | 403 |
-
+**Current Hibernate configuration:**
+`spring.jpa.hibernate.ddl-auto=update`

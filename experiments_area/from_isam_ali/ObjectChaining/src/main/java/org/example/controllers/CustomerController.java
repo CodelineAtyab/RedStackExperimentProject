@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.example.security.AppUser;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import io.swagger.v3.oas.annotations.Parameter;
 
 @RestController
 @RequestMapping("/customers")
@@ -119,6 +120,8 @@ public class CustomerController {
     // 200, or 404 if that customer no longer exists. ADMIN and MAINTAINER get 403 from @PreAuthorize.
     @GetMapping("/profile")
     @PreAuthorize("hasRole('CUSTOMER')")
+    // the ( hidden = true ) was just used for the previous task for swagger annotation
+    //that hides the auto-injected principal from generated API docs, that doesnt affect the security logic.
     public ResponseEntity<CustomerResponse> profile(@AuthenticationPrincipal AppUser user) {
         String customerId = user.getCustomerId();
         Optional<Customer> found = customerService.getOne(customerId);
