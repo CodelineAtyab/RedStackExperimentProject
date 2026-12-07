@@ -5,33 +5,44 @@ import com.example.HTTPAuth.model.Customer;
 import com.example.HTTPAuth.model.Feedback;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
+@ExtendWith(MockitoExtension.class)
 class FeedbackServiceTest {
 
-    private FeedbackService feedbackService;
+    @Mock
     private CustomerService customerService;
+
+    @InjectMocks
+    private FeedbackService feedbackService;
+
     private Customer customer;
     private Feedback feedback;
 
     @BeforeEach
     void setUp() {
-        customerService = new CustomerService();
-        feedbackService = new FeedbackService(customerService);
 
         customer = new Customer();
+        customer.setId("c1");
         customer.setName("Aya");
-        customerService.addCustomer(customer);
 
         feedback = new Feedback();
         feedback.setMessage("Good service");
-        feedback.setCustomerId(customer.getId());
+        feedback.setCustomerId("c1");
         feedback.setType(FeedbackType.PRAISE);
     }
 
     @Test
     void addFeedback_validCustomer_returnsFeedback() {
+
+        when(customerService.getCustomerById("c1"))
+                .thenReturn(customer);
 
         Feedback result = feedbackService.addFeedback(feedback);
 
@@ -43,6 +54,9 @@ class FeedbackServiceTest {
     @Test
     void addFeedback_unknownCustomer_returnsNull() {
 
+        when(customerService.getCustomerById("c99"))
+                .thenReturn(null);
+
         feedback.setCustomerId("c99");
 
         Feedback result = feedbackService.addFeedback(feedback);
@@ -53,6 +67,9 @@ class FeedbackServiceTest {
 
     @Test
     void getAllFeedback_returnsFeedbackList() {
+
+        when(customerService.getCustomerById("c1"))
+                .thenReturn(customer);
 
         feedbackService.addFeedback(feedback);
 
