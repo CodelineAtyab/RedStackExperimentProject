@@ -4,6 +4,8 @@ import com.reddesk.desk_api.model.Customer;
 import com.reddesk.desk_api.model.Feedback;
 import com.reddesk.desk_api.repository.CustomerRepository;
 import com.reddesk.desk_api.repository.FeedbackRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,6 +16,8 @@ import java.util.Optional;
 @Service
 public class CustomerService {
 
+    private static final Logger log = LoggerFactory.getLogger(CustomerService.class);
+
     @Autowired
     private CustomerRepository customerRepository;
 
@@ -22,6 +26,17 @@ public class CustomerService {
 
     public List<Customer> getAllCustomers() {
         return customerRepository.findAll();
+    }
+
+    public List<Customer> searchCustomersByName(String text) {
+        log.debug("Searching customers containing text={}", text);
+        List<Customer> results = customerRepository.searchByNameContaining(text);
+        if (results.isEmpty()) {
+            log.warn("No customers matched search text={}", text);
+        } else {
+            log.info("Found {} customers matching search text={}", results.size(), text);
+        }
+        return results;
     }
 
     public Optional<Customer> getCustomerById(String id) {
