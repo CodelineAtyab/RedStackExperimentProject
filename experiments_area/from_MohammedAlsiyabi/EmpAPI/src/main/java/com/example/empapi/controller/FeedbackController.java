@@ -45,7 +45,7 @@ public class FeedbackController {
     public ResponseEntity<List<FeedbackResponse>> getAllFeedback() {
         List<FeedbackResponse> responses = feedbackService.findAll().stream()
                 .map((feedback) -> new FeedbackResponse(
-                        feedback.getId(), feedback.getCustomerId(), feedback.getText(),
+                        feedback.getId(), feedback.getCustomer().getId(), feedback.getText(),
                         feedback.getRating(), feedback.getType()))
                 .toList();
         log.info("GET /feedback - returned {} feedback records", responses.size());
@@ -93,7 +93,7 @@ public class FeedbackController {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(notFound);
         }
         FeedbackResponse response = new FeedbackResponse(
-                feedback.getId(), feedback.getCustomerId(), feedback.getText(),
+                feedback.getId(), feedback.getCustomer().getId(), feedback.getText(),
                 feedback.getRating(), feedback.getType())
                 .setMessage("Feedback exists");
         return ResponseEntity.ok(response);
@@ -138,7 +138,7 @@ public class FeedbackController {
         log.info("POST /feedback - created feedback {} for customer {}", saved.getId(), customerId);
 
         FeedbackResponse created = new FeedbackResponse(
-                saved.getId(), saved.getCustomerId(), saved.getText(), saved.getRating(), saved.getType())
+                saved.getId(), saved.getCustomer().getId(), saved.getText(), saved.getRating(), saved.getType())
                 .setMessage("Created");
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
@@ -171,7 +171,7 @@ public class FeedbackController {
 
         Feedback updated = feedbackService.update(id, request.text, request.rating, request.type);
         FeedbackResponse response = new FeedbackResponse(
-                updated.getId(), updated.getCustomerId(), updated.getText(), updated.getRating(), updated.getType())
+                updated.getId(), updated.getCustomer().getId(), updated.getText(), updated.getRating(), updated.getType())
                 .setMessage("Updated");
         return ResponseEntity.ok(response);
     }

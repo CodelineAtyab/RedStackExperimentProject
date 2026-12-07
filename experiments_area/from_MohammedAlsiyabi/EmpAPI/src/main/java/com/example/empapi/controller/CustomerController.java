@@ -42,7 +42,7 @@ public class CustomerController {
     @PreAuthorize("hasRole('CUSTOMER')")
     public ResponseEntity<CustomerResponse> getProfile(Authentication authentication) {
         String customerCode = userAccountService.getCustomerId(authentication.getName());
-        Customer customer = customerService.findById(customerCode);
+        Customer customer = customerService.findByCode(customerCode);
         if (customer == null) {
             log.warn("No customer profile found for user {}", authentication.getName());
             CustomerResponse notFound = new CustomerResponse(customerCode, null)
