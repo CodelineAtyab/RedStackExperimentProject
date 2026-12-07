@@ -14,14 +14,14 @@ VALUES ('CUST002', 'Mohammed');
 -- 2. 3 INSERTS INTO FEEDBACK
 
 
-INSERT INTO FEEDBACK (ID, BELONGS_TO_ID, FEEDBACK_COMMENT, TYPE, BY_CUSTOMER_ID)
-VALUES ('FB001', 'CUST001', 'Excellent service', 'PRAISE', 'CUST002');
+INSERT INTO FEEDBACK (ID, CUSTOMER_ID, FEEDBACK_COMMENT, TYPE)
+VALUES ('FB001', 'CUST001', 'Excellent service', 'PRAISE');
 
-INSERT INTO FEEDBACK (ID, BELONGS_TO_ID, FEEDBACK_COMMENT, TYPE, BY_CUSTOMER_ID)
-VALUES ('FB002', 'CUST002', 'Needs improvement', 'COMPLAIN', 'CUST001');
+INSERT INTO FEEDBACK (ID, CUSTOMER_ID, FEEDBACK_COMMENT, TYPE)
+VALUES ('FB002', 'CUST002', 'Needs improvement', 'COMPLAIN');
 
-INSERT INTO FEEDBACK (ID, BELONGS_TO_ID, FEEDBACK_COMMENT, TYPE, BY_CUSTOMER_ID)
-VALUES ('FB003', 'CUST001', 'Thank you for the support', 'PRAISE', 'CUST002');
+INSERT INTO FEEDBACK (ID, CUSTOMER_ID, FEEDBACK_COMMENT, TYPE)
+VALUES ('FB003', 'CUST001', 'Thank you for the support', 'PRAISE');
 
 
 -- 3. 4 SELECT QUERIES (4 SELECTS)
@@ -41,13 +41,12 @@ SELECT
     C.NAME AS CUSTOMER_NAME
 FROM FEEDBACK F
          JOIN CUSTOMER C
-              ON F.BELONGS_TO_ID = C.ID;
-
+              ON F.CUSTOMER_ID = C.ID;
 SELECT
     TYPE,
     COUNT(*) AS FEEDBACK_COUNT
 FROM FEEDBACK
-GROUP BY TYPE; -- The group by removes any duplicates returned from the TYPE column, giving us ONLY one version of everything
+GROUP BY TYPE;  -- Groups feedback by type and counts the records in each group.
 
 
 -- ==========================================

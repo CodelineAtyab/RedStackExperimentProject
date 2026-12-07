@@ -17,14 +17,13 @@ public class Feedback {
     @Enumerated(EnumType.STRING)
     public FeedbackType type;
     @ManyToOne
-    @JoinColumn(name = "by_customer_id")
+    @JoinColumn(name = "customer_id")
     public Customer byCustomer;
-    public String belongsToId;
 
     public Customer getByCustomer() {
         return byCustomer;
     }
-
+    // The customer who submitted this feedback.
     public void setByCustomer(Customer byCustomer) {
         this.byCustomer = byCustomer;
     }

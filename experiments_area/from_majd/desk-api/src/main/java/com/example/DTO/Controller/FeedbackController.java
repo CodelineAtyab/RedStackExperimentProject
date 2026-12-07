@@ -96,7 +96,7 @@ public class FeedbackController {
                             .setMessage(feedback.comment)
                             .setStatusMessage("Feedback found")
                             .setType(feedback.type)
-                            .setBelongsToId(feedback.belongsToId);
+                            .setBelongsToId(feedback.byCustomer.id);
 
                     return ResponseEntity.ok(response);
                 })
