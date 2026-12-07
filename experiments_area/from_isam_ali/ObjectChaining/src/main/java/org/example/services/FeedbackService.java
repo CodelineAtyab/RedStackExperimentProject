@@ -5,6 +5,7 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 import org.example.Customer;
 import org.example.Feedback;
+import org.example.enums.FeedbackType;
 import org.example.repo.CustomerRepository;
 import org.example.repo.FeedbackRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -40,6 +41,16 @@ public class FeedbackService {
                 .stream()
                 .filter(feedback -> customerId.equals(feedback.getCustomerId()))
                 .collect(Collectors.toList());
+    }
+
+    // Retrieve all feedback of one type
+    public List<Feedback> getByType(FeedbackType type) {
+        return feedbackRepository.findByType(type);
+    }
+
+    // Retrieve all feedback written by a customer, searched by the customer's name
+    public List<Feedback> getByCustomerName(String name) {
+        return feedbackRepository.findByCustomerName(name);
     }
 
     // Create feedback

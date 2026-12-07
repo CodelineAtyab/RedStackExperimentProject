@@ -28,6 +28,11 @@ public class CustomerService {
         return customerRepository.save(customer);
     }
 
+    // Search customers whose name contains some text
+    public List<Customer> search(String text) {
+        return customerRepository.searchByName(text);
+    }
+
     public Optional<Customer> update(String id, Customer updated) {
 
         Optional<Customer> existingOpt = customerRepository.findById(id);
