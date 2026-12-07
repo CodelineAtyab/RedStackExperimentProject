@@ -3,51 +3,55 @@ package com.reddesk.desk_api.service;
 import com.reddesk.desk_api.enums.FeedbackType;
 import com.reddesk.desk_api.model.Customer;
 import com.reddesk.desk_api.model.Feedback;
+import com.reddesk.desk_api.repository.FeedbackRepository;
 import jakarta.annotation.PostConstruct;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 @Service
 public class FeedbackService {
-    private final List<Feedback> feedbackStore = new ArrayList<>();
+    @Autowired
+    private FeedbackRepository feedbackRepository;
+    @Autowired
+    private CustomerService customerService;
 
     @PostConstruct
     public void generateDummyFeedbacks() {
-        Customer customerOne = new Customer("89783ec5-7ed6-4d5c-88b1-115c02f4629a", "Mr.A");
-        Customer customerTwo = new Customer("cb42d0bc-ab38-464e-8aca-d0c195acb5fb", "Mr.B");
-        feedbackStore.add(new Feedback("This is amazing !!!", FeedbackType.PRAISE, customerOne));
-        feedbackStore.add(new Feedback("This is so average", FeedbackType.COMPLAIN, customerTwo));
-        feedbackStore.add(new Feedback("Time should be calculated as part of planning!", FeedbackType.SUGGESTION, customerTwo));
+        if (feedbackRepository.count() == 0) {
+            List<Customer> existingCustomer = customerService.getAllCustomers();
+            feedbackRepository.save(new Feedback("This is amazing !!!", FeedbackType.PRAISE, existingCustomer.get(0)));
+            feedbackRepository.save(new Feedback("This is so average", FeedbackType.COMPLAIN, existingCustomer.get(1)));
+            feedbackRepository.save(new Feedback("Time should be calculated as part of planning!", FeedbackType.SUGGESTION, existingCustomer.get(1)));
+        }
     }
 
-    public List<Feedback> getAllFeedbacks() { return feedbackStore; }
+    public List<Feedback> getAllFeedbacks() { return feedbackRepository.findAll(); }
     public Feedback getSpecificFeedback(String id) {
-        Feedback feedbackObjFound = feedbackStore.stream().filter((currFeedback) -> {
-            return currFeedback.id.equals(id);
-        }).findFirst().get();
+        return feedbackRepository.findById(id).orElse(null);
+    }
 
-        return feedbackObjFound;
+    public List<String> getAllCommentsOnAllFeedbacks() {
+        return feedbackRepository.getAllFeedbackComments();
     }
 
     public Feedback createFeedback(String comment, FeedbackType type, Customer givenBy) {
-        Feedback feedbackToAdd = new Feedback(comment, type, givenBy);
-        feedbackStore.add(feedbackToAdd);
-        return feedbackToAdd;
+        return feedbackRepository.save(new Feedback(comment, type, givenBy));
     }
 
     public Feedback updateExistingFeedback(String id, String comment, FeedbackType type) {
-        Feedback feedbackObjFound = getSpecificFeedback(id);
-        feedbackObjFound.comment = comment;
-        feedbackObjFound.type = type;
-        return feedbackObjFound;
+        Feedback existingFeedback = getSpecificFeedback(id);
+        existingFeedback.comment = comment;
+        existingFeedback.type = type;
+        return feedbackRepository.save(existingFeedback);
     }
 
     public boolean deleteExistingFeedback(String id) {
-        Feedback feedbackObjFound = getSpecificFeedback(id);
-        feedbackStore.remove(feedbackObjFound);
+        feedbackRepository.deleteById(id);
         return true;
     }
 }

@@ -1,21 +1,15 @@
 package com.RedStack.DeskAPIs.dto;
 
+import com.RedStack.DeskAPIs.enums.FeedbackType;
+
 public class FeedbackRequest {
-    public String customerId;
     public String comment;
+    public FeedbackType type;
 
-    public FeedbackRequest(){}
+    public FeedbackRequest() {}
 
-    public FeedbackRequest(String customerId, String comment) {
-        this.customerId = customerId;
+    public FeedbackRequest(String comment, FeedbackType type) {
         this.comment = comment;
+        this.type = type;
     }
 }
-
-/*
--- Client Sends:
-{
-    "customerId": "c1",
-    "comment": "Excellent service"
-}
-*/
