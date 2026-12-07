@@ -26,10 +26,7 @@ public class FeedbackController {
     public ResponseEntity<FeedbackResponse> registerFeedback(
             @RequestHeader(value = "X-Customer-Id", required = false) String headerCustomerId,
             @RequestBody(required = false) FeedbackRequest request) {
-<<<<<<< feature/761-mutasim-enum-and-security
-=======
 
->>>>>>> main
         if (headerCustomerId == null || headerCustomerId.isBlank()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(
                     new FeedbackResponse(null, null, null, null)
@@ -196,9 +193,4 @@ public class FeedbackController {
                         .setMessage("All feedbacks deleted")
                         .setMessageType("Success"));
     }
-<<<<<<< feature/761-mutasim-enum-and-security
 }
-=======
-
-}
->>>>>>> main
