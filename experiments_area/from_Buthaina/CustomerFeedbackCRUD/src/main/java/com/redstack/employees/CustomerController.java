@@ -1,5 +1,7 @@
 package com.redstack.employees;
-
+import com.redstack.employees.dto.CustomerRequest;
+import com.redstack.employees.dto.CustomerResponse;
+import java.util.UUID;
 import com.redstack.employees.service.CustomerService;
 import com.redstack.employees.service.FeedbackService;
 
@@ -21,15 +23,21 @@ public class CustomerController {
 
     // POST
     @PostMapping
-    public ResponseEntity<?> addCustomer(@RequestBody Customer customer) {
+    public ResponseEntity<CustomerResponse> addCustomer(
+            @RequestBody CustomerRequest request) {
 
-        if (customer.getId() == null) {
-            return ResponseEntity.badRequest()
-                    .body(Map.of("message", "Customer ID is required"));
-        }
+        Customer customer = new Customer();
 
-        return ResponseEntity.status(201)
-                .body(customerService.addCustomer(customer));
+        customer.setId(UUID.randomUUID().toString());
+        customer.setName(request.getName());
+
+        Customer created = customerService.addCustomer(customer);
+
+        CustomerResponse response =
+                new CustomerResponse(created.getId(), created.getName())
+                        .setMessage("Created");
+
+        return ResponseEntity.status(201).body(response);
     }
 
     // GET all customers
@@ -40,16 +48,22 @@ public class CustomerController {
 
     // GET customer by ID
     @GetMapping("/{id}")
-    public ResponseEntity<?> getCustomer(@PathVariable String id) {
+    public ResponseEntity<CustomerResponse> getCustomer(
+            @PathVariable String id) {
 
         Customer customer = customerService.getCustomerById(id);
 
         if (customer == null) {
             return ResponseEntity.status(404)
-                    .body(Map.of("message", "Customer not found"));
+                    .body(new CustomerResponse(id, null)
+                            .setMessage("Customer not found"));
         }
 
-        return ResponseEntity.ok(customer);
+        CustomerResponse response =
+                new CustomerResponse(customer.getId(), customer.getName())
+                        .setMessage("Customer exists");
+
+        return ResponseEntity.ok(response);
     }
 
     // PUT
