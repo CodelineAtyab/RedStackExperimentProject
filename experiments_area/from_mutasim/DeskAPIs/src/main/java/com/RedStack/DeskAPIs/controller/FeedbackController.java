@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.util.ArrayList;
+import com.RedStack.DeskAPIs.dto.FeedbackUpdateRequest;
 
 @RestController
 @RequestMapping("/feedbacks")
@@ -25,6 +26,10 @@ public class FeedbackController {
     public ResponseEntity<FeedbackResponse> registerFeedback(
             @RequestHeader(value = "X-Customer-Id", required = false) String headerCustomerId,
             @RequestBody(required = false) FeedbackRequest request) {
+<<<<<<< feature/761-mutasim-enum-and-security
+=======
+
+>>>>>>> main
         if (headerCustomerId == null || headerCustomerId.isBlank()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(
                     new FeedbackResponse(null, null, null, null)
@@ -57,6 +62,7 @@ public class FeedbackController {
         }
         Feedback feedback = feedbackService.registerFeedback(
                 headerCustomerId, request.comment, request.type);
+
         if (feedback == null) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(
                     new FeedbackResponse(null, null, null, null)
@@ -99,7 +105,7 @@ public class FeedbackController {
     @PatchMapping("/{id}")
     public ResponseEntity<FeedbackResponse> updateFeedback(
             @PathVariable("id") String id,
-            @RequestBody(required = false) FeedbackRequest.UpdateRequest request) {
+            @RequestBody(required = false) FeedbackUpdateRequest request) {
         if (request == null) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(
                     new FeedbackResponse(null, null, null, null)
@@ -190,4 +196,9 @@ public class FeedbackController {
                         .setMessage("All feedbacks deleted")
                         .setMessageType("Success"));
     }
+<<<<<<< feature/761-mutasim-enum-and-security
 }
+=======
+
+}
+>>>>>>> main

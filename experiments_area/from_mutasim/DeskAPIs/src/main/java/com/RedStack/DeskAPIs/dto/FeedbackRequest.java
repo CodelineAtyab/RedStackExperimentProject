@@ -12,8 +12,4 @@ public class FeedbackRequest {
         this.comment = comment;
         this.type = type;
     }
-
-    public static class UpdateRequest extends FeedbackRequest {
-        public String customerId;
-    }
 }
