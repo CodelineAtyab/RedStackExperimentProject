@@ -3,6 +3,7 @@ package com.example.CustomerIdHeader.service;
 import com.example.CustomerIdHeader.dto.FeedbackRequest;
 import com.example.CustomerIdHeader.model.Customer;
 import com.example.CustomerIdHeader.model.Feedback;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -16,20 +17,17 @@ public class FeedbackService {
     private List<Feedback> feedbacks = new ArrayList<>();
     private int nextId = 1;
 
+    @Autowired
     private CustomerService customerService;
 
-    public FeedbackService(CustomerService customerService) {
-        this.customerService = customerService;
-    }
-
-    public ResponseEntity<?> addFeedback(
+    public ResponseEntity<Object> addFeedback(
             String customerId, FeedbackRequest request) {
 
         Customer customer = customerService.getCustomerById(customerId);
 
         if (customer == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body("Customer not found");
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body("Customer " + customerId + " does not exist");
         }
 
         Feedback feedback = new Feedback();
@@ -47,11 +45,11 @@ public class FeedbackService {
                 .body(feedback);
     }
 
-    public ResponseEntity<?> getAllFeedback() {
+    public ResponseEntity<Object> getAllFeedback() {
         return ResponseEntity.ok(feedbacks);
     }
 
-    public ResponseEntity<?> getFeedback(String id) {
+    public ResponseEntity<Object> getFeedback(String id) {
 
         for (Feedback feedback : feedbacks) {
             if (feedback.getId().equals(id)) {
@@ -61,12 +59,5 @@ public class FeedbackService {
 
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body("Feedback not found");
-    }
-
-    public ResponseEntity<?> badFeedback(
-            FeedbackRequest request, String message) {
-
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(message);
     }
 }
