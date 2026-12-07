@@ -5,24 +5,24 @@ import java.util.List;
 public class Main {
     public static void main(String[] args) {
 
-        customer customer1 = new customer("C01", "Salma");
-        employee employee1 = new employee("E01", "Khalid");
-        manager manager1 = new manager("M01", "Aisha");
+        Customer customer1 = new Customer("C01", "Salma");
+        Employee employee1 = new Employee("E01", "Khalid");
+        Manager manager1 = new Manager("M01", "Aisha");
 
 
         // List of people
-        List<person> people = new ArrayList<>();
+        List<Person> people = new ArrayList<>();
         people.add(customer1);
         people.add(employee1);
         people.add(manager1);
 
-        for (person p : people) {
+        for (Person p : people) {
             p.introduce();
             System.out.println("Role: " + p.getRole());
         }
 
         // List of payable people
-        List<payable> payablePeople = new ArrayList<>();
+        List<Payable> payablePeople = new ArrayList<>();
         payablePeople.add(employee1);
         payablePeople.add(manager1);
 
@@ -32,17 +32,17 @@ public class Main {
         // both employee and manager implement the Payable interface,
         // so we can call calculateMonthlyPay() for both objects
         // without needing to know their specific class types.
-        for (payable p : payablePeople) {
+        for (Payable p : payablePeople) {
             System.out.println("Monthly pay: " + p.calculateMonthlyPay());
         }
 
         // List of notifiable people
-        List<notifiable> notifiablePeople = new ArrayList<>();
+        List<Notifiable> notifiablePeople = new ArrayList<>();
         notifiablePeople.add(customer1);
         notifiablePeople.add(employee1);
         notifiablePeople.add(manager1);
 
-        for (notifiable p : notifiablePeople) {
+        for (Notifiable p : notifiablePeople) {
             p.notify("Shop closes early today");
         }
 

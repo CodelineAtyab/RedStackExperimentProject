@@ -1,9 +1,9 @@
 
 package org.example;
 //inherits the customer information from person class and implements notifiable to receives message
-public class employee extends person implements payable, notifiable, reportable {
+public class Employee extends Person implements Payable, Notifiable, Reportable {
 
-    public employee(String id, String name) {
+    public Employee(String id, String name) {
         // super >> it calls the constructor of the parent class Person and passes the values to it.
         super(id, name);
     }

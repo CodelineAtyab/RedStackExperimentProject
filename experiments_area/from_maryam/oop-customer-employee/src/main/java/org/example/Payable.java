@@ -1,6 +1,6 @@
 package org.example;
 
-public interface payable {
+public interface Payable {
 
     double calculateMonthlyPay();
 }

@@ -1,8 +1,8 @@
 package org.example;
 
-public class manager extends employee implements managerduties {
+public class Manager extends Employee implements ManagerDuties {
 
-    public manager(String id, String name) {
+    public Manager(String id, String name) {
         super(id, name);
     }
 

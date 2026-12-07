@@ -1,6 +1,6 @@
 package org.example;
 
-public interface reportable {
+public interface Reportable {
 
     String writeReport();
 }

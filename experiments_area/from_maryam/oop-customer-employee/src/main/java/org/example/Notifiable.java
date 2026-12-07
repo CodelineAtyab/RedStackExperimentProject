@@ -1,6 +1,6 @@
 package org.example;
 
-public interface notifiable {
+public interface Notifiable {
 
     void notify(String message);
 }
