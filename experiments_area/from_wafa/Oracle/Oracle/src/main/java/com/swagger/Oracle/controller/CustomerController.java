@@ -3,6 +3,7 @@ package com.swagger.Oracle.controller;
 import com.swagger.Oracle.dto.CustomerRequest;
 import com.swagger.Oracle.dto.CustomerResponse;
 import com.swagger.Oracle.service.CustomerService;
+import com.swagger.Oracle.service.FeedbackService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -19,6 +20,9 @@ public class CustomerController {
 
     @Autowired
     private CustomerService customerService;
+
+    @Autowired
+    private FeedbackService feedbackService;
 
     @GetMapping
     public ResponseEntity<List<CustomerResponse>> getAllCustomers() {
@@ -99,12 +103,16 @@ public class CustomerController {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
         }
 
+        feedbackService.deleteFeedbackForCustomer(id);
+
         return ResponseEntity.status(HttpStatus.ACCEPTED)
                 .body(customerService.deleteCustomer(id));
     }
 
     @DeleteMapping
     public ResponseEntity<CustomerResponse> deleteAllCustomers() {
+
+        feedbackService.deleteAllFeedback();
 
         return ResponseEntity.status(HttpStatus.ACCEPTED)
                 .body(customerService.deleteAllCustomers());

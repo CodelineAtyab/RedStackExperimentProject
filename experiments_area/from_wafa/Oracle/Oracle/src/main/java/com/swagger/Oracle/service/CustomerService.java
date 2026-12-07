@@ -3,29 +3,44 @@ package com.swagger.Oracle.service;
 import com.swagger.Oracle.dto.CustomerRequest;
 import com.swagger.Oracle.dto.CustomerResponse;
 import com.swagger.Oracle.model.Customer;
+import com.swagger.Oracle.repository.CustomerRepository;
 import jakarta.annotation.PostConstruct;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
+import java.util.HashMap;
 
 @Service
 public class CustomerService {
 
-    private final List<Customer> customers = new ArrayList<>();
+    @Autowired
+    private CustomerRepository customerRepository;
 
-    private final Map<String, String> customerIds = Map.of(
-            "customer1", "C001",
-            "customer2", "C002"
-    );
+    private final Map<String, String> customerIds = new HashMap<>();
 
     @PostConstruct
     public void initializeCustomers() {
 
-        customers.add(new Customer("C001", "Sara"));
-        customers.add(new Customer("C002", "Wafa"));
+        if (customerRepository.count() == 0) {
+
+            customerRepository.save(new Customer("Sara"));
+            customerRepository.save(new Customer("Wafa"));
+        }
+
+        for (Customer customer : customerRepository.findAll()) {
+
+            if ("Sara".equals(customer.getName())) {
+
+                customerIds.put("customer1", customer.getId());
+            }
+
+            if ("Wafa".equals(customer.getName())) {
+
+                customerIds.put("customer2", customer.getId());
+            }
+        }
     }
 
     public String getCustomerId(String username) {
@@ -39,9 +54,7 @@ public class CustomerService {
             return false;
         }
 
-        Customer foundCustomer = customers.stream()
-                .filter(currCustomer -> customerId.equals(currCustomer.getId()))
-                .findFirst()
+        Customer foundCustomer = customerRepository.findById(customerId)
                 .orElse(null);
 
         return foundCustomer != null;
@@ -49,7 +62,7 @@ public class CustomerService {
 
     public List<CustomerResponse> getAllCustomers() {
 
-        List<CustomerResponse> responses = customers.stream()
+        List<CustomerResponse> responses = customerRepository.findAll().stream()
                 .map(customer -> new CustomerResponse(customer.getName())
                         .setCustomerId(customer.getId())
                         .setMessage("Customer exists"))
@@ -60,9 +73,7 @@ public class CustomerService {
 
     public CustomerResponse getCustomer(String id) {
 
-        Customer foundCustomer = customers.stream()
-                .filter(currCustomer -> currCustomer.getId().equals(id))
-                .findFirst()
+        Customer foundCustomer = customerRepository.findById(id)
                 .orElse(null);
 
         if (foundCustomer != null) {
@@ -80,10 +91,9 @@ public class CustomerService {
     public CustomerResponse addCustomer(CustomerRequest request) {
 
         Customer customer = new Customer();
-        customer.setId(UUID.randomUUID().toString());
         customer.setName(request.name);
 
-        customers.add(customer);
+        customerRepository.save(customer);
 
         CustomerResponse response = new CustomerResponse(customer.getName())
                 .setCustomerId(customer.getId())
@@ -94,14 +104,14 @@ public class CustomerService {
 
     public CustomerResponse updateCustomer(String id, CustomerRequest request) {
 
-        Customer foundCustomer = customers.stream()
-                .filter(currCustomer -> currCustomer.getId().equals(id))
-                .findFirst()
+        Customer foundCustomer = customerRepository.findById(id)
                 .orElse(null);
 
         if (foundCustomer != null) {
 
             foundCustomer.setName(request.name);
+
+            customerRepository.save(foundCustomer);
 
             CustomerResponse response = new CustomerResponse(foundCustomer.getName())
                     .setCustomerId(foundCustomer.getId())
@@ -115,14 +125,12 @@ public class CustomerService {
 
     public CustomerResponse deleteCustomer(String id) {
 
-        Customer foundCustomer = customers.stream()
-                .filter(currCustomer -> currCustomer.getId().equals(id))
-                .findFirst()
+        Customer foundCustomer = customerRepository.findById(id)
                 .orElse(null);
 
         if (foundCustomer != null) {
 
-            customers.remove(foundCustomer);
+            customerRepository.deleteById(id);
 
             CustomerResponse response = new CustomerResponse(foundCustomer.getName())
                     .setCustomerId(foundCustomer.getId())
@@ -136,7 +144,7 @@ public class CustomerService {
 
     public CustomerResponse deleteAllCustomers() {
 
-        customers.clear();
+        customerRepository.deleteAll();
 
         CustomerResponse response = new CustomerResponse(null)
                 .setMessage("All customers deleted");

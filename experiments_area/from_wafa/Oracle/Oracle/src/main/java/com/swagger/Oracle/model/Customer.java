@@ -1,15 +1,22 @@
 package com.swagger.Oracle.model;
 
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+
+@Entity
 public class Customer {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
     private String id;
     private String name;
 
     public Customer() {
     }
 
-    public Customer(String id, String name) {
-        this.id = id;
+    public Customer(String name) {
         this.name = name;
     }
 

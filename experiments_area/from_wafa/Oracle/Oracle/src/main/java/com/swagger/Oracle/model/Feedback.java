@@ -1,22 +1,33 @@
 package com.swagger.Oracle.model;
 
 import com.swagger.Oracle.enums.FeedbackType;
+import jakarta.persistence.*;
 
+@Entity
 public class Feedback {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
     private String id;
+
+    @Column(name = "feedback_message")
     private String message;
-    private String customerId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "feedback_type")
     private FeedbackType type;
+
+    @ManyToOne
+    @JoinColumn(name = "customer_id")
+    private Customer customer;
 
     public Feedback() {
     }
 
-    public Feedback(String id, String message, String customerId, FeedbackType type) {
-        this.id = id;
+    public Feedback(String message, FeedbackType type, Customer customer) {
         this.message = message;
-        this.customerId = customerId;
         this.type = type;
+        this.customer = customer;
     }
 
     public String getId() {
@@ -35,19 +46,19 @@ public class Feedback {
         this.message = message;
     }
 
-    public String getCustomerId() {
-        return customerId;
-    }
-
-    public void setCustomerId(String customerId) {
-        this.customerId = customerId;
-    }
-
     public FeedbackType getType() {
         return type;
     }
 
     public void setType(FeedbackType type) {
         this.type = type;
+    }
+
+    public Customer getCustomer() {
+        return customer;
+    }
+
+    public void setCustomer(Customer customer) {
+        this.customer = customer;
     }
 }

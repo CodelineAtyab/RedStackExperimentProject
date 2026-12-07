@@ -2,27 +2,31 @@ package com.swagger.Oracle.service;
 
 import com.swagger.Oracle.dto.FeedbackRequest;
 import com.swagger.Oracle.dto.FeedbackResponse;
+import com.swagger.Oracle.model.Customer;
 import com.swagger.Oracle.model.Feedback;
+import com.swagger.Oracle.repository.CustomerRepository;
+import com.swagger.Oracle.repository.FeedbackRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 @Service
 public class FeedbackService {
 
-    private List<Feedback> feedbacks = new ArrayList<>();
+    @Autowired
+    private FeedbackRepository feedbackRepository;
 
-    public boolean feedbackExists(String feedbackId) {
+    @Autowired
+    private CustomerRepository customerRepository;
 
-        if (feedbackId == null) {
+    public boolean feedbackExists(String id) {
+
+        if (id == null) {
             return false;
         }
 
-        Feedback foundFeedback = feedbacks.stream()
-                .filter(currFeedback -> feedbackId.equals(currFeedback.getId()))
-                .findFirst()
+        Feedback foundFeedback = feedbackRepository.findById(id)
                 .orElse(null);
 
         return foundFeedback != null;
@@ -30,8 +34,8 @@ public class FeedbackService {
 
     public List<FeedbackResponse> getAllFeedback() {
 
-        List<FeedbackResponse> responses = feedbacks.stream()
-                .map(feedback -> new FeedbackResponse(feedback.getCustomerId(), feedback.getMessage())
+        List<FeedbackResponse> responses = feedbackRepository.findAll().stream()
+                .map(feedback -> new FeedbackResponse(feedback.getCustomer().getId(), feedback.getMessage())
                         .setFeedbackId(feedback.getId())
                         .setType(feedback.getType())
                         .setStatus("Success"))
@@ -42,14 +46,12 @@ public class FeedbackService {
 
     public FeedbackResponse getFeedback(String id) {
 
-        Feedback foundFeedback = feedbacks.stream()
-                .filter(currFeedback -> currFeedback.getId().equals(id))
-                .findFirst()
+        Feedback foundFeedback = feedbackRepository.findById(id)
                 .orElse(null);
 
         if (foundFeedback != null) {
 
-            FeedbackResponse response = new FeedbackResponse(foundFeedback.getCustomerId(), foundFeedback.getMessage())
+            FeedbackResponse response = new FeedbackResponse(foundFeedback.getCustomer().getId(), foundFeedback.getMessage())
                     .setFeedbackId(foundFeedback.getId())
                     .setType(foundFeedback.getType())
                     .setStatus("Success");
@@ -62,15 +64,18 @@ public class FeedbackService {
 
     public FeedbackResponse addFeedback(String customerId, FeedbackRequest request) {
 
-        Feedback feedback = new Feedback();
-        feedback.setId(UUID.randomUUID().toString());
-        feedback.setCustomerId(customerId);
-        feedback.setMessage(request.message);
-        feedback.setType(request.type);
+        Customer customer = customerRepository.findById(customerId)
+                .orElse(null);
 
-        feedbacks.add(feedback);
+        if (customer == null) {
+            return null;
+        }
 
-        FeedbackResponse response = new FeedbackResponse(feedback.getCustomerId(), feedback.getMessage())
+        Feedback feedback = new Feedback(request.message, request.type, customer);
+
+        feedbackRepository.save(feedback);
+
+        FeedbackResponse response = new FeedbackResponse(feedback.getCustomer().getId(), feedback.getMessage())
                 .setFeedbackId(feedback.getId())
                 .setType(feedback.getType())
                 .setStatus("Created");
@@ -80,9 +85,7 @@ public class FeedbackService {
 
     public FeedbackResponse updateFeedback(String id, FeedbackRequest request) {
 
-        Feedback foundFeedback = feedbacks.stream()
-                .filter(currFeedback -> currFeedback.getId().equals(id))
-                .findFirst()
+        Feedback foundFeedback = feedbackRepository.findById(id)
                 .orElse(null);
 
         if (foundFeedback != null) {
@@ -90,7 +93,9 @@ public class FeedbackService {
             foundFeedback.setMessage(request.message);
             foundFeedback.setType(request.type);
 
-            FeedbackResponse response = new FeedbackResponse(foundFeedback.getCustomerId(), foundFeedback.getMessage())
+            feedbackRepository.save(foundFeedback);
+
+            FeedbackResponse response = new FeedbackResponse(foundFeedback.getCustomer().getId(), foundFeedback.getMessage())
                     .setFeedbackId(foundFeedback.getId())
                     .setType(foundFeedback.getType())
                     .setStatus("Feedback updated");
@@ -103,16 +108,14 @@ public class FeedbackService {
 
     public FeedbackResponse deleteFeedback(String id) {
 
-        Feedback foundFeedback = feedbacks.stream()
-                .filter(currFeedback -> currFeedback.getId().equals(id))
-                .findFirst()
+        Feedback foundFeedback = feedbackRepository.findById(id)
                 .orElse(null);
 
         if (foundFeedback != null) {
 
-            feedbacks.remove(foundFeedback);
+            feedbackRepository.deleteById(id);
 
-            FeedbackResponse response = new FeedbackResponse(foundFeedback.getCustomerId(), foundFeedback.getMessage())
+            FeedbackResponse response = new FeedbackResponse(foundFeedback.getCustomer().getId(), foundFeedback.getMessage())
                     .setFeedbackId(foundFeedback.getId())
                     .setType(foundFeedback.getType())
                     .setStatus("Feedback deleted");
@@ -125,11 +128,22 @@ public class FeedbackService {
 
     public FeedbackResponse deleteAllFeedback() {
 
-        feedbacks.clear();
+        feedbackRepository.deleteAll();
 
         FeedbackResponse response = new FeedbackResponse(null, null)
                 .setStatus("All feedbacks deleted");
 
         return response;
+    }
+
+    public void deleteFeedbackForCustomer(String customerId) {
+
+        for (Feedback feedback : feedbackRepository.findAll()) {
+
+            if (customerId.equals(feedback.getCustomer().getId())) {
+
+                feedbackRepository.deleteById(feedback.getId());
+            }
+        }
     }
 }
