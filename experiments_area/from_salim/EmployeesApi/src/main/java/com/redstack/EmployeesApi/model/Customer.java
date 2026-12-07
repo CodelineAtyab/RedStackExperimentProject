@@ -1,14 +1,35 @@
 package com.redstack.EmployeesApi.model;
 
-public class Customer {
-    public String id;
-    public String name;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
 
-    public Customer() {
+@Entity
+public class Customer {
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private String id;
+
+    private String name;
+
+    protected Customer() {
+        // Required by JPA
     }
 
-    public Customer(String id, String name) {
-        this.id = id;
+    public Customer(String name) {
+        this.name = name;
+    }
+
+    public String getId() {
+        return id;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
         this.name = name;
     }
 }

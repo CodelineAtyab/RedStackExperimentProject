@@ -2,6 +2,7 @@ package org.example;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
@@ -19,6 +20,7 @@ public class FeedbackController {
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'MAINTAINER')")
     public ResponseEntity<List<FeedbackResponse>> getAllFeedback() {
         List<FeedbackResponse> result = new ArrayList<>();
         for (Feedback f : feedbackService.getAllFeedbacks()) {
@@ -29,6 +31,7 @@ public class FeedbackController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MAINTAINER')")
     public ResponseEntity<FeedbackResponse> getFeedbackById(@PathVariable String id) {
         Feedback f = findFeedbackOrNull(id);
         if (f == null) {
@@ -40,6 +43,7 @@ public class FeedbackController {
     }
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'CUSTOMER')")
     public ResponseEntity<FeedbackResponse> createFeedback(
             @RequestHeader(value = "X-Customer-Id", required = false) String customerId,
             @RequestBody(required = false) FeedbackRequest req) {
@@ -65,14 +69,14 @@ public class FeedbackController {
                             .setStatusMessage("type is required"));
         }
 
-        String id = String.valueOf(feedbackService.getAllFeedbacks().size() + 1);
-        Feedback f = feedbackService.createFeedback(id, req.comment, customerId, req.type);
+        Feedback f = feedbackService.createFeedback(null, req.comment, customerId, req.type);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(new FeedbackResponse(f.getId(), f.getMessage(), f.getCustomerId(), f.getType())
                         .setStatusMessage("Created"));
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'CUSTOMER')")
     public ResponseEntity<FeedbackResponse> updateFeedback(@PathVariable String id, @RequestBody FeedbackRequest req) {
         if (req == null || isBlank(req.comment)) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
@@ -92,6 +96,7 @@ public class FeedbackController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<String> deleteFeedback(@PathVariable String id) {
         Feedback existing = findFeedbackOrNull(id);
         if (existing == null) {
