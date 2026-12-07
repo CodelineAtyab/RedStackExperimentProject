@@ -62,6 +62,22 @@ class CustomerServiceTest {
     }
 
     @Test
+    void findByCodeReturnsTheMatchingCustomer() {
+        Customer noor = new Customer("Noor");
+        noor.setCode("C002");
+        when(customerRepository.findByCode("C002")).thenReturn(noor);
+
+        assertSame(noor, customerService.findByCode("C002"));
+    }
+
+    @Test
+    void findByCodeReturnsNullWhenMissing() {
+        when(customerRepository.findByCode("C999")).thenReturn(null);
+
+        assertNull(customerService.findByCode("C999"));
+    }
+
+    @Test
     void searchByNameReturnsTheMatchingCustomers() {
         Customer sara = new Customer("Sara");
         when(customerRepository.searchByNameContaining("sa")).thenReturn(List.of(sara));
@@ -76,7 +92,6 @@ class CustomerServiceTest {
     void updateChangesTheName() {
         Customer customer = new Customer("Sara");
         when(customerRepository.findById("id1")).thenReturn(Optional.of(customer));
-        when(customerRepository.save(customer)).thenReturn(customer);
 
         Customer updated = customerService.update("id1", "Sara2");
 

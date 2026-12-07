@@ -2,19 +2,18 @@ package com.example.empapi.model;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-
-import java.util.UUID;
 
 @Entity
 @Table(name = "customers")
 public class Customer {
     @Id
-    @Column(length = 36)
+    @GeneratedValue(strategy = GenerationType.UUID)
     private String id;
 
-    @Column(nullable = false)
     private String name;
 
     @Column(name = "customer_code")
@@ -23,10 +22,10 @@ public class Customer {
     @Column(name = "internal_note")
     private String internalNote;
 
-    protected Customer() { }
+    public Customer() {
+    }
 
     public Customer(String name) {
-        this.id = UUID.randomUUID().toString();
         this.name = name;
     }
 

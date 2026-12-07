@@ -89,7 +89,6 @@ class FeedbackServiceTest {
     void updateChangesTheFields() {
         Feedback feedback = new Feedback(new Customer("Sara"), "Great", 5, FeedbackType.PRAISE);
         when(feedbackRepository.findById("id1")).thenReturn(Optional.of(feedback));
-        when(feedbackRepository.save(feedback)).thenReturn(feedback);
 
         Feedback updated = feedbackService.update("id1", "Slow", 2, FeedbackType.COMPLAIN);
 
