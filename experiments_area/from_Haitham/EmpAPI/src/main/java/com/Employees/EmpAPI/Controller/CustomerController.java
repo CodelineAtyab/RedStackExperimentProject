@@ -6,6 +6,8 @@ import com.Employees.EmpAPI.DTO.FeedbackResponse;
 import com.Employees.EmpAPI.Models.Customer;
 import com.Employees.EmpAPI.Models.Feedback;
 import com.Employees.EmpAPI.Service.CustomerService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -19,6 +21,8 @@ import java.util.Map;
 @RequestMapping("/customers")
 @PreAuthorize("hasRole('ADMIN')")
 public class CustomerController {
+    private static final Logger log = LoggerFactory.getLogger(CustomerController.class);
+
     private final CustomerService customers;
 
     public CustomerController(CustomerService customers) {
@@ -102,4 +106,15 @@ public class CustomerController {
     private FeedbackResponse toFeedbackResponse(Feedback entry) {
         return new FeedbackResponse(entry.getId(), entry.getCustomerId(), entry.getMessage(), entry.getType());
     }
+    @GetMapping("/name/{name}")
+    public ResponseEntity<List<CustomerResponse>> getAllCustomersbyName(@PathVariable String name) {
+        List<Customer> entry = customers.searchByName(name);
+        if (entry.isEmpty()) {
+            log.warn("Customer name search returned {} results", entry.size());
+        } else {
+            log.info("Customer name search returned {} results", entry.size());
+        }
+        return ResponseEntity.ok(entry.stream().map(this::toResponse).toList());
+    }
+
 }
