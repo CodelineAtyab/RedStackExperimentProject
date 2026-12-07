@@ -6,7 +6,7 @@ import java.util.List;
 public class Main {
 
     public static void main(String[] args) {
-        
+
         Customer salma = new Customer("c1", "Salma");
         Employee khalid = new Employee("e1", "Khalid", 650.0);
         Manager aisha = new Manager("m1", "Aisha", 1200.0);
