@@ -1,6 +1,6 @@
-package com.docs.SwaggerUI.model;
+package com.swagger.Oracle.model;
 
-import com.docs.SwaggerUI.enums.FeedbackType;
+import com.swagger.Oracle.enums.FeedbackType;
 
 public class Feedback {
 

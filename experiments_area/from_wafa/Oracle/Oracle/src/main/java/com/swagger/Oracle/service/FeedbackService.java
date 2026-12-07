@@ -1,8 +1,8 @@
-package com.docs.SwaggerUI.service;
+package com.swagger.Oracle.service;
 
-import com.docs.SwaggerUI.dto.FeedbackRequest;
-import com.docs.SwaggerUI.dto.FeedbackResponse;
-import com.docs.SwaggerUI.model.Feedback;
+import com.swagger.Oracle.dto.FeedbackRequest;
+import com.swagger.Oracle.dto.FeedbackResponse;
+import com.swagger.Oracle.model.Feedback;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;

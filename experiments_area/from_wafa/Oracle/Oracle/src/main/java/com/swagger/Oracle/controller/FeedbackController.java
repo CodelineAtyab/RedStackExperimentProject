@@ -1,9 +1,9 @@
-package com.docs.SwaggerUI.controller;
+package com.swagger.Oracle.controller;
 
-import com.docs.SwaggerUI.dto.FeedbackRequest;
-import com.docs.SwaggerUI.dto.FeedbackResponse;
-import com.docs.SwaggerUI.service.CustomerService;
-import com.docs.SwaggerUI.service.FeedbackService;
+import com.swagger.Oracle.dto.FeedbackRequest;
+import com.swagger.Oracle.dto.FeedbackResponse;
+import com.swagger.Oracle.service.CustomerService;
+import com.swagger.Oracle.service.FeedbackService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

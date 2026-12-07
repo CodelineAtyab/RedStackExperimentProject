@@ -1,4 +1,4 @@
-package com.docs.SwaggerUI.dto;
+package com.swagger.Oracle.dto;
 
 public class CustomerRequest {
 

@@ -1,6 +1,6 @@
-package com.docs.SwaggerUI.dto;
+package com.swagger.Oracle.dto;
 
-import com.docs.SwaggerUI.enums.FeedbackType;
+import com.swagger.Oracle.enums.FeedbackType;
 
 public class FeedbackRequest {
 

@@ -1,8 +1,8 @@
-package com.docs.SwaggerUI.service;
+package com.swagger.Oracle.service;
 
-import com.docs.SwaggerUI.dto.CustomerRequest;
-import com.docs.SwaggerUI.dto.CustomerResponse;
-import com.docs.SwaggerUI.model.Customer;
+import com.swagger.Oracle.dto.CustomerRequest;
+import com.swagger.Oracle.dto.CustomerResponse;
+import com.swagger.Oracle.model.Customer;
 import jakarta.annotation.PostConstruct;
 import org.springframework.stereotype.Service;
 

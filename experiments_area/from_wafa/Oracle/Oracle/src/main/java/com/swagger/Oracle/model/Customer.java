@@ -1,4 +1,4 @@
-package com.docs.SwaggerUI.model;
+package com.swagger.Oracle.model;
 
 public class Customer {
 
