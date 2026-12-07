@@ -28,6 +28,11 @@ public class CustomerService {
         return customers.findAll();
     }
 
+    public List<Customer> searchCustomers(String text) {
+        String escaped = text.strip().replace("!", "!!").replace("%", "!%").replace("_", "!_");
+        return customers.findByNamePattern("%" + escaped + "%");
+    }
+
     public Customer getCustomer(String id) {
         return findCustomer(id).orElseThrow(() -> new ResponseStatusException(
                 HttpStatus.NOT_FOUND, "Customer " + id + " not found"));
