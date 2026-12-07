@@ -49,15 +49,14 @@ public class SecurityConfig {
     @Bean
     ApplicationRunner seedPracticeCustomers(CustomerService customers) {
         return args -> {
-            addPracticeCustomer(customers, PracticeUsers.FIRST_CUSTOMER_ID, "Practice Customer One");
-            addPracticeCustomer(customers, PracticeUsers.SECOND_CUSTOMER_ID, "Practice Customer Two");
+            addPracticeCustomer(customers, PracticeUsers.FIRST_CUSTOMER_KEY, "Practice Customer One");
+            addPracticeCustomer(customers, PracticeUsers.SECOND_CUSTOMER_KEY, "Practice Customer Two");
         };
     }
 
-    private void addPracticeCustomer(CustomerService customers, String id, String name) {
-        Customer customer = new Customer();
-        customer.id = id;
-        customer.name = name;
-        customers.addCustomer(customer);
+    private void addPracticeCustomer(CustomerService customers, String key, String name) {
+        if (customers.findPracticeCustomer(key).isEmpty()) {
+            customers.addCustomer(new Customer(key, name));
+        }
     }
 }
