@@ -37,7 +37,7 @@ The difficult part for me was connecting feedback to customers using customerId 
 
 I tested the main CRUD operations using Postman.
 
-Final testing is not completed yet.
+Final testing was completed successfully.
 
 ## Employees API
 
