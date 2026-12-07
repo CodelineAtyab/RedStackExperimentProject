@@ -1,66 +1,68 @@
 package com.example.employee_api.Service;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
+import java.util.Optional;
 
 import com.example.employee_api.Exceptions.FeedbackNotFoundException;
 import com.example.employee_api.Exceptions.InvalidFeedbackCustomerException;
+import com.example.employee_api.Model.Customer;
 import com.example.employee_api.Model.Feedback;
+import com.example.employee_api.repository.FeedbackRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 @Service
 public class FeedbackService {
-    private final List<Feedback> feedbacks = new ArrayList<>();
+    private final FeedbackRepository feedbackRepository;
     private final CustomerService customerService;
 
-    public FeedbackService(CustomerService customerService) {
+    @Autowired
+    public FeedbackService(FeedbackRepository feedbackRepository, CustomerService customerService) {
+        this.feedbackRepository = feedbackRepository;
         this.customerService = customerService;
     }
 
     public List<Feedback> getAll() {
-        return feedbacks;
+        return feedbackRepository.findAll();
     }
 
     public Feedback findById(String id) {
-        return feedbacks.stream()
-                .filter(feedback -> Objects.equals(feedback.id, id))
-                .findFirst()
-                .orElseThrow(() -> new FeedbackNotFoundException(
-                        "Feedback with ID " + id + " not found."));
+        Optional<Feedback> feedback = feedbackRepository.findById(id);
+        if (feedback.isEmpty()) {
+            throw new FeedbackNotFoundException("Feedback with ID " + id + " not found.");
+        }
+        return feedback.get();
     }
 
     public List<Feedback> findByCustomerId(String customerId) {
-        return feedbacks.stream()
-                .filter(feedback -> Objects.equals(feedback.customerId, customerId))
-                .toList();
+        return feedbackRepository.findByCustomer_Id(customerId);
     }
 
-    public Feedback create(Feedback feedback) {
-        requireExistingCustomer(feedback.customerId);
-        feedbacks.add(feedback);
-        return feedback;
+    public Feedback create(Feedback feedback, String customerId) {
+        feedback.customer = findCustomer(customerId);
+        return feedbackRepository.save(feedback);
     }
 
-    public Feedback update(String id, Feedback updatedFeedback) {
+    public Feedback update(String id, Feedback updatedFeedback, String customerId) {
         Feedback existingFeedback = findById(id);
-        requireExistingCustomer(updatedFeedback.customerId);
-        updatedFeedback.id = id;
-        feedbacks.set(feedbacks.indexOf(existingFeedback), updatedFeedback);
-        return updatedFeedback;
+        existingFeedback.message = updatedFeedback.message;
+        existingFeedback.type = updatedFeedback.type;
+        existingFeedback.customer = findCustomer(customerId);
+        return feedbackRepository.save(existingFeedback);
     }
 
     public void delete(String id) {
-        feedbacks.remove(findById(id));
+        feedbackRepository.delete(findById(id));
     }
 
     public void deleteByCustomerId(String customerId) {
-        feedbacks.removeIf(feedback -> Objects.equals(feedback.customerId, customerId));
+        feedbackRepository.deleteByCustomer_Id(customerId);
     }
 
-    private void requireExistingCustomer(String customerId) {
+    private Customer findCustomer(String customerId) {
         if (!customerService.exists(customerId)) {
             throw new InvalidFeedbackCustomerException("customer " + customerId + " does not exist");
         }
+        return customerService.findById(customerId);
     }
 }
