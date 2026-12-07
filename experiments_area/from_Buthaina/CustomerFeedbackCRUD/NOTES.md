@@ -36,9 +36,7 @@ The difficult part for me was connecting feedback to customers using customerId 
 ## Testing
 
 I tested the main CRUD operations using Postman.
-
 Final testing was completed successfully.
-
 ## Employees API
 
 The Employees API is available in the same project under the com.redstack.employees package.
@@ -65,9 +63,9 @@ I tested the APIs using Postman.
 I also tested the Employees API from task 549, and the tested endpoints are still working.
 
 #blockers:
-I fixed the errors and restarted the server successfully. There are no current blockers.
----
-
+There are no current coding blockers.
+I used ChatGPT to help me understand the networkinga
+concepts and organize my notes.
 # Server Configuration and Customer Feedback
 
 ## Part 1: Reading Assignment
@@ -311,6 +309,9 @@ The difficult part was connecting the two
 services and keeping the customer and feedback
 relationship working.
 
+There are no current coding blockers.
+I used ChatGPT to help me understand the networking
+concepts and organize my notes.
 There are no current coding blockers.
 I used ChatGPT to help me understand the networking
 concepts and organize my notes.
