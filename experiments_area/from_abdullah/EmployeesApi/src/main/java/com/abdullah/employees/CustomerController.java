@@ -12,6 +12,8 @@ import java.util.List;
 import java.util.Map;
 
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,6 +24,8 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 @RequestMapping("/customers")
 public class CustomerController {
+
+    private static final Logger log = LoggerFactory.getLogger(CustomerController.class);
 
     @Autowired
     private CustomerService customerService;
@@ -70,6 +74,16 @@ public class CustomerController {
     @GetMapping
     public ResponseEntity<List<Customer>> getAllCustomers() {
         return ResponseEntity.ok(customerService.getAllCustomers());
+    }
+
+    @GetMapping("/search")
+    public ResponseEntity<List<Customer>> searchCustomers(@RequestParam("text") String text) {
+        if (text.isBlank()) {
+            return ResponseEntity.badRequest().build();
+        }
+        List<Customer> customers = customerService.searchCustomers(text);
+        log.info("Customer name search returned {} results", customers.size());
+        return ResponseEntity.ok(customers);
     }
 
     @GetMapping("/{id}")
