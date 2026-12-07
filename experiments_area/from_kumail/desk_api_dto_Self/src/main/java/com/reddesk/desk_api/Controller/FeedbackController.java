@@ -2,6 +2,7 @@ package com.reddesk.desk_api.Controller;
 
 import com.reddesk.desk_api.dto.FeedbackRequest;
 import com.reddesk.desk_api.dto.FeedbackResponse;
+import com.reddesk.desk_api.enums.FeedbackType;
 import com.reddesk.desk_api.model.Feedback;
 import com.reddesk.desk_api.service.FeedbackService;
 import org.springframework.http.HttpStatus;
@@ -28,6 +29,24 @@ public class FeedbackController {
     @PreAuthorize("hasAnyRole('ADMIN', 'MAINTAINER')")
     public ResponseEntity<List<FeedbackResponse>> getAllFeedback() {
         List<FeedbackResponse> responses = feedbackService.getAllFeedback().stream()
+                .map(this::toResponse)
+                .toList();
+        return ResponseEntity.ok(responses);
+    }
+
+    @GetMapping(path = "/type/{type}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MAINTAINER')")
+    public ResponseEntity<List<FeedbackResponse>> getFeedbackByType(@PathVariable FeedbackType type) {
+        List<FeedbackResponse> responses = feedbackService.getFeedbackByType(type).stream()
+                .map(this::toResponse)
+                .toList();
+        return ResponseEntity.ok(responses);
+    }
+
+    @GetMapping(path = "/customer")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MAINTAINER')")
+    public ResponseEntity<List<FeedbackResponse>> getFeedbackByCustomerName(@RequestParam String name) {
+        List<FeedbackResponse> responses = feedbackService.getFeedbackByCustomerName(name).stream()
                 .map(this::toResponse)
                 .toList();
         return ResponseEntity.ok(responses);
