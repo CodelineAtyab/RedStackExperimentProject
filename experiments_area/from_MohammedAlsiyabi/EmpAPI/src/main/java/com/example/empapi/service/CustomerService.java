@@ -22,6 +22,7 @@ public class CustomerService {
     public Customer add(Customer customer) { return customerRepository.save(customer); }
     public List<Customer> findAll() { return customerRepository.findAll(); }
     public Customer findById(String id) { return customerRepository.findById(id).orElse(null); }
+    public Customer findByCode(String code) { return customerRepository.findByCode(code); }
     public List<Customer> searchByName(String text) { return customerRepository.searchByNameContaining(text); }
 
     public Customer update(String id, String name) {
