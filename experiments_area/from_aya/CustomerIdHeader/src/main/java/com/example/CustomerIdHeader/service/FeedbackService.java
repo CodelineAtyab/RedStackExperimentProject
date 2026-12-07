@@ -36,7 +36,7 @@ public class FeedbackService {
         Feedback feedback = new Feedback();
 
         feedback.setId("f" + nextId);
-        feedback.setMessage(request.getComment());
+        feedback.getComment(request.getComment());
         feedback.setCustomerId(customerId);
         feedback.setType(request.getType());
 
