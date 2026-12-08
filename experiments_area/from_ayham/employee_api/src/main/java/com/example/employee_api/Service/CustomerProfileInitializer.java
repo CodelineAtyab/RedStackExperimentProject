@@ -1,6 +1,7 @@
 package com.example.employee_api.Service;
 
 import java.util.Map;
+import java.util.Optional;
 
 import com.example.employee_api.Model.Customer;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -22,12 +23,18 @@ public class CustomerProfileInitializer implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        for (String customerId : customerIdsByUsername.values()) {
-            if (!customerService.exists(customerId)) {
-                Customer customer = new Customer();
-                customer.id = customerId;
-                customerService.create(customer);
+        customerIdsByUsername.clear();
+        for (String username : new String[] {"customer1", "customer2"}) {
+            Optional<Customer> existingCustomer = customerService.findByProfileUsername(username);
+            Customer customer;
+            if (existingCustomer.isPresent()) {
+                customer = existingCustomer.get();
+            } else {
+                customer = new Customer();
+                customer.profileUsername = username;
+                customer = customerService.create(customer);
             }
+            customerIdsByUsername.put(username, customer.id);
         }
     }
 }

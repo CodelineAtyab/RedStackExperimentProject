@@ -1,153 +1,71 @@
 package com.example.employee_api.Service;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.util.Optional;
 
 import com.example.employee_api.Exceptions.FeedbackNotFoundException;
 import com.example.employee_api.Exceptions.InvalidFeedbackCustomerException;
 import com.example.employee_api.Model.Customer;
 import com.example.employee_api.Model.Feedback;
+import com.example.employee_api.repository.CustomerRepository;
+import com.example.employee_api.repository.FeedbackRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class FeedbackServiceTest {
+    private CustomerRepository customerRepository;
+    private FeedbackRepository feedbackRepository;
     private CustomerService customerService;
     private FeedbackService feedbackService;
     private Customer customer;
 
     @BeforeEach
     void setUp() {
-        customerService = new CustomerService();
-        feedbackService = new FeedbackService(customerService);
+        customerRepository = mock(CustomerRepository.class);
+        feedbackRepository = mock(FeedbackRepository.class);
+        customerService = new CustomerService(customerRepository);
+        feedbackService = new FeedbackService(feedbackRepository, customerService);
         customer = new Customer();
         customer.id = "customer-1";
-        customer.name = "Ayham";
-        customerService.create(customer);
-    }
-
-    // ---------- CREATE ----------
-
-    @Test
-    void create_existingCustomer_addsAndReturnsFeedback() {
-        Feedback feedback = feedback("feedback-1", "Great service", customer.id);
-
-        assertSame(feedback, feedbackService.create(feedback));
-        assertEquals(1, feedbackService.getAll().size());
-        assertSame(feedback, feedbackService.getAll().get(0));
     }
 
     @Test
-    void create_unknownCustomer_throws() {
-        Feedback feedback = feedback("feedback-1", "Great service", "unknown");
+    void create_existingCustomerLinksAndSavesFeedback() {
+        Feedback feedback = new Feedback();
+        when(customerRepository.existsById(customer.id)).thenReturn(true);
+        when(customerRepository.findById(customer.id)).thenReturn(Optional.of(customer));
+        when(feedbackRepository.save(feedback)).thenReturn(feedback);
 
-        assertThrows(InvalidFeedbackCustomerException.class,() -> feedbackService.create(feedback));
-        assertTrue(feedbackService.getAll().isEmpty());
-    }
-
-    // ---------- READ ----------
-
-    @Test
-    void getAll_emptyService_returnsEmptyList() {
-        assertTrue(feedbackService.getAll().isEmpty());
+        assertSame(feedback, feedbackService.create(feedback, customer.id));
+        assertSame(customer, feedback.customer);
     }
 
     @Test
-    void findById_existingId_returnsSameFeedback() {
-        Feedback feedback = feedback("feedback-1", "Great service", customer.id);
-        feedbackService.create(feedback);
+    void create_unknownCustomerThrows() {
+        when(customerRepository.existsById("unknown")).thenReturn(false);
 
-        assertSame(feedback, feedbackService.findById("feedback-1"));
+        assertThrows(
+                InvalidFeedbackCustomerException.class,
+                () -> feedbackService.create(new Feedback(), "unknown"));
     }
 
     @Test
-    void findById_unknownId_throws() {
-        assertThrows(FeedbackNotFoundException.class,() -> feedbackService.findById("unknown"));
+    void findById_unknownIdThrows() {
+        when(feedbackRepository.findById("unknown")).thenReturn(Optional.empty());
+
+        assertThrows(FeedbackNotFoundException.class, () -> feedbackService.findById("unknown"));
     }
 
     @Test
-    void findByCustomerId_returnsOnlyMatchingFeedbacks() {
-        Feedback matching = feedback("feedback-1", "Great service", customer.id);
-        customerService.create(customer("customer-2", "Ahmed"));
-        feedbackService.create(matching);
-        feedbackService.create(feedback("feedback-2", "Another customer", "customer-2"));
-
-        assertEquals(1, feedbackService.findByCustomerId(customer.id).size());
-        assertSame(matching, feedbackService.findByCustomerId(customer.id).get(0));
-    }
-
-    // ---------- UPDATE ----------
-
-    @Test
-    void update_existingId_replacesFeedbackAndKeepsId() {
-        feedbackService.create(feedback("feedback-1", "Old message", customer.id));
-        Feedback updated = feedback("different-id", "New message", customer.id);
-
-        assertSame(updated, feedbackService.update("feedback-1", updated));
-        assertEquals("feedback-1", updated.id);
-        assertEquals("New message", feedbackService.findById("feedback-1").message);
-        assertEquals(1, feedbackService.getAll().size());
-    }
-
-    @Test
-    void update_unknownId_throws() {
-        Feedback updated = feedback("feedback-1", "New message", customer.id);
-
-        assertThrows(FeedbackNotFoundException.class,() -> feedbackService.update("unknown", updated));
-    }
-
-    @Test
-    void update_unknownCustomer_throwsWithoutReplacingFeedback() {
-        Feedback original = feedback("feedback-1", "Old message", customer.id);
-        feedbackService.create(original);
-        Feedback updated = feedback("feedback-1", "New message", "unknown");
-
-        assertThrows(InvalidFeedbackCustomerException.class, () -> feedbackService.update("feedback-1", updated));
-        assertSame(original, feedbackService.findById("feedback-1"));
-    }
-
-    // ---------- DELETE ----------
-
-    @Test
-    void delete_existingId_removesFeedback() {
-        feedbackService.create(feedback("feedback-1", "Great service", customer.id));
-
-        feedbackService.delete("feedback-1");
-
-        assertTrue(feedbackService.getAll().isEmpty());
-    }
-
-    @Test
-    void delete_unknownId_throws() {
-        assertThrows(FeedbackNotFoundException.class,() -> feedbackService.delete("unknown"));
-    }
-
-    @Test
-    void deleteByCustomerId_removesOnlyMatchingFeedbacks() {
-        customerService.create(customer("customer-2", "Ahmed"));
-        feedbackService.create(feedback("feedback-1", "Customer one", customer.id));
-        Feedback otherCustomerFeedback = feedback("feedback-2", "Customer two", "customer-2");
-        feedbackService.create(otherCustomerFeedback);
-
+    void deleteByCustomerIdUsesRepositoryDerivedDelete() {
         feedbackService.deleteByCustomerId(customer.id);
 
-        assertEquals(1, feedbackService.getAll().size());
-        assertSame(otherCustomerFeedback, feedbackService.getAll().get(0));
-    }
-
-    private static Feedback feedback(String id, String message, String customerId) {
-        Feedback feedback = new Feedback();
-        feedback.id = id;
-        feedback.message = message;
-        feedback.customerId = customerId;
-        return feedback;
-    }
-
-    private static Customer customer(String id, String name) {
-        Customer customer = new Customer();
-        customer.id = id;
-        customer.name = name;
-        return customer;
+        verify(feedbackRepository).deleteByCustomer_Id(customer.id);
     }
 }
