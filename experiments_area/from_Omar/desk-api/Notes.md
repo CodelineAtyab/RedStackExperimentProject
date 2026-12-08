@@ -1,6 +1,3 @@
-Here is your updated `desk-api/Notes.md` with the bottom section rewritten so it accurately matches your real repository methods (`searchByName`, `findByType`, `findByCustomerName`), your actual `logback-spring.xml` (`org.example`, 7 files, 70MB), and clear explanations in your own words:
-
-```markdown
 # Notes - Issue #708
 
 - Branch: `feature/709-om4rk1ng-controller-status-codes`
@@ -235,7 +232,3 @@ All status codes and role restrictions behaved as expected.
 - Downgraded `springdoc-openapi-starter-webmvc-ui` from `2.8.15` to `2.6.0` for compatibility with Spring Boot `3.3.5` / Spring Framework `6.1.14` (resolving `java.lang.NoClassDefFoundError: org/springframework/web/servlet/resource/LiteWebJarsResourceResolver`).
 - Saved raw JSON from `/v3/api-docs` into `Server_Side/openapi.json` rather than HTML from `/docs`.
 - Verified `SecurityConfig.java` (`basicAuth` via `OpenApiConfig.java`, role rules on `/customers/**` and `/feedback/**`) and method security (`@PreAuthorize`) on `FeedbackController.java`.
-
-```
-
-Paste your current `oop_employee/notes.md` next so we can complete Experiment A (with the step 6 compiler error), Experiment B ("why only one parent class"), and your explanations for `(Person) payable` and `List.copyOf(...)`.
