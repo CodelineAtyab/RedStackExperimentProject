@@ -9,17 +9,24 @@ public class StreamPractice {
 
         List<Employee> employees = new ArrayList<>();
 
-        employees.add(new Employee(1, "Noor", "IT"));
-        employees.add(new Employee(2, "Sara", "Developer"));
-        employees.add(new Employee(3, "Ali", "Developer"));
+        Employee employee1 = new Employee("Noor", "IT");
+        employee1.setId("1");
 
+        Employee employee2 = new Employee("Sara", "Developer");
+        employee2.setId("2");
+
+        Employee employee3 = new Employee("Ali", "Developer");
+        employee3.setId("3");
+
+        employees.add(employee1);
+        employees.add(employee2);
+        employees.add(employee3);
 
         System.out.println("--- Task 1: Developers ---");
 
         employees.stream()
                 .filter(e -> e.getDepartment().equals("Developer"))
                 .forEach(e -> System.out.println(e.getName()));
-
 
         System.out.println("--- Task 2: Employee Names ---");
 
@@ -29,20 +36,19 @@ public class StreamPractice {
 
         System.out.println(names);
 
+        System.out.println("--- Task 3: Developer Names ---");
 
-    System.out.println("--- Task 3: Developer Names ---");
+        List<String> developerNames = employees.stream()
+                .filter(e -> e.getDepartment().equals("Developer"))
+                .map(e -> e.getName())
+                .toList();
 
-    List<String> developerNames = employees.stream()
-            .filter(e -> e.getDepartment().equals("Developer"))
-            .map(e -> e.getName())
-            .toList();
-
-System.out.println(developerNames);
+        System.out.println(developerNames);
 
         System.out.println("--- Task 4: Find Employee ---");
 
         employees.stream()
-                .filter(e -> e.getId() == 2)
+                .filter(e -> e.getId().equals("2"))
                 .findFirst()
                 .ifPresentOrElse(
                         e -> System.out.println("Found: " + e.getName()),
@@ -50,11 +56,11 @@ System.out.println(developerNames);
                 );
 
         employees.stream()
-                .filter(e -> e.getId() == 99)
+                .filter(e -> e.getId().equals("99"))
                 .findFirst()
                 .ifPresentOrElse(
                         e -> System.out.println("Found: " + e.getName()),
                         () -> System.out.println("Employee not found")
                 );
-
-}}
+    }
+}
