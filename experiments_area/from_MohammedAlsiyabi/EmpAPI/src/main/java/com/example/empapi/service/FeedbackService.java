@@ -26,6 +26,14 @@ public class FeedbackService {
         return feedbackRepository.findById(id).orElse(null);
     }
 
+    public List<Feedback> findByType(FeedbackType type) {
+        return feedbackRepository.findByType(type);
+    }
+
+    public List<Feedback> findByCustomerName(String name) {
+        return feedbackRepository.findByCustomerName(name);
+    }
+
     public Feedback update(String id, String text, int rating, FeedbackType type) {
         Feedback feedback = feedbackRepository.findById(id).orElse(null);
         if (feedback != null) {
