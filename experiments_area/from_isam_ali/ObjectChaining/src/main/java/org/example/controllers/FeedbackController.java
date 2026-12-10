@@ -53,8 +53,8 @@ public class FeedbackController {
         }
 
         // request DTO + header -> model, by hand
-        Feedback feedback = new Feedback("f" + nextId++, request.getMessage(), request.getType(), customerId);
-        Feedback created = feedbackService.create(feedback);
+        Feedback feedback = new Feedback("f" + nextId++, request.getMessage(), request.getType());
+        Feedback created = feedbackService.create(feedback, customerId);
 
         // model -> response DTO, by hand
         FeedbackResponse response = toResponse(created).setStatus("Created");
@@ -97,8 +97,8 @@ public class FeedbackController {
                     "customer " + request.getCustomerId() + " does not exist");
         }
 
-        Feedback changes = new Feedback(null, request.getMessage(), request.getType(), request.getCustomerId());
-        Optional<Feedback> result = feedbackService.update(id, changes);
+        Feedback changes = new Feedback(null, request.getMessage(), request.getType());
+        Optional<Feedback> result = feedbackService.update(id, changes, request.getCustomerId());
         if (result.isPresent()) {
             return ResponseEntity.ok(toResponse(result.get()).setStatus("Updated"));
         }
