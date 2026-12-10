@@ -1,113 +1,105 @@
 package com.redstack.employees;
 
-import java.util.Objects;
-
-import org.springframework.http.HttpStatus;
+import com.redstack.employees.service.FeedbackService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.ArrayList;
-import java.util.List;
+import com.redstack.employees.dto.FeedbackRequest;
+import com.redstack.employees.dto.FeedbackResponse;
+import java.util.UUID;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/feedback")
 public class FeedbackController {
 
-    static List<Feedback> feedbacks = new ArrayList<>();
+    @Autowired
+    private FeedbackService feedbackService;
 
+    // POST
     @PostMapping
-    public ResponseEntity<?> addFeedback(@RequestBody Feedback feedback) {
+    public ResponseEntity<FeedbackResponse> addFeedback(
+            @RequestBody FeedbackRequest request) {
 
-        if (feedback.getId() == null || feedback.getCustomerId() == null) {
-            return new ResponseEntity<>(
-                    java.util.Map.of("message", "Feedback ID and Customer ID are required"),
-                    HttpStatus.BAD_REQUEST);
+        Feedback feedback = new Feedback();
+
+        feedback.setId(UUID.randomUUID().toString());
+        feedback.setMessage(request.getMessage());
+        feedback.setCustomerId(request.getCustomerId());
+
+        Feedback created = feedbackService.addFeedback(feedback);
+
+        if (created == null) {
+            return ResponseEntity.status(404).body(
+                    new FeedbackResponse(null, null, request.getCustomerId())
+                            .setStatusMessage("Customer not found"));
         }
 
-        for (Customer customer : CustomerController.customers) {
-
-            if (Objects.equals(customer.getId(), feedback.getCustomerId())) {
-
-                feedbacks.add(feedback);
-
-                return new ResponseEntity<>(feedback, HttpStatus.CREATED);
-            }
-        }
-
-        return new ResponseEntity<>(
-                java.util.Map.of("message", "Customer not found"),
-                HttpStatus.NOT_FOUND);
+        return ResponseEntity.status(201).body(
+                new FeedbackResponse(
+                        created.getId(),
+                        created.getMessage(),
+                        created.getCustomerId())
+                        .setStatusMessage("Created"));
     }
 
+    // GET all feedback
     @GetMapping
-    public List<Feedback> getAllFeedback() {
-        return feedbacks;
+    public ResponseEntity<?> getAllFeedback() {
+        return ResponseEntity.ok(feedbackService.getAllFeedback());
     }
 
+    // GET feedback by ID
     @GetMapping("/{id}")
-    public ResponseEntity<?> getFeedback(@PathVariable String id) {
+    public ResponseEntity<FeedbackResponse> getFeedback(
+            @PathVariable String id) {
 
-        for (Feedback feedback : feedbacks) {
+        Feedback feedback = feedbackService.getFeedbackById(id);
 
-            if (Objects.equals(feedback.getId(), id)) {
-
-                return new ResponseEntity<>(feedback, HttpStatus.OK);
-            }
+        if (feedback == null) {
+            return ResponseEntity.status(404).body(
+                    new FeedbackResponse(id, null, null)
+                            .setStatusMessage("Feedback not found"));
         }
 
-        return new ResponseEntity<>(
-                java.util.Map.of("message", "Feedback not found"),
-                HttpStatus.NOT_FOUND);
+        return ResponseEntity.ok(
+                new FeedbackResponse(
+                        feedback.getId(),
+                        feedback.getMessage(),
+                        feedback.getCustomerId())
+                        .setStatusMessage("Feedback exists"));
     }
+    // PUT
     @PutMapping("/{id}")
     public ResponseEntity<?> updateFeedback(
             @PathVariable String id,
             @RequestBody Feedback updatedFeedback) {
 
-        for (Feedback feedback : feedbacks) {
-
-            if (Objects.equals(feedback.getId(), id)) {
-
-                for (Customer customer : CustomerController.customers) {
-
-                    if (Objects.equals(customer.getId(), updatedFeedback.getCustomerId())) {
-
-                        feedback.setMessage(updatedFeedback.getMessage());
-                        feedback.setCustomerId(updatedFeedback.getCustomerId());
-
-                        return new ResponseEntity<>(feedback, HttpStatus.OK);
-                    }
-                }
-
-                return new ResponseEntity<>(
-                        java.util.Map.of("message", "Customer not found"),
-                        HttpStatus.NOT_FOUND);
-            }
+        if (feedbackService.getFeedbackById(id) == null) {
+            return ResponseEntity.status(404)
+                    .body(Map.of("message", "Feedback not found"));
         }
 
-        return new ResponseEntity<>(
-                java.util.Map.of("message", "Feedback not found"),
-                HttpStatus.NOT_FOUND);
+        Feedback feedback = feedbackService.updateFeedback(id, updatedFeedback);
+
+        if (feedback == null) {
+            return ResponseEntity.status(404)
+                    .body(Map.of("message", "Customer not found"));
+        }
+
+        return ResponseEntity.ok(feedback);
     }
 
+    // DELETE
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteFeedback(@PathVariable String id) {
 
-        for (int i = 0; i < feedbacks.size(); i++) {
-
-            if (Objects.equals(feedbacks.get(i).getId(), id)) {
-
-                feedbacks.remove(i);
-
-                return new ResponseEntity<>(
-                        java.util.Map.of("message", "Feedback deleted successfully"),
-                        HttpStatus.OK);
-            }
+        if (!feedbackService.deleteFeedback(id)) {
+            return ResponseEntity.status(404)
+                    .body(Map.of("message", "Feedback not found"));
         }
 
-        return new ResponseEntity<>(
-                java.util.Map.of("message", "Feedback not found"),
-                HttpStatus.NOT_FOUND);
+        return ResponseEntity.ok(
+                Map.of("message", "Feedback deleted successfully"));
     }
 }
-
