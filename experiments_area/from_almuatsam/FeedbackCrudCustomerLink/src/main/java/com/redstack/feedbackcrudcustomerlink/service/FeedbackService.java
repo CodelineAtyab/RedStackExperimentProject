@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.redstack.feedbackcrudcustomerlink.model.Feedback;
+import com.redstack.feedbackcrudcustomerlink.model.FeedbackType;
 import com.redstack.feedbackcrudcustomerlink.store.InMemoryDataStore;
 
 @Service
@@ -41,6 +42,7 @@ public class FeedbackService {
 
     public Feedback createFeedback(Feedback feedback) {
         requireExistingCustomer(feedback.customerId);
+        requireType(feedback.type);
         feedbackList.add(feedback);
         return feedback;
     }
@@ -51,9 +53,11 @@ public class FeedbackService {
             return Optional.empty();
         }
         requireExistingCustomer(request.customerId);
+        requireType(request.type);
         Feedback feedback = existing.get();
         feedback.message = request.message;
         feedback.customerId = request.customerId;
+        feedback.type = request.type;
         return Optional.of(feedback);
     }
 
@@ -67,6 +71,13 @@ public class FeedbackService {
 
     private boolean customerExists(String customerId) {
         return customerService.getCustomerById(customerId).isPresent();
+    }
+
+    private void requireType(FeedbackType type) {
+        if (type == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Feedback type is required: PRAISE, COMPLAIN or SUGGESTION");
+        }
     }
 
     private void requireExistingCustomer(String customerId) {
