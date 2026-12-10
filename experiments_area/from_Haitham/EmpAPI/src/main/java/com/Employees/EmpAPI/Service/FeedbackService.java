@@ -8,6 +8,7 @@ import com.Employees.EmpAPI.repository.FeedbackRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -57,5 +58,11 @@ public class FeedbackService {
 
     public void deleteAll() {
         feedback.deleteAllInBatch();
+    }
+    public List<Feedback>FindByType(FeedbackType type){
+        return feedback.findByType(type);
+    }
+    public List<Feedback> feedbackbycustomernamee(String name){
+        return feedback.feedbackbycustomername(name);
     }
 }
