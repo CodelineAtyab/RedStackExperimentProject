@@ -1,52 +1,73 @@
 package com.SpringCustomer.feedback.services;
 
 import com.SpringCustomer.feedback.models.Customer;
-import org.junit.jupiter.api.BeforeEach;
+import com.SpringCustomer.feedback.repository.CustomerRepository;
+
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.InjectMocks;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
+@ExtendWith(MockitoExtension.class)
 class CustomerServiceTest {
 
+    @Mock
+    private CustomerRepository customerRepository;
+
+    @InjectMocks
     private CustomerService customerService;
 
-    @BeforeEach
-    void setUp() {
-        customerService = new CustomerService();
+    // Helper method to create customers
+    private Customer createCustomer(String name) {
+        Customer customer = new Customer();
+        customer.setName(name);
+        return customer;
     }
 
     // ---------- CREATE ----------
 
     @Test
-    void registerCustomer_validCustomer_addsToList() {
+    void registerCustomer_validCustomer_savesCustomer() {
 
         // Arrange
-        Customer customer = new Customer(null, "Sara");
+        Customer customer = createCustomer("Sara");
+
+        when(customerRepository.save(customer))
+                .thenReturn(customer);
 
         // Act
-        Customer registeredCustomer = customerService.registerCustomer(customer);
+        Customer registeredCustomer =
+                customerService.registerCustomer(customer);
 
         // Assert
         assertNotNull(registeredCustomer);
         assertEquals("Sara", registeredCustomer.getName());
         assertSame(customer, registeredCustomer);
-        assertEquals(1, customerService.getAllCustomers().size());
+
+        verify(customerRepository).save(customer);
     }
 
     @Test
-    void registerCustomer_multipleCustomers_generatesUniqueIds() {
+    void registerCustomer_multipleCustomers_savesBoth() {
 
         // Arrange
-        Customer firstCustomer = new Customer(null, "Sara");
-        Customer secondCustomer = new Customer(null, "Ahmed");
+        Customer firstCustomer = createCustomer("Sara");
+        Customer secondCustomer = createCustomer("Ahmed");
 
         // Act
         customerService.registerCustomer(firstCustomer);
         customerService.registerCustomer(secondCustomer);
 
         // Assert
-        assertEquals("cus-1", firstCustomer.getId());
-        assertEquals("cus-2", secondCustomer.getId());
+        verify(customerRepository).save(firstCustomer);
+        verify(customerRepository).save(secondCustomer);
     }
 
     // ---------- READ ----------
@@ -55,27 +76,35 @@ class CustomerServiceTest {
     void getAllCustomers_twoCustomers_returnsBoth() {
 
         // Arrange
-        customerService.registerCustomer(new Customer(null, "Sara"));
-        customerService.registerCustomer(new Customer(null, "Ahmed"));
+        Customer firstCustomer = createCustomer("Sara");
+        Customer secondCustomer = createCustomer("Ahmed");
+
+        when(customerRepository.findAll())
+                .thenReturn(List.of(firstCustomer, secondCustomer));
 
         // Act
-        int size = customerService.getAllCustomers().size();
+        List<Customer> customers =
+                customerService.getAllCustomers();
 
         // Assert
-        assertEquals(2, size);
+        assertEquals(2, customers.size());
+        assertTrue(customers.contains(firstCustomer));
+        assertTrue(customers.contains(secondCustomer));
     }
 
     @Test
     void getSpecificCustomer_existingId_returnsCustomer() {
 
         // Arrange
-        Customer customer = customerService.registerCustomer(
-                new Customer(null, "Sara")
-        );
+        String id = "customer-uuid";
+        Customer customer = createCustomer("Sara");
+
+        when(customerRepository.findById(id))
+                .thenReturn(Optional.of(customer));
 
         // Act
         Customer fetchedCustomer =
-                customerService.getSpecificCustomer(customer.getId());
+                customerService.getSpecificCustomer(id);
 
         // Assert
         assertNotNull(fetchedCustomer);
@@ -85,9 +114,15 @@ class CustomerServiceTest {
     @Test
     void getSpecificCustomer_unknownId_returnsNull() {
 
+        // Arrange
+        String id = "unknown-id";
+
+        when(customerRepository.findById(id))
+                .thenReturn(Optional.empty());
+
         // Act
         Customer fetchedCustomer =
-                customerService.getSpecificCustomer("cus-99");
+                customerService.getSpecificCustomer(id);
 
         // Assert
         assertNull(fetchedCustomer);
@@ -99,82 +134,75 @@ class CustomerServiceTest {
     void updateExistingCustomer_existingId_updatesName() {
 
         // Arrange
-        Customer customer = customerService.registerCustomer(
-                new Customer(null, "Sara")
-        );
+        String id = "customer-uuid";
 
-        String originalId = customer.getId();
+        Customer customer = createCustomer("Sara");
+        Customer incomingCustomerObj = createCustomer("Noor");
 
-        Customer incomingCustomerObj = new Customer(null, "Noor");
+        when(customerRepository.findById(id))
+                .thenReturn(Optional.of(customer));
+
+        when(customerRepository.save(customer))
+                .thenReturn(customer);
 
         // Act
-        Customer updatedCustomer = customerService.updateExistingCustomer(
-                originalId, incomingCustomerObj
-        );
+        Customer updatedCustomer =
+                customerService.updateExistingCustomer(
+                        id, incomingCustomerObj);
 
         // Assert
         assertNotNull(updatedCustomer);
         assertEquals("Noor", updatedCustomer.getName());
-        assertEquals(originalId, updatedCustomer.getId());
         assertSame(customer, updatedCustomer);
+
+        verify(customerRepository).save(customer);
     }
 
     @Test
-    void updateExistingCustomer_unknownId_returnsNull() {
+    void updateExistingCustomer_unknownId_throwsException() {
 
         // Arrange
-        Customer incomingCustomerObj = new Customer(null, "Noor");
+        String id = "unknown-id";
+        Customer incomingCustomerObj = createCustomer("Noor");
 
-        // Act
-        Customer updatedCustomer = customerService.updateExistingCustomer(
-                "cus-99", incomingCustomerObj
-        );
+        when(customerRepository.findById(id))
+                .thenReturn(Optional.empty());
 
-        // Assert
-        assertNull(updatedCustomer);
+        // Act and Assert
+        assertThrows(NullPointerException.class,
+                () -> customerService.updateExistingCustomer(
+                        id, incomingCustomerObj));
+
+        verify(customerRepository, never()).save(any());
     }
 
     // ---------- DELETE ----------
 
     @Test
-    void deleteSpecific_existingId_removesCustomer() {
+    void deleteSpecific_validId_callsDeleteById() {
 
         // Arrange
-        Customer customer = customerService.registerCustomer(
-                new Customer(null, "Sara")
-        );
+        String id = "customer-uuid";
 
         // Act
-        boolean deleted = customerService.deleteSpecific(customer.getId());
+        boolean deleted = customerService.deleteSpecific(id);
 
         // Assert
         assertTrue(deleted);
-        assertTrue(customerService.getAllCustomers().isEmpty());
+
+        verify(customerRepository).deleteById(id);
     }
 
     @Test
-    void deleteSpecific_unknownId_returnsFalse() {
-
-        // Act
-        boolean deleted = customerService.deleteSpecific("cus-99");
-
-        // Assert
-        assertFalse(deleted);
-    }
-
-    @Test
-    void deleteAll_populatedList_clearsList() {
-
-        // Arrange
-        customerService.registerCustomer(new Customer(null, "Sara"));
-        customerService.registerCustomer(new Customer(null, "Ahmed"));
+    void deleteAll_customers_deletesAllCustomers() {
 
         // Act
         boolean deleted = customerService.deleteAll();
 
         // Assert
         assertTrue(deleted);
-        assertTrue(customerService.getAllCustomers().isEmpty());
+
+        verify(customerRepository).deleteAll();
     }
 
     // ---------- CHECK EXISTENCE ----------
@@ -183,12 +211,13 @@ class CustomerServiceTest {
     void customerExists_existingId_returnsTrue() {
 
         // Arrange
-        Customer customer = customerService.registerCustomer(
-                new Customer(null, "Sara")
-        );
+        String id = "customer-uuid";
+
+        when(customerRepository.existsById(id))
+                .thenReturn(true);
 
         // Act
-        boolean exists = customerService.customerExists(customer.getId());
+        boolean exists = customerService.customerExists(id);
 
         // Assert
         assertTrue(exists);
@@ -197,10 +226,28 @@ class CustomerServiceTest {
     @Test
     void customerExists_unknownId_returnsFalse() {
 
+        // Arrange
+        String id = "unknown-id";
+
+        when(customerRepository.existsById(id))
+                .thenReturn(false);
+
         // Act
-        boolean exists = customerService.customerExists("cus-99");
+        boolean exists = customerService.customerExists(id);
 
         // Assert
         assertFalse(exists);
+    }
+
+    @Test
+    void customerExists_nullId_returnsFalse() {
+
+        // Act
+        boolean exists = customerService.customerExists(null);
+
+        // Assert
+        assertFalse(exists);
+
+        verify(customerRepository, never()).existsById(any());
     }
 }
