@@ -2,11 +2,11 @@ package com.redstack.feedbackcrudcustomerlink.controller;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -31,6 +31,7 @@ public class FeedbackController {
         return ResponseEntity.ok(feedbackService.getAllFeedback());
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN', 'MAINTAINER')")
     @GetMapping("/feedback/{id}")
     public ResponseEntity<?> getSpecificFeedback(@PathVariable String id) {
         Optional<Feedback> feedback = feedbackService.getFeedbackById(id);
@@ -43,19 +44,19 @@ public class FeedbackController {
     @PostMapping("/feedback")
     public ResponseEntity<FeedbackResponse> createFeedback(@RequestBody FeedbackRequest request) {
         Feedback feedback = new Feedback();
-        feedback.id = UUID.randomUUID().toString();
         feedback.message = request.getMessage();
-        feedback.customerId = request.getCustomerId();
-        Feedback created = feedbackService.createFeedback(feedback);
+        feedback.type = request.getType();
+        Feedback created = feedbackService.createFeedback(feedback, request.getCustomerId());
         return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(created, "Feedback created"));
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/feedback/{id}")
     public ResponseEntity<?> updateFeedback(@PathVariable String id, @RequestBody FeedbackRequest request) {
         Feedback feedback = new Feedback();
         feedback.message = request.getMessage();
-        feedback.customerId = request.getCustomerId();
-        Optional<Feedback> updated = feedbackService.updateFeedback(id, feedback);
+        feedback.type = request.getType();
+        Optional<Feedback> updated = feedbackService.updateFeedback(id, feedback, request.getCustomerId());
         if (updated.isPresent()) {
             return ResponseEntity.ok(toResponse(updated.get(), "Feedback updated"));
         }
@@ -70,19 +71,22 @@ public class FeedbackController {
         return feedbackNotFound(id);
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/feedback")
     public ResponseEntity<String> deleteAllFeedback() {
         feedbackService.deleteAllFeedback();
         return ResponseEntity.ok("All feedback deleted");
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN', 'MAINTAINER')")
     @GetMapping("/customers/{id}/feedback")
     public ResponseEntity<?> getFeedbackByCustomer(@PathVariable String id) {
         return ResponseEntity.ok(feedbackService.getFeedbackByCustomerId(id));
     }
 
     private FeedbackResponse toResponse(Feedback feedback, String messageType) {
-        return new FeedbackResponse(feedback.id, feedback.message, feedback.customerId, messageType);
+        String customerId = feedback.customer == null ? null : feedback.customer.id;
+        return new FeedbackResponse(feedback.id, feedback.message, customerId, feedback.type, messageType);
     }
 
     private ResponseEntity<String> feedbackNotFound(String id) {
