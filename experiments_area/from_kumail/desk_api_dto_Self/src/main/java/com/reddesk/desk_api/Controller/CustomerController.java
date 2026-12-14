@@ -67,6 +67,14 @@ public class CustomerController {
         return ResponseEntity.ok(responses);
     }
 
+    @GetMapping(path = "/search")
+    public ResponseEntity<List<CustomerResponse>> searchCustomers(@RequestParam String text) {
+        List<CustomerResponse> responses = customerService.searchCustomersByName(text).stream()
+                .map(c -> toResponse(c, "Customer found"))
+                .toList();
+        return ResponseEntity.ok(responses);
+    }
+
     @GetMapping(path = "/{id}")
     public ResponseEntity<CustomerResponse> getSpecificCustomer(@PathVariable String id) {
         Optional<Customer> customerOpt = customerService.getCustomerById(id);
