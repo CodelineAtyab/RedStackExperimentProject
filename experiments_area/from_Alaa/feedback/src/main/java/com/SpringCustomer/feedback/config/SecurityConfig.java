@@ -17,7 +17,6 @@ import io.swagger.v3.oas.annotations.OpenAPIDefinition;
 import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.security.SecurityScheme;
-import io.swagger.v3.oas.annotations.info.Info;
 
 @Configuration
 @EnableWebSecurity
@@ -26,12 +25,7 @@ import io.swagger.v3.oas.annotations.info.Info;
         type = SecuritySchemeType.HTTP,
         scheme = "basic"
 )
-@OpenAPIDefinition(
-        info = @Info(
-                title = "Feedback Portal API",
-                version = "1.0",
-                description = "API for managing customers and feedback"
-        ),
+@OpenAPIDefinition(// configuring OpenAPI Specifications
         security = @SecurityRequirement(name = "basicAuth")
 )
 public class SecurityConfig {
@@ -59,8 +53,7 @@ public class SecurityConfig {
                                 "/docs",
                                 "/swagger-ui/**",
                                 "/v3/api-docs",
-                                "/v3/api-docs/**",
-                                "/v3/api-docs.yaml"
+                                "/v3/api-docs/**"
                         ).permitAll()
 
                         .requestMatchers(HttpMethod.GET, "/customers/profile")
