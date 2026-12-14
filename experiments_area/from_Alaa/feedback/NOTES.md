@@ -1136,6 +1136,8 @@ Printing intermediate values helped identify the exact part of the application t
 - How to return only the authenticated customer's own profile without accepting a customer ID from the caller.
 - How to investigate 401 and 403 responses using the response body and console output.
 
+## Swagger UI and OpenAPI (#800)
 
+See [SWAGGER_NOTES.md](SWAGGER_NOTES.md) for implementation details, testing, blockers and reading notes.
 
 

@@ -1,77 +1,82 @@
 package com.SpringCustomer.feedback.services;
 
 import com.SpringCustomer.feedback.models.Customer;
+import com.SpringCustomer.feedback.repository.CustomerRepository;
 import jakarta.annotation.PostConstruct;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.Optional;
+import java.util.List;
 
 @Service
 public class CustomerService {
 
-    private final ArrayList<Customer> listOfCustomers = new ArrayList<>();
+    @Autowired
+    private CustomerRepository customerRepository;
 
-    // Initialize customers for the stored security users
-    @PostConstruct //tells Spring to execute a method automatically after creating and initializing the bean
+    @Autowired
+    private UserAccountService userAccountService;
+
+    // Initialize dummy customers
+    @PostConstruct
     public void initializeCustomers() {
-        Customer customerOne = new Customer("C001", "Alaa");
-        Customer customerTwo = new Customer("C002", "Sara");
-        listOfCustomers.add(customerOne);
-        listOfCustomers.add(customerTwo);
+        if (customerRepository.count() == 0) {
+
+            Customer customerOne = new Customer();
+            customerOne.setName("Alaa");
+
+
+            Customer customerTwo = new Customer();
+            customerTwo.setName("Sara");
+
+            customerRepository.save(customerOne);
+            customerRepository.save(customerTwo);
+
+            userAccountService.setUser("customer1", customerOne.getId());
+            userAccountService.setUser("customer2", customerTwo.getId());
+
+        }
     }
 
     // Get all customers
-    public ArrayList<Customer> getAllCustomers() {
-        return listOfCustomers;
-    }
+    public List<Customer> getAllCustomers() {return customerRepository.findAll();}
 
     // Get a specific customer by ID
     public Customer getSpecificCustomer(String id) {
-        Optional<Customer> firstCustomerResource = listOfCustomers.stream()
-                .filter(currCustomer -> id.equals(currCustomer.getId()))
-                .findFirst();
-        return firstCustomerResource.orElse(null);
+        return customerRepository.findById(id).orElse(null);
     }
 
-    private int nextId =  1;
     // Register a new customer
     public Customer registerCustomer(Customer incomingCustomerObj) {
-        String id = "cus-" + nextId;
-        incomingCustomerObj.setId(id);
-        nextId++;
-        listOfCustomers.add(incomingCustomerObj);
-        return incomingCustomerObj;
+        return customerRepository.save(incomingCustomerObj);
     }
 
     // Update an existing customer
     public Customer updateExistingCustomer(String id, Customer incomingCustomerObj) {
         Customer existingCustomer = getSpecificCustomer(id);
-        if (existingCustomer != null) {
-            existingCustomer.setName(incomingCustomerObj.getName());
-        }
+        existingCustomer.setName(incomingCustomerObj.getName());
+        return customerRepository.save(existingCustomer);
+    }
 
-        return existingCustomer;
+    // Search customers by name
+    public List<Customer> getCustomerSpecificName(String text) {
+        return customerRepository.getCustomerSpecificName(text);
     }
 
     // Delete a specific customer
     public Boolean deleteSpecific(String id) {
-        Customer existingCustomer = getSpecificCustomer(id);
-        if (existingCustomer == null) {
-            return false;
-        }
-        listOfCustomers.remove(existingCustomer);
+        customerRepository.deleteById(id);
         return true;
     }
 
     // Delete all customers
     public Boolean deleteAll() {
-        listOfCustomers.clear();
+        customerRepository.deleteAll();
         return true;
     }
 
     // Check if customer exists
     public boolean customerExists(String id) {
-        return id != null && getSpecificCustomer(id) != null;
+        return id != null && customerRepository.existsById(id);
     }
 }
