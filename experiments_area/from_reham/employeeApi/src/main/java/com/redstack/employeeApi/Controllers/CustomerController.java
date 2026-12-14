@@ -29,7 +29,7 @@ public class CustomerController {
     private CustomerUserStore customerUserStore;
 
     //Get all customers
-    @PreAuthorize("hasRolde('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping
     public ResponseEntity<?> getAllCustomers() {
 
@@ -49,7 +49,7 @@ public class CustomerController {
     }
     // Get the logged-in customer's profile
     @GetMapping("/profile")
-    @PreAuthorize("hasRole('ADMIN,CUSTOMER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'CUSTOMER')")
     public ResponseEntity<?> getCustomerProfile(Authentication authentication) {
         // Get the logged-in username
         String username = authentication.getName();
