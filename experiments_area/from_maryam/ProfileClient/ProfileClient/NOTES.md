@@ -13,6 +13,13 @@ GET >> /feedback >> Get all feedback
 PUT >> /feedback/{id} >> Update feedback 
 DELETE >> /feedback/{id} >> Delete feedback 
 
+Operations
+GET: Retrieves all feedback records.
+POST: Creates new feedback.
+PUT: Updates an existing feedback message using its ID.
+DELETE: Deletes feedback using its ID.
+QUERY: Retrieves specific data. This project does not have a separate query endpoint.
+
 Testing
 All CRUD operations were tested successfully using Postman and ProfileClient.
 Expected status codes:

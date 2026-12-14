@@ -9,21 +9,21 @@ import org.springframework.web.bind.annotation.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicInteger;
 
 @RestController
 @RequestMapping("/feedback")
 public class FeedbackController {
 
     private final List<Feedback> feedbackList = new ArrayList<>();
-    private final AtomicInteger idCounter = new AtomicInteger(1);
+    private int nextId = 1;
 
     // Create feedback
     @PostMapping
     public ResponseEntity<Feedback> addFeedback(
             @RequestBody Feedback feedback) {
 
-        feedback.setId(idCounter.getAndIncrement());
+        feedback.setId(nextId);
+        nextId++;
         feedbackList.add(feedback);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(feedback);
@@ -32,7 +32,6 @@ public class FeedbackController {
     // Get all feedback
     @GetMapping
     public ResponseEntity<List<Feedback>> getAllFeedback() {
-
         return ResponseEntity.ok(feedbackList);
     }
 
@@ -43,11 +42,8 @@ public class FeedbackController {
             @RequestBody Map<String, String> request) {
 
         for (Feedback feedback : feedbackList) {
-
             if (feedback.getId() != null && feedback.getId().equals(id)) {
-
                 feedback.setMessage(request.get("message"));
-
                 return ResponseEntity.ok(feedback);
             }
         }
@@ -61,7 +57,6 @@ public class FeedbackController {
     public ResponseEntity<?> deleteFeedback(@PathVariable int id) {
 
         for (int i = 0; i < feedbackList.size(); i++) {
-
             if (feedbackList.get(i).getId() != null
                     && feedbackList.get(i).getId().equals(id)) {
 

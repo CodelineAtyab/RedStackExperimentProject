@@ -4,6 +4,7 @@ package org.example;
 import kong.unirest.HttpResponse;
 import kong.unirest.JsonNode;
 import kong.unirest.Unirest;
+import kong.unirest.json.JSONArray;
 
 public class ProfileClient {
 
@@ -34,13 +35,12 @@ public class ProfileClient {
 
         // GET: Read all feedback
         HttpResponse<JsonNode> getResponse =
-                Unirest.get(BASE_URL)
-                        .asJson();
+                Unirest.get(BASE_URL).asJson();
 
         System.out.println("All feedback:");
         System.out.println(getResponse.getBody());
 
-        var feedbackArray = getResponse.getBody().getArray();
+        JSONArray feedbackArray = getResponse.getBody().getArray();
 
         System.out.println("Number of feedback: "
                 + feedbackArray.length());
@@ -57,18 +57,18 @@ public class ProfileClient {
 
         // DELETE: Delete second feedback
         HttpResponse<JsonNode> deleteResponse =
-                Unirest.delete(BASE_URL + "/2")
-                        .asJson();
+                Unirest.delete(BASE_URL + "/2").asJson();
 
         System.out.println("Deleted:");
         System.out.println(deleteResponse.getBody());
 
         // GET: Check remaining feedback
         HttpResponse<JsonNode> finalResponse =
-                Unirest.get(BASE_URL)
-                        .asJson();
+                Unirest.get(BASE_URL).asJson();
 
         System.out.println("Remaining feedback:");
         System.out.println(finalResponse.getBody());
+
+        Unirest.shutDown();
     }
 }
