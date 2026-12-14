@@ -1,46 +1,54 @@
 package com.SpringCustomer.feedback.services;
 
+import com.SpringCustomer.feedback.models.Customer;
 import com.SpringCustomer.feedback.models.Feedback;
+import com.SpringCustomer.feedback.enums.FeedbackType;
+import com.SpringCustomer.feedback.repository.FeedbackRepository;
+import jakarta.annotation.PostConstruct;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.Optional; //helps handeling missing values
+import java.util.List;
 
 @Service
 public class FeedbackService {
 
-    private final ArrayList<Feedback> listOfFeedback = new ArrayList<>();
+   @Autowired
+   private FeedbackRepository feedbackRepository;
+
+   @Autowired
+   private CustomerService customerService;
+
+    // Initialize dummy feedback
+    @PostConstruct
+    public void generateDummyFeedbacks() {
+        List<Customer> existingCustomers = customerService.getAllCustomers();
+
+        if (feedbackRepository.count() == 0 && existingCustomers.size() >= 2) {
+            feedbackRepository.save(new Feedback("This is amazing!", FeedbackType.PRAISE, existingCustomers.get(0)));
+            feedbackRepository.save( new Feedback("The service needs improvement", FeedbackType.COMPLAIN, existingCustomers.get(1)));
+            feedbackRepository.save(new Feedback("Add more features to the application", FeedbackType.SUGGESTION, existingCustomers.get(1)));
+        }
+    }
 
     // Get all feedback
-    public ArrayList<Feedback> getAllFeedback() {
-        return listOfFeedback;
-    }
+    public List<Feedback> getAllFeedback() {return feedbackRepository.findAll();}
 
     // Get specific feedback by ID
     public Feedback getSpecificFeedback(String id) {
-        Optional<Feedback> firstFeedbackResource = listOfFeedback.stream()
-                .filter(currFeedback -> id.equals(currFeedback.getId()))
-                .findFirst();
-        return firstFeedbackResource.orElse(null);
+        return feedbackRepository.findById(id).orElse(null);
     }
 
-    private int nextId =  1;
     // Register new feedback
     public Feedback registerFeedback(Feedback incomingFeedbackObj) {
-        String id = "fd-" +nextId;
-        nextId++;
-        incomingFeedbackObj.setId(id);
-        listOfFeedback.add(incomingFeedbackObj);
-        return incomingFeedbackObj;
+        return feedbackRepository.save(incomingFeedbackObj);
     }
 
     // Update existing feedback
     public Feedback updateExistingFeedback(String id, Feedback incomingFeedbackObj) {
         Feedback existingFeedback = getSpecificFeedback(id);
-        if (existingFeedback != null) {
-            existingFeedback.setMessage(incomingFeedbackObj.getMessage());
-        }
-        return existingFeedback;
+        existingFeedback.setMessage(incomingFeedbackObj.getMessage());
+        return feedbackRepository.save(existingFeedback);
     }
 
     // Delete specific feedback
@@ -49,13 +57,13 @@ public class FeedbackService {
         if (existingFeedback == null) {
             return false;
         }
-        listOfFeedback.remove(existingFeedback);
+        feedbackRepository.deleteById(id);
         return true;
     }
 
     // Delete all feedback
     public Boolean deleteAll() {
-        listOfFeedback.clear();
+        feedbackRepository.deleteAll();
         return true;
     }
 }
