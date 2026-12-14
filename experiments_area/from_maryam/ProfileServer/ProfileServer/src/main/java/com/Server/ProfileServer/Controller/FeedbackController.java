@@ -14,51 +14,56 @@ import java.util.Map;
 @RequestMapping("/feedback")
 public class FeedbackController {
 
-    private final List<Feedback> feedbackList = new ArrayList<>();
-    private int nextId = 1;
+    // use list to store all feedback
 
-    // Create feedback
+    private final List<Feedback> feedbackList = new ArrayList<>();
+    private  int nextId = 1;
+
     @PostMapping
-    public ResponseEntity<Feedback> addFeedback(
-            @RequestBody Feedback feedback) {
+    public ResponseEntity<Feedback> addFeedback(@RequestBody Feedback feedback) {
 
         feedback.setId(nextId);
         nextId++;
+
         feedbackList.add(feedback);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(feedback);
     }
 
-    // Get all feedback
     @GetMapping
+
     public ResponseEntity<List<Feedback>> getAllFeedback() {
+
         return ResponseEntity.ok(feedbackList);
     }
 
-    // Update feedback
     @PutMapping("/{id}")
-    public ResponseEntity<?> updateFeedback(
-            @PathVariable int id,
-            @RequestBody Map<String, String> request) {
 
-        for (Feedback feedback : feedbackList) {
-            if (feedback.getId() != null && feedback.getId().equals(id)) {
+    public ResponseEntity<?> updateFeedback(
+            @PathVariable int id , @RequestBody Map<String, String> request){
+
+        for (Feedback feedback : feedbackList){
+            if (feedback.getId() != null && feedback.getId().equals(id)){
+
+
                 feedback.setMessage(request.get("message"));
+
                 return ResponseEntity.ok(feedback);
             }
+
         }
 
-        return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(Map.of("error", "Feedback not found"));
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", "Feedback not found"));
+
     }
 
-    // Delete feedback
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteFeedback(@PathVariable int id) {
 
-        for (int i = 0; i < feedbackList.size(); i++) {
+        for (int i=0; i< feedbackList.size(); i++){
+
             if (feedbackList.get(i).getId() != null
-                    && feedbackList.get(i).getId().equals(id)) {
+                    && feedbackList.get(i).getId().equals(id)){
 
                 feedbackList.remove(i);
 
@@ -68,7 +73,9 @@ public class FeedbackController {
             }
         }
 
-        return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(Map.of("error", "Feedback not found"));
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", "Feedback not found"));
     }
+
+
+
 }

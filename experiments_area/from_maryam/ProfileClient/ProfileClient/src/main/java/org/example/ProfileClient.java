@@ -20,55 +20,59 @@ public class ProfileClient {
                         .body("{\"name\":\"Maryam\",\"message\":\"Great service\"}")
                         .asJson();
 
-        System.out.println("Created:");
+        System.out.println("Created");
         System.out.println(postResponse1.getBody());
 
-        // POST: Create second feedback
-        HttpResponse<JsonNode> postResponse2 =
-                Unirest.post(BASE_URL)
-                        .header("Content-Type", "application/json")
-                        .body("{\"name\":\"Sara\",\"message\":\"Good experience\"}")
-                        .asJson();
 
-        System.out.println("Created:");
+        HttpResponse<JsonNode> postResponse2 = Unirest.post(BASE_URL).header("Content-Type", "application/json")
+                .body("{\"name\":\"Sara\",\"message\":\"Good experience\"}").asJson();
+
+        System.out.println("Created");
         System.out.println(postResponse2.getBody());
 
-        // GET: Read all feedback
-        HttpResponse<JsonNode> getResponse =
-                Unirest.get(BASE_URL).asJson();
+        HttpResponse<JsonNode> getResponse = Unirest.post(BASE_URL).asJson();
 
         System.out.println("All feedback:");
         System.out.println(getResponse.getBody());
 
+
         JSONArray feedbackArray = getResponse.getBody().getArray();
 
-        System.out.println("Number of feedback: "
-                + feedbackArray.length());
+        System.out.println("Number of feedback: " + feedbackArray.length());
 
-        // PUT: Update first feedback
+
         HttpResponse<JsonNode> putResponse =
                 Unirest.put(BASE_URL + "/1")
                         .header("Content-Type", "application/json")
                         .body("{\"message\":\"Excellent service\"}")
                         .asJson();
 
+
         System.out.println("Updated:");
         System.out.println(putResponse.getBody());
 
-        // DELETE: Delete second feedback
-        HttpResponse<JsonNode> deleteResponse =
-                Unirest.delete(BASE_URL + "/2").asJson();
+        HttpResponse<JsonNode> deleteResponse = Unirest.get(BASE_URL).asJson();
 
         System.out.println("Deleted:");
         System.out.println(deleteResponse.getBody());
 
-        // GET: Check remaining feedback
-        HttpResponse<JsonNode> finalResponse =
-                Unirest.get(BASE_URL).asJson();
+
+        HttpResponse<JsonNode> finalResponse = Unirest.get(BASE_URL).asJson();
 
         System.out.println("Remaining feedback:");
         System.out.println(finalResponse.getBody());
 
+
         Unirest.shutDown();
-    }
-}
+
+    }}
+
+        
+        
+        
+        
+        
+
+
+       
+
