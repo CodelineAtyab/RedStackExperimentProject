@@ -2,11 +2,11 @@ package com.redstack.feedbackcrudcustomerlink.controller;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -23,6 +23,7 @@ import com.redstack.feedbackcrudcustomerlink.service.CustomerService;
 
 @RestController
 @RequestMapping("/customers")
+@PreAuthorize("hasRole('ADMIN')")
 public class CustomerController {
 
     @Autowired
@@ -44,9 +45,7 @@ public class CustomerController {
 
     @PostMapping
     public ResponseEntity<CustomerResponse> createCustomer(@RequestBody CustomerRequest request) {
-        Customer customer = new Customer();
-        customer.id = UUID.randomUUID().toString();
-        customer.name = request.getName();
+        Customer customer = new Customer(request.getName());
         Customer created = customerService.createCustomer(customer);
         CustomerResponse response = new CustomerResponse(created.id, created.name, null)
                 .setMessageType("Customer created");

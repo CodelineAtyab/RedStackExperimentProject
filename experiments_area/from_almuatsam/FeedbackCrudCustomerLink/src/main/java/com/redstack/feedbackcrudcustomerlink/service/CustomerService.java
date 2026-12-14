@@ -3,43 +3,60 @@ package com.redstack.feedbackcrudcustomerlink.service;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.redstack.feedbackcrudcustomerlink.model.Customer;
-import com.redstack.feedbackcrudcustomerlink.store.InMemoryDataStore;
+import com.redstack.feedbackcrudcustomerlink.repository.CustomerRepository;
+import com.redstack.feedbackcrudcustomerlink.repository.FeedbackRepository;
 
 @Service
 public class CustomerService {
 
-    private final List<Customer> customers = InMemoryDataStore.customers;
+    private final CustomerRepository customerRepository;
+    private final FeedbackRepository feedbackRepository;
+
+    public CustomerService(CustomerRepository customerRepository, FeedbackRepository feedbackRepository) {
+        this.customerRepository = customerRepository;
+        this.feedbackRepository = feedbackRepository;
+    }
 
     public List<Customer> getAllCustomers() {
-        return customers;
+        return customerRepository.findAll();
     }
 
     public Optional<Customer> getCustomerById(String id) {
-        return customers.stream()
-                .filter(currCustomer -> id.equals(currCustomer.id))
-                .findFirst();
+        return customerRepository.findById(id);
     }
 
     public Customer createCustomer(Customer customer) {
-        customers.add(customer);
-        return customer;
+        return customerRepository.save(customer);
     }
 
     public Optional<Customer> updateCustomer(String id, Customer request) {
-        Optional<Customer> existing = getCustomerById(id);
-        existing.ifPresent(currCustomer -> currCustomer.name = request.name);
-        return existing;
+        Optional<Customer> existing = customerRepository.findById(id);
+        if (existing.isEmpty()) {
+            return Optional.empty();
+        }
+        Customer customer = existing.get();
+        customer.name = request.name;
+        return Optional.of(customerRepository.save(customer));
     }
 
     public boolean deleteCustomer(String id) {
-        return customers.removeIf(currCustomer -> id.equals(currCustomer.id));
+        if (!customerRepository.existsById(id)) {
+            return false;
+        }
+        if (customerHasFeedback(id)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Customer has feedback and cannot be deleted: id=" + id);
+        }
+        customerRepository.deleteById(id);
+        return true;
     }
 
     public boolean customerHasFeedback(String id) {
-        return InMemoryDataStore.feedbackList.stream()
-                .anyMatch(feedback -> id.equals(feedback.customerId));
+        return feedbackRepository.existsByCustomer_Id(id);
     }
 }
