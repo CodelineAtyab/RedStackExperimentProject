@@ -2,6 +2,7 @@ package com.abdullah.employees.service;
 
 import com.abdullah.employees.Customer;
 import com.abdullah.employees.Feedback;
+import com.abdullah.employees.FeedbackType;
 import com.abdullah.employees.repository.FeedbackRepository;
 
 import java.util.List;
@@ -33,6 +34,14 @@ public class FeedbackService {
 
     public List<Feedback> getAllFeedback() {
         return feedbackRepository.findAll();
+    }
+
+    public List<Feedback> getFeedbackByType(FeedbackType type) {
+        return feedbackRepository.findByType(type);
+    }
+
+    public List<Feedback> getFeedbackByCustomerName(String name) {
+        return feedbackRepository.findByCustomerName(name.strip());
     }
 
     public Feedback getFeedback(String id) {
