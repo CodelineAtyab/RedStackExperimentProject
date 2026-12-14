@@ -1,0 +1,35 @@
+package com.redstack.enumandsecurity.dto;
+
+
+import com.redstack.enumandsecurity.enums.FeedbackType;
+
+public class FeedbackRequest {
+
+    private String comment;
+    private FeedbackType type;
+    private String belongsToId;
+
+    public String getComment() {
+        return comment;
+    }
+
+    public void setComment(String comment) {
+        this.comment = comment;
+    }
+
+    public FeedbackType getType() {
+        return type;
+    }
+
+    public void setType(FeedbackType type) {
+        this.type = type;
+    }
+
+    public String getBelongsToId() {
+        return belongsToId;
+    }
+
+    public void setBelongsToId(String belongsToId) {
+        this.belongsToId = belongsToId;
+    }
+}
