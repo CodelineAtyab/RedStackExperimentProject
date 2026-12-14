@@ -1,3 +1,4 @@
+
 package com.noor.employeesapi.repository;
 
 import com.noor.employeesapi.model.Feedback;
@@ -10,7 +11,8 @@ import java.util.List;
 
 public interface FeedbackRepository extends JpaRepository<Feedback, String> {
 
-    List<Feedback> findByByCustomer_Id(String customerId);
+    @Query("SELECT f FROM Feedback f WHERE f.byCustomer.id = :customerId")
+    List<Feedback> findByByCustomer_Id(@Param("customerId") String customerId);
 
     @Query("SELECT f FROM Feedback f WHERE f.type = :type")
     List<Feedback> findFeedbackByType(@Param("type") FeedbackType type);

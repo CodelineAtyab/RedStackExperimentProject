@@ -1,71 +1,81 @@
 package com.redstack.EmployeesApi.service;
 
+import com.redstack.EmployeesApi.model.Customer;
 import com.redstack.EmployeesApi.model.Feedback;
-import org.springframework.beans.factory.annotation.Autowired;
+import com.redstack.EmployeesApi.repository.CustomerRepository;
+import com.redstack.EmployeesApi.repository.FeedbackRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
 @Service
 public class FeedbackService {
-    private int nextFeedbackId = 1;
-    private final List<Feedback> feedbackItems = new ArrayList<>();
+    private final FeedbackRepository feedbackRepository;
+    private final CustomerRepository customerRepository;
 
-    //@Autowired
-    //private CustomerService customerService;
-    private final CustomerService customerService;
-
-    public FeedbackService(CustomerService customerService) {
-        this.customerService = customerService;
+    public FeedbackService(
+            FeedbackRepository feedbackRepository,
+            CustomerRepository customerRepository) {
+        this.feedbackRepository = feedbackRepository;
+        this.customerRepository = customerRepository;
     }
 
     public List<Feedback> getAllFeedback() {
-        return feedbackItems;
+        return feedbackRepository.findAll();
     }
 
     public Optional<Feedback> getFeedbackById(String id) {
-        return feedbackItems.stream()
-                .filter(item -> item.id.equals(id))
-                .findFirst();
+        return feedbackRepository.findById(id);
     }
 
-    public Optional<Feedback> createFeedback(Feedback feedback) {
-        if (customerService.getCustomerById(feedback.customerId).isEmpty()) {
+    public Optional<Feedback> createFeedback(
+            String customerId,
+            Feedback feedback) {
+        Optional<Customer> customer =
+                customerRepository.findById(customerId);
+
+        if (customer.isEmpty()) {
             return Optional.empty();
         }
 
-        feedback.id = "F" + nextFeedbackId++;
-        feedbackItems.add(feedback);
-        return Optional.of(feedback);
+        feedback.setCustomer(customer.get());
+        return Optional.of(feedbackRepository.save(feedback));
     }
 
-    public Optional<Feedback> updateFeedback(String id, Feedback replacement) {
-        Optional<Feedback> existing = getFeedbackById(id);
+    public Optional<Feedback> updateFeedback(
+            String id,
+            Feedback replacement,
+            String customerId) {
+        Optional<Customer> customer =
+                customerRepository.findById(customerId);
 
-        if (existing.isEmpty() || customerService.getCustomerById(replacement.customerId).isEmpty()) {
+        if (customer.isEmpty()) {
             return Optional.empty();
         }
 
-        replacement.id = id;
-        feedbackItems.set(feedbackItems.indexOf(existing.get()), replacement);
-        return Optional.of(replacement);
+        return feedbackRepository.findById(id).map(existing -> {
+            existing.setMessage(replacement.getMessage());
+            existing.setType(replacement.getType());
+            existing.setCustomer(customer.get());
+            return feedbackRepository.save(existing);
+        });
     }
 
     public Optional<Feedback> deleteFeedback(String id) {
-        Optional<Feedback> existing = getFeedbackById(id);
-        existing.ifPresent(feedbackItems::remove);
-        return existing;
+        return feedbackRepository.findById(id).map(feedback -> {
+            feedbackRepository.delete(feedback);
+            return feedback;
+        });
     }
 
     public List<Feedback> getFeedbackForCustomer(String customerId) {
-        return feedbackItems.stream()
-                .filter(item -> item.customerId.equals(customerId))
-                .toList();
+        return feedbackRepository.findByCustomer_Id(customerId);
     }
 
+    @Transactional
     public void deleteFeedbackForCustomer(String customerId) {
-        feedbackItems.removeIf(item -> item.customerId.equals(customerId));
+        feedbackRepository.deleteByCustomer_Id(customerId);
     }
 }

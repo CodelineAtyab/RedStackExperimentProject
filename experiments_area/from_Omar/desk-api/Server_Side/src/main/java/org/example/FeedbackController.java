@@ -69,8 +69,7 @@ public class FeedbackController {
                             .setStatusMessage("type is required"));
         }
 
-        String id = String.valueOf(feedbackService.getAllFeedbacks().size() + 1);
-        Feedback f = feedbackService.createFeedback(id, req.comment, customerId, req.type);
+        Feedback f = feedbackService.createFeedback(null, req.comment, customerId, req.type);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(new FeedbackResponse(f.getId(), f.getMessage(), f.getCustomerId(), f.getType())
                         .setStatusMessage("Created"));
