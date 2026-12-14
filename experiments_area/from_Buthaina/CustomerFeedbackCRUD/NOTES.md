@@ -1,4 +1,48 @@
-# Request and Response DTOs
+# Task 550 - Customers and Feedback CRUD API
+
+## Project
+
+I continued working on my Employees CRUD project from task 549. I added Customer and Feedback classes and controllers.
+
+I used ArrayList to store the data.
+
+## My Decisions
+
+- If the ID is not found, I return 404 with an error message.
+- If the customerId does not exist, the feedback will not be added or updated.
+- When I delete a customer, I also delete the feedback related to that customer.
+- If a required ID is missing when adding data, I return 400.
+
+## Code
+
+I reused my previous Employees CRUD project and followed the trainer's Customer API example.
+
+I used the same CRUD logic for customers and feedback. I also received help with the code and debugging.
+
+## Blockers
+
+I faced some problems while working on this task:
+
+- Error 500 when adding feedback.
+- Extra curly brackets in the controllers.
+- Port 8080 was already in use.
+
+I added null checks and corrected the brackets.
+
+## What was difficult?
+
+The difficult part for me was connecting feedback to customers using customerId and deleting the related feedback when deleting a customer.
+
+## Testing
+
+I tested the main CRUD operations using Postman.
+
+I also tested the Employees API from task 549, and the tested endpoints were still working.
+
+I fixed the errors and restarted the server successfully. There were no remaining blockers at the end of this task.
+
+
+## Task #682 - Request and Response DTOs
 
 ## What I learned
 
@@ -43,7 +87,8 @@ I tested the APIs using Postman.
 | Get all feedback | 200 |
 | Update and delete missing IDs | 404 |
 
-I also tested the Employees API from task 549, and the tested endpoints are still working.
+I also tested the 
+from task 549, and the tested endpoints are still working.
 
 #blockers:
 There are no current coding blockers.
@@ -299,3 +344,47 @@ There are no current coding blockers.
 I used ChatGPT to help me understand the networking
 concepts and organize my notes.
 
+## Postman Testing
+I tested the Employee, Customer and Feedback APIs using Postman.
+### EmployeeController
+| Request | Response |
+|---|---|
+| GET /employees | 200 OK |
+| POST /employees | 201 Created |
+| GET /employees/{id} | 200 OK |
+| PUT /employees/{id} | 200 OK |
+| DELETE /employees/{id} | 202 Accepted |
+| DELETE /employees?confirm=true | 202 Accepted |
+| POST with empty name | 400 Bad Request |
+| GET with unknown ID | 404 Not Found |
+### CustomerController
+| Request | Response |
+|---|---|
+| GET /customers | 200 OK |
+| POST /customers | 201 Created |
+| GET /customers/{id} | 200 OK |
+| PUT /customers/{id} | 200 OK |
+| DELETE /customers/{id} | 202 Accepted |
+| GET /customers/{id}/feedback | 200 OK |
+| POST with empty name | 400 Bad Request |
+| GET with unknown ID | 404 Not Found |
+
+### FeedbackController
+
+| Request | Response |
+|---|---|
+| GET /feedback | 200 OK |
+| POST /feedback | 201 Created |
+| GET /feedback/{id} | 200 OK |
+| PUT /feedback/{id} | 200 OK |
+| DELETE /feedback/{id} | 202 Accepted |
+| POST with empty message | 400 Bad Request |
+| POST with invalid customer ID | 400 Bad Request |
+| GET with unknown ID | 404 Not Found |
+
+## What I learned
+- 200 means the request was successful.
+- 201 means a new resource was created.
+- 202 means the request was accepted.
+- 400 means the request data is invalid.
+- 404 means the resource was not found.

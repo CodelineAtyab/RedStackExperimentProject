@@ -10,6 +10,8 @@ import org.example.request.FeedbackRequest;
 import org.example.request.FeedbackUpdateRequest;
 import org.example.response.FeedbackResponse;
 import org.example.services.FeedbackService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,6 +24,8 @@ import com.fasterxml.jackson.databind.exc.InvalidFormatException;
 @RestController
 @RequestMapping("/feedback")
 public class FeedbackController {
+
+    private static final Logger log = LoggerFactory.getLogger(FeedbackController.class);
 
     @Autowired
     private FeedbackService feedbackService;
@@ -66,6 +70,30 @@ public class FeedbackController {
     @PreAuthorize("hasAnyRole('ADMIN', 'MAINTAINER')")
     public ResponseEntity<List<Feedback>> getAll() {
         return ResponseEntity.ok(feedbackService.getAll());
+    }
+
+    // 200, also when the list is empty
+    @GetMapping("/type/{type}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MAINTAINER')")
+    public ResponseEntity<List<Feedback>> getByType(@PathVariable FeedbackType type) {
+        List<Feedback> result = feedbackService.getByType(type);
+        log.info("GET /feedback/type/{} - returned {} feedbacks", type, result.size());
+        if (result.isEmpty()) {
+            log.warn("GET /feedback/type/{} - no feedback found", type);
+        }
+        return ResponseEntity.ok(result);
+    }
+
+    // 200, also when the list is empty
+    @GetMapping("/customer")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MAINTAINER')")
+    public ResponseEntity<List<Feedback>> getByCustomerName(@RequestParam String name) {
+        List<Feedback> result = feedbackService.getByCustomerName(name);
+        log.info("GET /feedback/customer?name={} - returned {} feedbacks", name, result.size());
+        if (result.isEmpty()) {
+            log.warn("GET /feedback/customer?name={} - no feedback found for that name", name);
+        }
+        return ResponseEntity.ok(result);
     }
 
     // 200, or 404 when the id in the path does not exist
