@@ -10,8 +10,10 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 
 @Entity
+@Table(name = "feedback")
 public class Feedback {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -45,6 +47,8 @@ public class Feedback {
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
     public Customer getCustomer() { return customer; }
+    public String getCustomerId() { return customer.getId(); }
+    public void setCustomer(Customer customer) { this.customer = customer; }
     public String getText() { return text; }
     public void setText(String text) { this.text = text; }
     public int getRating() { return rating; }

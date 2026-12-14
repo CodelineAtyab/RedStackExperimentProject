@@ -16,15 +16,14 @@ public class DataLoader implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        if (customerService.findByCode("C001") == null) {
-            Customer sara = new Customer("Sara");
-            sara.setCode("C001");
-            customerService.create(sara);
-        }
-        if (customerService.findByCode("C002") == null) {
-            Customer noor = new Customer("Noor");
-            noor.setCode("C002");
-            customerService.create(noor);
-        }
+        Customer sara = new Customer("Sara");
+        sara.setId("C001");
+        sara.setCode("C001");
+        customerService.create(sara);
+
+        Customer noor = new Customer("Noor");
+        noor.setId("C002");
+        noor.setCode("C002");
+        customerService.create(noor);
     }
 }
