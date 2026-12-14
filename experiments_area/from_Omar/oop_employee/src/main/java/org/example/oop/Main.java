@@ -14,9 +14,10 @@ public class Main {
 		}
 
 		List<Payable> payableStaff = List.of(employee, manager);
-		for (Payable payable : payableStaff) {
-			Person person = (Person) payable;
-			System.out.println(person.getName() + " monthly pay: " + payable.calculateMonthlyPay());
+		for (Person person : people) {
+			if (person instanceof Payable payable) {
+				System.out.println(person.getName() + " monthly pay: " + payable.calculateMonthlyPay());
+			}
 		}
 
 		List<Notifiable> notifiables = List.of(customer, employee, manager);
@@ -24,5 +25,7 @@ public class Main {
 			notifiable.notify("Shop closes early today");
 		}
 
+		System.out.println(employee.writeReport());
+		manager.approveLeave(employee.getName());
 	}
 }
