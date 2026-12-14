@@ -1,20 +1,31 @@
 package com.example.employee_api.Controller;
 
+import java.util.ArrayList;
 import java.util.List;
 
+import com.example.employee_api.Exceptions.FeedbackNotFoundException;
+import com.example.employee_api.Exceptions.InvalidFeedbackCustomerException;
 import com.example.employee_api.Model.Feedback;
 import com.example.employee_api.Service.FeedbackService;
+import com.example.employee_api.dto.FeedbackRequest;
+import com.example.employee_api.dto.FeedbackResponse;
+import com.example.employee_api.enums.FeedbackType;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/feedback")
+@RequestMapping({"/feedback", "/feedbacks"})
 public class FeedbackController {
     private final FeedbackService feedbackService;
 
@@ -23,28 +34,85 @@ public class FeedbackController {
     }
 
     @GetMapping
-    public List<Feedback> getAllFeedbacks() {
-        return feedbackService.getAll();
+    public ResponseEntity<List<FeedbackResponse>> getAllFeedbacks() {
+        List<FeedbackResponse> responses = new ArrayList<>();
+        for (Feedback feedback : feedbackService.getAll()) {
+            responses.add(toResponse(feedback));
+        }
+
+        return ResponseEntity.status(HttpStatus.OK).body(responses);
     }
 
     @GetMapping("/{id}")
-    public Feedback getFeedbackById(@PathVariable String id) {
-        return feedbackService.findById(id);
+    public ResponseEntity<FeedbackResponse> getFeedbackById(@PathVariable String id) {
+        Feedback feedback = feedbackService.findById(id);
+        return ResponseEntity.status(HttpStatus.OK).body(toResponse(feedback));
     }
 
     @PostMapping
-    public Feedback createFeedback(@RequestBody Feedback newFeedback) {
-        return feedbackService.create(newFeedback);
+    public ResponseEntity<?> createFeedback(
+            @RequestHeader(value = "X-Customer-Id", required = false) String customerId,
+            @RequestBody(required = false) FeedbackRequest request) {
+        if (customerId == null || customerId.isBlank()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("X-Customer-Id header is required");
+        }
+        if (request == null || request.comment == null || request.comment.isBlank()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("comment is required");
+        }
+        if (request.type == null) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("type is required");
+        }
+
+        Feedback newFeedback = new Feedback();
+        newFeedback.message = request.comment;
+        newFeedback.type = request.type;
+        newFeedback.customerId = customerId;
+
+        Feedback createdFeedback = feedbackService.create(newFeedback);
+        return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(createdFeedback));
     }
 
     @PutMapping("/{id}")
-    public Feedback updateFeedback(@PathVariable String id, @RequestBody Feedback updatedFeedback) {
-        return feedbackService.update(id, updatedFeedback);
+    public ResponseEntity<?> updateFeedback(
+            @PathVariable String id,
+            @RequestBody(required = false) Feedback updatedFeedback) {
+        feedbackService.findById(id);
+        if (updatedFeedback == null || updatedFeedback.message == null || updatedFeedback.message.isBlank()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("comment is required");
+        }
+        if (updatedFeedback.type == null) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("type is required");
+        }
+        if (updatedFeedback.customerId == null || updatedFeedback.customerId.isBlank()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("customerId is required");
+        }
+
+        Feedback feedback = feedbackService.update(id, updatedFeedback);
+        return ResponseEntity.status(HttpStatus.OK).body(toResponse(feedback));
     }
 
     @DeleteMapping("/{id}")
-    public String deleteFeedback(@PathVariable String id) {
+    public ResponseEntity<String> deleteFeedback(@PathVariable String id) {
         feedbackService.delete(id);
-        return "Feedback with ID " + id + " has been deleted.";
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body("Feedback with ID " + id + " has been deleted.");
+    }
+
+    @ExceptionHandler(FeedbackNotFoundException.class)
+    public ResponseEntity<String> handleFeedbackNotFound(FeedbackNotFoundException exception) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(exception.getMessage());
+    }
+
+    @ExceptionHandler(InvalidFeedbackCustomerException.class)
+    public ResponseEntity<String> handleInvalidFeedbackCustomer(InvalidFeedbackCustomerException exception) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(exception.getMessage());
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<String> handleUnreadableFeedbackBody(HttpMessageNotReadableException exception) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid feedback body. type must be PRAISE, COMPLAIN, or SUGGESTION.");
+    }
+
+    private FeedbackResponse toResponse(Feedback feedback) {
+        return new FeedbackResponse(feedback.message, feedback.type, feedback.customerId);
     }
 }

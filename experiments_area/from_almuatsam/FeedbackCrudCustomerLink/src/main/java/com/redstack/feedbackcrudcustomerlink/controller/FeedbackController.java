@@ -2,6 +2,7 @@ package com.redstack.feedbackcrudcustomerlink.controller;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -14,6 +15,8 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.redstack.feedbackcrudcustomerlink.dto.FeedbackRequest;
+import com.redstack.feedbackcrudcustomerlink.dto.FeedbackResponse;
 import com.redstack.feedbackcrudcustomerlink.model.Feedback;
 import com.redstack.feedbackcrudcustomerlink.service.FeedbackService;
 
@@ -38,15 +41,23 @@ public class FeedbackController {
     }
 
     @PostMapping("/feedback")
-    public ResponseEntity<Feedback> createFeedback(@RequestBody Feedback feedback) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(feedbackService.createFeedback(feedback));
+    public ResponseEntity<FeedbackResponse> createFeedback(@RequestBody FeedbackRequest request) {
+        Feedback feedback = new Feedback();
+        feedback.id = UUID.randomUUID().toString();
+        feedback.message = request.getMessage();
+        feedback.customerId = request.getCustomerId();
+        Feedback created = feedbackService.createFeedback(feedback);
+        return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(created, "Feedback created"));
     }
 
     @PutMapping("/feedback/{id}")
-    public ResponseEntity<?> updateFeedback(@PathVariable String id, @RequestBody Feedback request) {
-        Optional<Feedback> updated = feedbackService.updateFeedback(id, request);
+    public ResponseEntity<?> updateFeedback(@PathVariable String id, @RequestBody FeedbackRequest request) {
+        Feedback feedback = new Feedback();
+        feedback.message = request.getMessage();
+        feedback.customerId = request.getCustomerId();
+        Optional<Feedback> updated = feedbackService.updateFeedback(id, feedback);
         if (updated.isPresent()) {
-            return ResponseEntity.ok(updated.get());
+            return ResponseEntity.ok(toResponse(updated.get(), "Feedback updated"));
         }
         return feedbackNotFound(id);
     }
@@ -68,6 +79,10 @@ public class FeedbackController {
     @GetMapping("/customers/{id}/feedback")
     public ResponseEntity<?> getFeedbackByCustomer(@PathVariable String id) {
         return ResponseEntity.ok(feedbackService.getFeedbackByCustomerId(id));
+    }
+
+    private FeedbackResponse toResponse(Feedback feedback, String messageType) {
+        return new FeedbackResponse(feedback.id, feedback.message, feedback.customerId, messageType);
     }
 
     private ResponseEntity<String> feedbackNotFound(String id) {
