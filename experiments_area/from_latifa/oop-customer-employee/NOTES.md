@@ -19,3 +19,30 @@ I used `List<Person>`, `List<Payable>` and `List<Notifiable>` to practise polymo
 
 I removed both errors and compiled the project successfully.
 The testing screenshots are saved in the screenshots folder.
+
+
+## Part 3 – SQL DML in DbVisualizer
+
+I connected DbVisualizer to Oracle and practised CRUD operations using SQL.
+
+- INSERT: Added two customers and three feedback records.
+- SELECT: Retrieved data using WHERE, JOIN, COUNT and GROUP BY.
+- UPDATE: Changed a feedback comment and a customer name.
+- DELETE: Deleted one feedback record.
+- COMMIT: Saved the database changes.
+
+### What I learned
+
+DDL changes the database structure, for example, `CREATE TABLE`.
+
+DML works with the data inside tables, for example, `INSERT INTO`.
+
+JOIN combines data from related tables, while GROUP BY groups records based on a column.
+
+I used WHERE in every UPDATE and DELETE statement to avoid changing other records.
+
+### Testing
+
+I tested `GET /feedbacks/type/SUGGESTION` in Swagger UI and received 200 OK. The records inserted using SQL appeared successfully in the API.
+
+All SQL statements are saved in `dml-practice.sql`, and the testing screenshots are saved in the screenshots folder.
