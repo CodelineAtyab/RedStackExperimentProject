@@ -9,6 +9,8 @@ import java.util.List;
 import java.util.Map;
 
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -17,6 +19,8 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/feedback")
 public class FeedbackController {
+
+    private static final Logger log = LoggerFactory.getLogger(FeedbackController.class);
 
     @Autowired
     private FeedbackService feedbackService;
@@ -46,6 +50,25 @@ public class FeedbackController {
     @GetMapping
     public ResponseEntity<List<Feedback>> getAllFeedback() {
         return ResponseEntity.ok(feedbackService.getAllFeedback());
+    }
+
+    @GetMapping("/type/{type}")
+    public ResponseEntity<List<Feedback>> getFeedbackByType(@PathVariable("type") FeedbackType type) {
+        List<Feedback> feedback = feedbackService.getFeedbackByType(type);
+        log.info("Feedback type search returned {} results for {}", feedback.size(), type);
+        return ResponseEntity.ok(feedback);
+    }
+
+    @GetMapping("/customer")
+    public ResponseEntity<List<Feedback>> getFeedbackByCustomerName(@RequestParam("name") String name) {
+        if (name.isBlank()) {
+            return ResponseEntity.badRequest().build();
+        }
+        List<Feedback> feedback = feedbackService.getFeedbackByCustomerName(name);
+        if (feedback.isEmpty()) {
+            log.warn("Feedback customer-name search returned {} results", feedback.size());
+        }
+        return ResponseEntity.ok(feedback);
     }
 
     @GetMapping("/{id}")

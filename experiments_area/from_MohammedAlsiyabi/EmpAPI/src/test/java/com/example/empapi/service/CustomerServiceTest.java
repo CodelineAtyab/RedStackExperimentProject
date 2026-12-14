@@ -63,20 +63,29 @@ class CustomerServiceTest {
 
     @Test
     void findByCodeReturnsTheMatchingCustomer() {
-        Customer sara = new Customer("Sara");
-        sara.setCode("C001");
         Customer noor = new Customer("Noor");
         noor.setCode("C002");
-        when(customerRepository.findAll()).thenReturn(List.of(sara, noor));
+        when(customerRepository.findByCode("C002")).thenReturn(noor);
 
         assertSame(noor, customerService.findByCode("C002"));
     }
 
     @Test
     void findByCodeReturnsNullWhenMissing() {
-        when(customerRepository.findAll()).thenReturn(List.of());
+        when(customerRepository.findByCode("C999")).thenReturn(null);
 
         assertNull(customerService.findByCode("C999"));
+    }
+
+    @Test
+    void searchByNameReturnsTheMatchingCustomers() {
+        Customer sara = new Customer("Sara");
+        when(customerRepository.searchByNameContaining("sa")).thenReturn(List.of(sara));
+
+        List<Customer> result = customerService.searchByName("sa");
+
+        assertEquals(1, result.size());
+        assertSame(sara, result.get(0));
     }
 
     @Test
