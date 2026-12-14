@@ -93,6 +93,20 @@ class CustomerServiceTest {
     }
 
     @Test
+    void getCustomerSpecificName_searchTerm_returnsMatchingCustomers() {
+
+        Customer customer = createCustomer("Sara");
+        when(customerRepository.findByNameContainingIgnoreCase("sar"))
+                .thenReturn(List.of(customer));
+
+        List<Customer> customers =
+                customerService.getCustomerSpecificName("sar");
+
+        assertEquals(List.of(customer), customers);
+        verify(customerRepository).findByNameContainingIgnoreCase("sar");
+    }
+
+    @Test
     void getSpecificCustomer_existingId_returnsCustomer() {
 
         // Arrange
