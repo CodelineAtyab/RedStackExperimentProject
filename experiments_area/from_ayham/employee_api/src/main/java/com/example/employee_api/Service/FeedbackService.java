@@ -35,7 +35,7 @@ public class FeedbackService {
     }
 
     public List<Feedback> findByCustomerId(String customerId) {
-        return feedbackRepository.findByCustomer_Id(customerId);
+        return feedbackRepository.findFeedbackForCustomer(customerId);
     }
 
     public Feedback create(Feedback feedback, String customerId) {
@@ -56,7 +56,8 @@ public class FeedbackService {
     }
 
     public void deleteByCustomerId(String customerId) {
-        feedbackRepository.deleteByCustomer_Id(customerId);
+        List<Feedback> customerFeedback = findByCustomerId(customerId);
+        feedbackRepository.deleteAll(customerFeedback);
     }
 
     private Customer findCustomer(String customerId) {

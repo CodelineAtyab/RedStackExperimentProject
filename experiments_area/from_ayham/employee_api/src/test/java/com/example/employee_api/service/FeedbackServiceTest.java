@@ -7,6 +7,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.List;
 import java.util.Optional;
 
 import com.example.employee_api.Exceptions.FeedbackNotFoundException;
@@ -63,9 +64,13 @@ class FeedbackServiceTest {
     }
 
     @Test
-    void deleteByCustomerIdUsesRepositoryDerivedDelete() {
+    void deleteByCustomerIdFetchesFeedbackThenDeletesIt() {
+        List<Feedback> customerFeedback = List.of();
+        when(feedbackRepository.findFeedbackForCustomer(customer.id)).thenReturn(customerFeedback);
+
         feedbackService.deleteByCustomerId(customer.id);
 
-        verify(feedbackRepository).deleteByCustomer_Id(customer.id);
+        verify(feedbackRepository).findFeedbackForCustomer(customer.id);
+        verify(feedbackRepository).deleteAll(customerFeedback);
     }
 }
