@@ -1,4 +1,3 @@
-
 package com.noor.employeesapi.controller;
 
 import com.noor.employeesapi.dto.CustomerRequest;
@@ -8,10 +7,12 @@ import com.noor.employeesapi.service.CustomerService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.UUID;
+import java.util.HashMap;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/customers")
@@ -27,16 +28,39 @@ public class CustomerController {
                 .setEmail(customer.getEmail());
     }
 
+    @GetMapping("/profile")
+    public ResponseEntity<?> getProfile(Authentication authentication) {
+
+        Map<String, String> customerEmails = new HashMap<>();
+        customerEmails.put("customer1", "customer1@example.com");
+        customerEmails.put("customer2", "customer2@example.com");
+
+        String username = authentication.getName();
+        String email = customerEmails.get(username);
+
+        if (email == null) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body("No customer profile assigned");
+        }
+
+        Customer customer = customerService.getCustomerByEmail(email);
+
+        if (customer == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body("Customer not found");
+        }
+
+        return ResponseEntity.ok(toResponse(customer));
+    }
+
     @GetMapping
-    public ResponseEntity<List<CustomerResponse>> getAllCustomers(){
-        return  ResponseEntity.ok(
+    public ResponseEntity<List<CustomerResponse>> getAllCustomers() {
+        return ResponseEntity.ok(
                 customerService.getAllCustomers()
                         .stream()
                         .map(this::toResponse)
                         .toList());
     }
-
-
 
     @GetMapping("/{id}")
     public ResponseEntity<?> getCustomerById(
@@ -52,8 +76,6 @@ public class CustomerController {
         return ResponseEntity.ok(toResponse(customer));
     }
 
-
-
     @PostMapping
     public ResponseEntity<?> addCustomer(
             @RequestBody CustomerRequest request) {
@@ -66,23 +88,15 @@ public class CustomerController {
         }
 
         Customer customer = new Customer(
-                UUID.randomUUID().toString(),
                 request.getName(),
                 request.getEmail()
         );
 
-        if (customerService.addCustomer(customer)) {
-            return ResponseEntity.status(HttpStatus.CREATED)
-                    .body(toResponse(customer));
-        }
+        customerService.addCustomer(customer);
 
-        return ResponseEntity.badRequest()
-                .body("Customer already exists");
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(toResponse(customer));
     }
-
-
-
-
 
     @PutMapping("/{id}")
     public ResponseEntity<?> updateCustomer(
@@ -91,11 +105,12 @@ public class CustomerController {
 
         if (request.getName() == null || request.getName().isBlank()
                 || request.getEmail() == null || request.getEmail().isBlank()) {
-            return ResponseEntity.badRequest().body("Name and email are required");
+
+            return ResponseEntity.badRequest()
+                    .body("Name and email are required");
         }
 
         Customer updatedCustomer = new Customer(
-                id,
                 request.getName(),
                 request.getEmail()
         );
@@ -112,8 +127,6 @@ public class CustomerController {
         return ResponseEntity.ok(toResponse(customer));
     }
 
-
-
     @DeleteMapping("/{id}")
     public ResponseEntity<String> deleteCustomer(@PathVariable String id) {
 
@@ -125,5 +138,4 @@ public class CustomerController {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body("Customer not found");
     }
-
 }

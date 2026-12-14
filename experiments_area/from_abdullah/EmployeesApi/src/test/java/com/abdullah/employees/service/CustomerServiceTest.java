@@ -1,91 +1,80 @@
 package com.abdullah.employees.service;
 
 import com.abdullah.employees.Customer;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
-
-import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.context.annotation.Import;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@DataJpaTest(properties = {"spring.jpa.hibernate.ddl-auto=create-drop", "spring.jpa.show-sql=false"})
+@Import({CustomerService.class})
 class CustomerServiceTest {
 
-    private CustomerService customerService;
+    @Autowired
+    private CustomerService customers;
 
-    @BeforeEach
-    void setUp() {
-        customerService = new CustomerService();
+    @Test
+    void addCustomer_assignsUuid() {
+        Customer saved = customers.addCustomer(new Customer(null, "Sara"));
+        assertEquals(saved.id, UUID.fromString(saved.id).toString());
     }
 
     @Test
-    void addCustomer_validCustomer_returnsSameCustomer() {
-        Customer customer = customer("c1", "Sara");
-
-        Customer created = customerService.addCustomer(customer);
-
-        assertSame(customer, created);
+    void getAllCustomers_returnsBoth() {
+        customers.addCustomer(new Customer(null, "Sara"));
+        customers.addCustomer(new Customer(null, "Ali"));
+        assertEquals(2, customers.getAllCustomers().size());
     }
 
     @Test
-    void getAllCustomers_twoCustomers_returnsBoth() {
-        Customer sara = customerService.addCustomer(customer("c1", "Sara"));
-        Customer ali = customerService.addCustomer(customer("c2", "Ali"));
-
-        assertEquals(List.of(sara, ali), customerService.getAllCustomers());
-    }
-
-    @Test
-    void getCustomer_knownId_returnsMatchingCustomer() {
-        Customer customer = customerService.addCustomer(customer("c1", "Sara"));
-
-        assertSame(customer, customerService.getCustomer("c1"));
+    void getCustomer_knownId_returnsCustomer() {
+        Customer saved = customers.addCustomer(new Customer(null, "Sara"));
+        assertEquals("Sara", customers.getCustomer(saved.id).name);
     }
 
     @Test
     void getCustomer_unknownId_throwsNotFound() {
-        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
-                () -> customerService.getCustomer("missing"));
-
-        assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> customers.getCustomer("missing"));
+        assertEquals(HttpStatus.NOT_FOUND, error.getStatusCode());
     }
 
     @Test
     void customerExists_knownId_returnsTrue() {
-        customerService.addCustomer(customer("c1", "Sara"));
-
-        assertTrue(customerService.customerExists("c1"));
+        Customer saved = customers.addCustomer(new Customer(null, "Sara"));
+        assertTrue(customers.customerExists(saved.id));
     }
 
     @Test
     void customerExists_unknownId_returnsFalse() {
-        assertFalse(customerService.customerExists("missing"));
+        assertFalse(customers.customerExists("missing"));
     }
 
     @Test
-    void updateCustomer_knownId_updatesNameAndKeepsId() {
-        customerService.addCustomer(customer("c1", "Sara"));
-
-        Customer updated = customerService.updateCustomer("c1", customer("c2", "Sarah"));
-
-        assertEquals("Sarah", updated.name);
-        assertEquals("c1", updated.id);
+    void updateCustomer_changesNameAndKeepsId() {
+        Customer saved = customers.addCustomer(new Customer(null, "Sara"));
+        Customer updated = customers.updateCustomer(saved.id, new Customer(null, "Salma"));
+        assertEquals(saved.id, updated.id);
+        assertEquals("Salma", customers.getCustomer(saved.id).name);
     }
 
     @Test
-    void removeCustomer_knownId_removesCustomer() {
-        customerService.addCustomer(customer("c1", "Sara"));
-
-        customerService.removeCustomer("c1");
-
-        assertFalse(customerService.customerExists("c1"));
+    void removeCustomer_removesCustomer() {
+        Customer saved = customers.addCustomer(new Customer(null, "Sara"));
+        customers.removeCustomer(saved.id);
+        assertFalse(customers.customerExists(saved.id));
     }
 
-    private Customer customer(String id, String name) {
-        Customer customer = new Customer();
-        customer.id = id;
-        customer.name = name;
-        return customer;
+    @Test
+    void findPracticeCustomer_resolvesStableKeyToUuid() {
+        Customer saved = customers.addCustomer(new Customer("C001", "Sara"));
+        assertEquals(saved.id, customers.findPracticeCustomer("C001").orElseThrow().id);
     }
+
+
 }
