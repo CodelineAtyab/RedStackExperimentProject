@@ -7,6 +7,7 @@ import com.SpringCustomer.feedback.dto.CustomerResponse;
 import com.SpringCustomer.feedback.services.UserAccountService;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -19,6 +20,8 @@ import java.util.List;
 @RestController
 @RequestMapping(path = "/customers")
 public class CustomerController {
+
+    private static final Logger log = LoggerFactory.getLogger(CustomerController.class);
 
     @Autowired
     CustomerService customerService;
@@ -74,6 +77,22 @@ public class CustomerController {
 
         return ResponseEntity.status(HttpStatus.OK)
                 .body(response);
+    }
+    //search a customer
+    @GetMapping(path = "/search")
+    public ResponseEntity<List<CustomerResponse>> getCustomerSpecificName(@RequestParam String text) {
+        List<CustomerResponse> customers = customerService.getCustomerSpecificName(text)
+                .stream()
+                .map(customer -> new CustomerResponse(customer.getId(), customer.getName(), null))
+                .toList();
+
+        log.info("Customer search returned {} results", customers.size());
+
+        if (customers.isEmpty()) {
+            log.warn("No customers found for the search");
+        }
+
+        return ResponseEntity.status(HttpStatus.OK).body(customers);
     }
 
     // POST - Register a new customer

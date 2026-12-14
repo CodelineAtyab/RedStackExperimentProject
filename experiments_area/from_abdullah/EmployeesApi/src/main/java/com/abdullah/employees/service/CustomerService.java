@@ -28,6 +28,10 @@ public class CustomerService {
         return customers.findAll();
     }
 
+    public List<Customer> searchCustomers(String text) {
+        return customers.searchByName(text);
+    }
+
     public Customer getCustomer(String id) {
         return findCustomer(id).orElseThrow(() -> new ResponseStatusException(
                 HttpStatus.NOT_FOUND, "Customer " + id + " not found"));

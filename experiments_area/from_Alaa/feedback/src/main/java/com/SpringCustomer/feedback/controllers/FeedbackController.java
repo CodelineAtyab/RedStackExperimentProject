@@ -20,6 +20,7 @@ import java.util.List;
 @RestController
 @RequestMapping(path = "/feedbacks")
 public class FeedbackController {
+    private static final Logger log = LoggerFactory.getLogger(FeedbackController.class);
 
     @Autowired
     FeedbackService feedbackService;
@@ -108,6 +109,31 @@ public class FeedbackController {
 
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(response);
+        }
+
+        // Check if the authenticated user is an admin
+        boolean isAdmin = authentication.getAuthorities()
+                .stream()
+                .anyMatch(authority ->
+                        authority.getAuthority().equals("ROLE_ADMIN"));
+
+        // Customers can only submit feedback for themselves
+        if (!isAdmin) {
+
+            String authenticatedCustomerId =
+                    userAccountService.getCustomerId(
+                            authentication.getName());
+
+            if (!customerId.equals(authenticatedCustomerId)) {
+
+                FeedbackResponse response =
+                        new FeedbackResponse(null, null, null, null)
+                                .setStatusMessage(
+                                        "You cannot submit feedback for another customer");
+
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body(response);
+            }
         }
 
         // Check if the authenticated user is an admin

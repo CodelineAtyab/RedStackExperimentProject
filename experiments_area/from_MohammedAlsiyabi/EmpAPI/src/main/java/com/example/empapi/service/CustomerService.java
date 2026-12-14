@@ -31,10 +31,11 @@ public class CustomerService {
     }
 
     public Customer findByCode(String code) {
-        return customerRepository.findAll().stream()
-                .filter((customer) -> code.equals(customer.getCode()))
-                .findFirst()
-                .orElse(null);
+        return customerRepository.findByCode(code);
+    }
+
+    public List<Customer> searchByName(String text) {
+        return customerRepository.searchByNameContaining(text);
     }
 
     public Customer update(String id, String name) {
@@ -51,7 +52,7 @@ public class CustomerService {
             return false;
         }
         List<Feedback> customerFeedback = feedbackRepository.findAll().stream()
-                .filter((feedback) -> feedback.getCustomer().getId().equals(id))
+                .filter((feedback) -> feedback.getCustomerId().equals(id))
                 .toList();
         feedbackRepository.deleteAll(customerFeedback);
         customerRepository.deleteById(id);

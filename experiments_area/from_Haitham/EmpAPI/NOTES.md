@@ -302,3 +302,9 @@ Sources:
 - [springdoc - Getting Started](https://springdoc.org/getting-started.html)
 - [Swagger - Basic Authentication](https://swagger.io/docs/specification/v3_0/authentication/basic-authentication/)
 - [Spring Security - Authorize HTTP Requests](https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html)
+
+***
+#860 - DDL and DML
+
+- DDL defines or changes the database structure, for example CREATE TABLE to create the CUSTOMER table.
+- DML works with the rows in a table, for example INSERT to add a customer to CUSTOMER.
