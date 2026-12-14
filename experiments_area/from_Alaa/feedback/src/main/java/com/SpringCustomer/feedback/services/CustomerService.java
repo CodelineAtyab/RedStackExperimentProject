@@ -41,6 +41,11 @@ public class CustomerService {
     // Get all customers
     public List<Customer> getAllCustomers() {return customerRepository.findAll();}
 
+    // Search customers by name
+    public List<Customer> getCustomerSpecificName(String name) {
+        return customerRepository.findByNameContainingIgnoreCase(name);
+    }
+
     // Get a specific customer by ID
     public Customer getSpecificCustomer(String id) {
         return customerRepository.findById(id).orElse(null);
