@@ -1,42 +1,67 @@
 package com.redstack.EmployeesApi.controller;
 
+import com.redstack.EmployeesApi.dto.CustomerRequest;
+import com.redstack.EmployeesApi.dto.CustomerResponse;
 import com.redstack.EmployeesApi.model.Customer;
-import com.redstack.EmployeesApi.model.Feedback;
+import com.redstack.EmployeesApi.service.CustomerService;
+import com.redstack.EmployeesApi.service.FeedbackService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.access.prepost.PreAuthorize;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 @RestController
 @RequestMapping("/customers")
+@PreAuthorize("hasRole('ADMIN')")
 public class CustomerController {
-    public static final List<Customer> customers = new ArrayList<>();
-    public static final List<Feedback> feedback = new ArrayList<>();
+    @Autowired
+    private CustomerService customerService;
+
+    @Autowired
+    private FeedbackService feedbackService;
 
     @GetMapping
-    public List<Customer> getAllCustomers() {
-        return customers;
+    public ResponseEntity<List<Customer>> getAllCustomers() {
+        return ResponseEntity.ok(customerService.getAllCustomers());
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<?> getCustomer(@PathVariable String id) {
-        Optional<Customer> customer = findCustomer(id);
+        Optional<Customer> customer = customerService.getCustomerById(id);
 
         if (customer.isEmpty()) {
-            return customerNotFound(id);
+            CustomerResponse response = new CustomerResponse(id, null).setMessage("Customer " + id + " not found", "ERROR");
+
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
         }
 
-        return ResponseEntity.ok(customer.get());
+        Customer foundCustomer = customer.get();
+
+        CustomerResponse response = new CustomerResponse(foundCustomer.getId(), foundCustomer.getName()).setMessage("Customer exists", "INFO");
+
+        return ResponseEntity.ok(response);
     }
 
     @PostMapping
-    public Customer createCustomer(@RequestBody Customer customer) {
-        customers.add(customer);
-        return customer;
+    public ResponseEntity<?> createCustomer(
+            @RequestBody CustomerRequest request) {
+
+        if (request == null || request.name == null || request.name.isBlank()) {
+            return badRequest("Customer name is required");
+        }
+
+        Customer customer = new Customer(request.name);
+        Customer createdCustomer = customerService.createCustomer(customer);
+
+        CustomerResponse response =
+                new CustomerResponse(createdCustomer.getId(), createdCustomer.getName()).setMessage("Customer created", "INFO");
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @PutMapping("/{id}")
@@ -44,57 +69,51 @@ public class CustomerController {
             @PathVariable String id,
             @RequestBody Customer replacement) {
 
-        Optional<Customer> existing = findCustomer(id);
+        if (replacement == null || replacement.getName() == null || replacement.getName().isBlank()) {
+            return badRequest("Customer name is required");
+        }
+
+        Optional<Customer> existing = customerService.getCustomerById(id);
 
         if (existing.isEmpty()) {
             return customerNotFound(id);
         }
 
-        replacement.id = id;
-        int index = customers.indexOf(existing.get());
-        customers.set(index, replacement);
+        Optional<Customer> updated =
+                customerService.updateCustomer(id, replacement);
 
-        return ResponseEntity.ok(replacement);
+        return ResponseEntity.ok(updated.orElseThrow());
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteCustomer(@PathVariable String id) {
-        Optional<Customer> customer = findCustomer(id);
+        Optional<Customer> existing = customerService.getCustomerById(id);
 
-        if (customer.isEmpty()) {
+        if (existing.isEmpty()) {
             return customerNotFound(id);
         }
 
-        // Chosen behavior: deleting a customer deletes their feedback too.
-        feedback.removeIf(item -> item.customerId.equals(id));
-        customers.remove(customer.get());
+        feedbackService.deleteFeedbackForCustomer(id);
+        customerService.deleteCustomer(id);
 
-        return ResponseEntity.ok(
-                Map.of("message", "Customer " + id + " and their feedback deleted"));
+        return ResponseEntity.status(HttpStatus.ACCEPTED)
+                .body(Map.of("message", "Customer " + id + " and their feedback deleted"));
     }
 
     @GetMapping("/{id}/feedback")
     public ResponseEntity<?> getCustomerFeedback(@PathVariable String id) {
-        if (findCustomer(id).isEmpty()) {
+        if (customerService.getCustomerById(id).isEmpty()) {
             return customerNotFound(id);
         }
 
-        List<Feedback> customerFeedback = feedback.stream()
-                .filter(item -> item.customerId.equals(id))
-                .toList();
-
-        return ResponseEntity.ok(customerFeedback);
-    }
-
-    private Optional<Customer> findCustomer(String id) {
-        return customers.stream()
-                .filter(customer -> customer.id.equals(id))
-                .findFirst();
+        return ResponseEntity.ok(feedbackService.getFeedbackForCustomer(id));
     }
 
     private ResponseEntity<Map<String, String>> customerNotFound(String id) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(Map.of("message", "Customer " + id + " not found"));
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "Customer " + id + " not found"));
     }
 
+    private ResponseEntity<Map<String, String>> badRequest(String message) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("message", message));
+    }
 }

@@ -2,9 +2,11 @@ package com.abdullah.employees;
 
 import com.abdullah.employees.service.EmployeeService;
 
-import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -14,12 +16,17 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/employees")
 public class EmployeeController {
 
+    private static final Logger log = LoggerFactory.getLogger(EmployeeController.class);
+
     @Autowired
     private EmployeeService employeeService;
 
     @PostMapping
-    public ResponseEntity<Employee> addEmployee(
-            @RequestBody Employee employee) {
+    public ResponseEntity<?> addEmployee(
+            @RequestBody(required = false) Employee employee) {
+        if (employee == null || employee.getName() == null || employee.getName().isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "name is required"));
+        }
 
         Employee createdEmployee = employeeService.addEmployee(employee);
 
@@ -28,8 +35,10 @@ public class EmployeeController {
     }
 
     @GetMapping
-    public ResponseEntity<ArrayList<Employee>> getAllEmployees() {
-        return ResponseEntity.ok(employeeService.getAllEmployees());
+    public ResponseEntity<List<Employee>> getAllEmployees() {
+        List<Employee> employees = employeeService.getAllEmployees();
+        log.info("Employee list returned {} results", employees.size());
+        return ResponseEntity.ok(employees);
     }
 
     @GetMapping("/{id}")
@@ -49,7 +58,11 @@ public class EmployeeController {
     @PutMapping("/{id}")
     public ResponseEntity<?> updateEmployee(
             @PathVariable("id") String id,
-            @RequestBody Employee updatedEmployee) {
+            @RequestBody(required = false) Employee updatedEmployee) {
+        if (updatedEmployee == null || updatedEmployee.getName() == null
+                || updatedEmployee.getName().isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "name is required"));
+        }
 
         Employee employee =
                 employeeService.updateEmployee(id, updatedEmployee);
@@ -73,7 +86,7 @@ public class EmployeeController {
                     .body(Map.of("message", "Employee " + id + " not found"));
         }
 
-        return ResponseEntity.ok(
+        return ResponseEntity.accepted().body(
                 Map.of("message", "Employee " + id + " deleted"));
     }
 
@@ -90,7 +103,7 @@ public class EmployeeController {
                             "Nothing deleted. Use ?confirm=true to delete all employees."));
         }
 
-        return ResponseEntity.ok(
+        return ResponseEntity.accepted().body(
                 Map.of("message", "All employees deleted"));
     }
 }
