@@ -56,7 +56,7 @@ public class FeedbackController {
                             .setStatusMessage("Customer not found"));
         }
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(
+        return ResponseEntity.status(201).body(
                 new FeedbackResponse(
                         created.getId(),
                         created.getMessage(),
