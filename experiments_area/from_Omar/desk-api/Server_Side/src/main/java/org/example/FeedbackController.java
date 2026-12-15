@@ -30,8 +30,7 @@ public class FeedbackController {
         log.info("GET /feedback - returned {} feedbacks", items.size());
         List<FeedbackResponse> result = new ArrayList<>();
         for (Feedback f : items) {
-            result.add(new FeedbackResponse(f.getId(), f.getMessage(), f.getCustomerId(), f.getType())
-                    .setStatusMessage("Feedback exists"));
+            result.add(new FeedbackResponse(f.getId(), f.getMessage(),f.getCustomerId(),f.getType()).setStatusMessage("Feedback exists"));
         }
         return ResponseEntity.ok(result);
     }
@@ -42,12 +41,10 @@ public class FeedbackController {
         Feedback f = findFeedbackOrNull(id);
         if (f == null) {
             log.warn("GET /feedback/{} - feedback not found", id);
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(new FeedbackResponse(id, null, null).setStatusMessage("Feedback " + id + " not found"));
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new FeedbackResponse(id,null,null).setStatusMessage("Feedback " + id + " not found"));
         }
         log.info("GET /feedback/{} - returned feedback", id);
-        return ResponseEntity.ok(new FeedbackResponse(f.getId(), f.getMessage(), f.getCustomerId(), f.getType())
-                .setStatusMessage("Feedback exists"));
+        return ResponseEntity.ok(new FeedbackResponse(f.getId(),f.getMessage(),f.getCustomerId(),f.getType()).setStatusMessage("Feedback exists"));
     }
 
     @GetMapping("/type/{type}")
@@ -58,10 +55,7 @@ public class FeedbackController {
         if (items.isEmpty()) {
             log.warn("No feedbacks found for type {}", type);
         }
-        List<FeedbackResponse> result = items.stream()
-                .map(f -> new FeedbackResponse(f.getId(), f.getMessage(), f.getCustomerId(), f.getType())
-                        .setStatusMessage("Feedback exists"))
-                .toList();
+        List<FeedbackResponse> result = items.stream().map(f -> new FeedbackResponse(f.getId(),f.getMessage(),f.getCustomerId(),f.getType()).setStatusMessage("Feedback exists")).toList();
         return ResponseEntity.ok(result);
     }
 
@@ -73,10 +67,7 @@ public class FeedbackController {
         if (items.isEmpty()) {
             log.warn("No feedbacks found for customer name {}", name);
         }
-        List<FeedbackResponse> result = items.stream()
-                .map(f -> new FeedbackResponse(f.getId(), f.getMessage(), f.getCustomerId(), f.getType())
-                        .setStatusMessage("Feedback exists"))
-                .toList();
+        List<FeedbackResponse> result = items.stream().map(f -> new FeedbackResponse(f.getId(), f.getMessage(),f.getCustomerId(),f.getType()).setStatusMessage("Feedback exists")).toList();
         return ResponseEntity.ok(result);
     }
 
@@ -88,34 +79,24 @@ public class FeedbackController {
 
         if (isBlank(customerId)) {
             log.warn("POST /feedback - missing X-Customer-Id header");
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(new FeedbackResponse(null, null, null)
-                            .setStatusMessage("X-Customer-Id header is required"));
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new FeedbackResponse(null, null, null).setStatusMessage("X-Customer-Id header is required"));
         }
         if (findCustomerOrNull(customerId) == null) {
             log.warn("POST /feedback - customer {} does not exist", customerId);
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(new FeedbackResponse(null, null, customerId)
-                            .setStatusMessage("customer " + customerId + " does not exist"));
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new FeedbackResponse(null,null,customerId).setStatusMessage("customer " + customerId + " does not exist"));
         }
         if (req == null || isBlank(req.comment)) {
             log.warn("POST /feedback - missing or blank comment for customer {}", customerId);
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(new FeedbackResponse(null, null, customerId)
-                            .setStatusMessage("comment is required"));
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new FeedbackResponse(null,null,customerId).setStatusMessage("comment is required"));
         }
         if (req.type == null) {
             log.warn("POST /feedback - missing feedback type for customer {}", customerId);
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(new FeedbackResponse(null, req.comment, customerId)
-                            .setStatusMessage("type is required"));
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new FeedbackResponse(null,req.comment,customerId).setStatusMessage("type is required"));
         }
 
         Feedback f = feedbackService.createFeedback(null, req.comment, customerId, req.type);
         log.info("POST /feedback - created feedback {} of type {} for customer {}", f.getId(), f.getType(), customerId);
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(new FeedbackResponse(f.getId(), f.getMessage(), f.getCustomerId(), f.getType())
-                        .setStatusMessage("Created"));
+        return ResponseEntity.status(HttpStatus.CREATED).body(new FeedbackResponse(f.getId(),f.getMessage(),f.getCustomerId(),f.getType()).setStatusMessage("Created"));
     }
 
     @PutMapping("/{id}")
@@ -123,22 +104,18 @@ public class FeedbackController {
     public ResponseEntity<FeedbackResponse> updateFeedback(@PathVariable String id, @RequestBody FeedbackRequest req) {
         if (req == null || isBlank(req.comment)) {
             log.warn("PUT /feedback/{} - missing or blank comment", id);
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(new FeedbackResponse(id, null, null)
-                            .setStatusMessage("comment is required"));
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new FeedbackResponse(id, null, null).setStatusMessage("comment is required"));
         }
 
         Feedback existing = findFeedbackOrNull(id);
         if (existing == null) {
             log.warn("PUT /feedback/{} - feedback not found", id);
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(new FeedbackResponse(id, null, null).setStatusMessage("Feedback " + id + " not found"));
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new FeedbackResponse(id,null,null).setStatusMessage("Feedback " + id + " not found"));
         }
 
         Feedback f = feedbackService.updateFeedback(id, req.comment, req.type);
         log.info("PUT /feedback/{} - updated feedback", id);
-        return ResponseEntity.ok(new FeedbackResponse(f.getId(), f.getMessage(), f.getCustomerId(), f.getType())
-                .setStatusMessage("Updated"));
+        return ResponseEntity.ok(new FeedbackResponse(f.getId(),f.getMessage(),f.getCustomerId(),f.getType()).setStatusMessage("Updated"));
     }
 
     @DeleteMapping("/{id}")
@@ -147,14 +124,12 @@ public class FeedbackController {
         Feedback existing = findFeedbackOrNull(id);
         if (existing == null) {
             log.warn("DELETE /feedback/{} - feedback not found", id);
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body("Feedback " + id + " not found");
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Feedback " + id + " not found");
         }
 
         feedbackService.deleteFeedback(id);
         log.info("DELETE /feedback/{} - deleted feedback", id);
-        return ResponseEntity.status(HttpStatus.ACCEPTED)
-                .body("Feedback " + id + " deleted");
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body("Feedback " + id + " deleted");
     }
 
     private Feedback findFeedbackOrNull(String id) {
