@@ -1,9 +1,9 @@
 package com.redstack.employees;
-
+import java.util.List;
+import java.util.ArrayList;
 import com.redstack.employees.service.FeedbackService;
 import com.redstack.employees.dto.FeedbackRequest;
 import com.redstack.employees.dto.FeedbackResponse;
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -26,34 +26,27 @@ public class FeedbackController {
             String customerId,
             @RequestBody FeedbackRequest request) {
 
-        // Check missing or blank header
+        // check missing or blank header
         if (customerId == null || customerId.isBlank()) {
-            return ResponseEntity.badRequest()
-                    .body(Map.of("message",
-                            "X-Customer-Id header is required"));
+            return ResponseEntity.badRequest().body(Map.of("message", "X-Customer-Id header is required"));
         }
-
         // Check if customer exists
         if (!feedbackService.customerExists(customerId)) {
-            return ResponseEntity.badRequest()
-                    .body(Map.of("message",
-                            "Customer " + customerId + " does not exist"));
+            return ResponseEntity.badRequest().body(Map.of("message", "Customer " + customerId + " does not exist"));
         }
+
+
 
         // Check comment
-        if (request.getComment() == null ||
-                request.getComment().isBlank()) {
-
-            return ResponseEntity.badRequest()
-                    .body(Map.of("message", "Comment is required"));
+        if (request.getComment() == null || request.getComment().isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Comment is required"));
         }
+
 
         // Check feedback type
         if (request.getType() == null) {
-            return ResponseEntity.badRequest()
-                    .body(Map.of("message", "Type is required"));
+            return ResponseEntity.badRequest().body(Map.of("message", "Type is required"));
         }
-
         // Create feedback
         Feedback feedback = new Feedback();
 
@@ -63,10 +56,8 @@ public class FeedbackController {
         feedback.setType(request.getType());
 
         Feedback created = feedbackService.addFeedback(feedback);
-
         if (created == null) {
-            return ResponseEntity.badRequest()
-                    .body(Map.of("message", "Customer not found"));
+            return ResponseEntity.badRequest().body(Map.of("message", "Customer not found"));
         }
 
         return ResponseEntity.status(HttpStatus.CREATED).body(
@@ -79,19 +70,22 @@ public class FeedbackController {
     }
 
     // 2. Get all feedback
-    // 2. Get all feedback
+
     @GetMapping
     public ResponseEntity<?> getAllFeedback() {
+        List<FeedbackResponse> responses = new ArrayList<>();
 
-        return ResponseEntity.ok(
-                feedbackService.getAllFeedback()
-                        .stream()
-                        .map(feedback -> new FeedbackResponse(
-                                feedback.getId(),
-                                feedback.getMessage(),
-                                feedback.getCustomerId(),
-                                feedback.getType()))
-                        .toList());
+        for (Feedback feedback : feedbackService.getAllFeedback()) {
+            FeedbackResponse response = new FeedbackResponse(
+                    feedback.getId(),
+                    feedback.getMessage(),
+                    feedback.getCustomerId(),
+                    feedback.getType());
+
+            responses.add(response);
+        }
+
+        return ResponseEntity.ok(responses);
     }
 
     // 3. Get feedback by ID
