@@ -1,3 +1,4 @@
+
 package com.noor.employeesapi.controller;
 
 import com.noor.employeesapi.dto.FeedbackRequest;
@@ -16,6 +17,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.List;
+import java.util.ArrayList;
 
 @RestController
 @RequestMapping("/feedback")
@@ -30,32 +32,35 @@ public class FeedbackController {
     private CustomerService customerService;
 
     private FeedbackResponse toResponse(Feedback feedback) {
-        return new FeedbackResponse()
-                .setId(feedback.getId())
-                .setCustomerId(feedback.getByCustomer().getId())
-                .setMessage(feedback.getMessage())
-                .setRating(feedback.getRating())
-                .setType(feedback.getType());
+        FeedbackResponse response = new FeedbackResponse();
+        response.setId(feedback.getId());
+        response.setCustomerId(feedback.getByCustomer().getId());
+        response.setMessage(feedback.getMessage());
+        response.setRating(feedback.getRating());
+        response.setType(feedback.getType());
+        return response;
     }
 
     @GetMapping
     public ResponseEntity<List<FeedbackResponse>> getAllFeedback() {
-        return ResponseEntity.ok(
-                feedbackService.getAllFeedback()
-                        .stream()
-                        .map(this::toResponse)
-                        .toList());
+        List<FeedbackResponse> responses = new ArrayList<>();
+
+        for (Feedback feedback : feedbackService.getAllFeedback()) {
+            responses.add(toResponse(feedback));
+        }
+
+        return ResponseEntity.ok(responses);
     }
 
     @GetMapping("/type")
     public ResponseEntity<List<FeedbackResponse>> getFeedbackByType(
             @RequestParam FeedbackType type) {
 
-        List<FeedbackResponse> responses =
-                feedbackService.getFeedbackByType(type)
-                        .stream()
-                        .map(this::toResponse)
-                        .toList();
+        List<FeedbackResponse> responses = new ArrayList<>();
+
+        for (Feedback feedback : feedbackService.getFeedbackByType(type)) {
+            responses.add(toResponse(feedback));
+        }
 
         log.info("Found {} feedbacks of type {}", responses.size(), type);
 
@@ -70,11 +75,11 @@ public class FeedbackController {
     public ResponseEntity<List<FeedbackResponse>> getFeedbackByCustomerName(
             @RequestParam String name) {
 
-        List<FeedbackResponse> responses =
-                feedbackService.getFeedbackByCustomerName(name)
-                        .stream()
-                        .map(this::toResponse)
-                        .toList();
+        List<FeedbackResponse> responses = new ArrayList<>();
+
+        for (Feedback feedback : feedbackService.getFeedbackByCustomerName(name)) {
+            responses.add(toResponse(feedback));
+        }
 
         log.info("Found {} feedbacks for customer {}", responses.size(), name);
 
@@ -110,11 +115,11 @@ public class FeedbackController {
                     .body("Customer not found");
         }
 
-        List<FeedbackResponse> responses =
-                feedbackService.getFeedbackByCustomer(customerId)
-                        .stream()
-                        .map(this::toResponse)
-                        .toList();
+        List<FeedbackResponse> responses = new ArrayList<>();
+
+        for (Feedback feedback : feedbackService.getFeedbackByCustomer(customerId)) {
+            responses.add(toResponse(feedback));
+        }
 
         return ResponseEntity.ok(responses);
     }
@@ -176,6 +181,7 @@ public class FeedbackController {
 
         if (request.getCustomerId() == null || request.getCustomerId().isBlank()
                 || request.getMessage() == null || request.getMessage().isBlank()) {
+
             return ResponseEntity.badRequest()
                     .body("Customer ID and message are required");
         }

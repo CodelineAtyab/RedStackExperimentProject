@@ -1,3 +1,4 @@
+
 package com.noor.employeesapi.controller;
 
 import com.noor.employeesapi.dto.CustomerRequest;
@@ -13,6 +14,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.List;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -26,10 +28,11 @@ public class CustomerController {
     private CustomerService customerService;
 
     private CustomerResponse toResponse(Customer customer) {
-        return new CustomerResponse()
-                .setId(customer.getId())
-                .setName(customer.getName())
-                .setEmail(customer.getEmail());
+        CustomerResponse response = new CustomerResponse();
+        response.setId(customer.getId());
+        response.setName(customer.getName());
+        response.setEmail(customer.getEmail());
+        return response;
     }
 
     @GetMapping("/profile")
@@ -59,21 +62,24 @@ public class CustomerController {
 
     @GetMapping
     public ResponseEntity<List<CustomerResponse>> getAllCustomers() {
-        return ResponseEntity.ok(
-                customerService.getAllCustomers()
-                        .stream()
-                        .map(this::toResponse)
-                        .toList());
+        List<CustomerResponse> customers = new ArrayList<>();
+
+        for (Customer customer : customerService.getAllCustomers()) {
+            customers.add(toResponse(customer));
+        }
+
+        return ResponseEntity.ok(customers);
     }
 
     @GetMapping("/search")
     public ResponseEntity<List<CustomerResponse>> searchCustomers(
             @RequestParam String text) {
 
-        List<CustomerResponse> customers = customerService.searchCustomersByName(text)
-                .stream()
-                .map(this::toResponse)
-                .toList();
+        List<CustomerResponse> customers = new ArrayList<>();
+
+        for (Customer customer : customerService.searchCustomersByName(text)) {
+            customers.add(toResponse(customer));
+        }
 
         log.info("Found {} customers for search text {}", customers.size(), text);
 
