@@ -233,7 +233,11 @@ The response DTO also retains `messageType` as an operation label. This is separ
 
 The application accepts exact enum names and rejects invalid values.
 
-The enum uses `@JsonCreator` to ensure that JSON input matches the allowed enum names.
+The enum has no custom conversion. Jackson converts a valid JSON string to the matching enum value. An unknown value such as `BOGUS` causes a JSON conversion error, which Spring returns as `400 Bad Request`.
+
+The service rejects a missing type with `400 Bad Request`.
+
+Known limitation: Jackson also reads a JSON number as the position of an enum value, so `1` is accepted as `COMPLAIN`.
 
 ### Validation Tests
 
@@ -247,7 +251,7 @@ The following inputs were tested:
 | Empty string | 400 Bad Request |
 | `null` | 400 Bad Request |
 | Missing type | 400 Bad Request |
-| Numeric value | 400 Bad Request |
+| Numeric value, for example `1` | Accepted as the enum position (`COMPLAIN`). Not rejected. |
 
 The service also checks for a missing feedback type during creation and updating.
 

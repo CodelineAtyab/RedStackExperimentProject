@@ -67,6 +67,25 @@ class FeedbackServiceTest {
     }
 
     @Test
+    void findByTypeReturnsOnlyThatType() {
+        Feedback complaint = new Feedback(new Customer("Sara"), "Slow", 2, FeedbackType.COMPLAIN);
+        when(feedbackRepository.findByType(FeedbackType.COMPLAIN)).thenReturn(List.of(complaint));
+
+        List<Feedback> result = feedbackService.findByType(FeedbackType.COMPLAIN);
+
+        assertEquals(1, result.size());
+        assertEquals(FeedbackType.COMPLAIN, result.get(0).getType());
+    }
+
+    @Test
+    void findByCustomerNameReturnsTheirFeedback() {
+        Feedback feedback = new Feedback(new Customer("Sara"), "Great", 5, FeedbackType.PRAISE);
+        when(feedbackRepository.findByCustomerName("Sara")).thenReturn(List.of(feedback));
+
+        assertEquals(1, feedbackService.findByCustomerName("Sara").size());
+    }
+
+    @Test
     void updateChangesTheFields() {
         Feedback feedback = new Feedback(new Customer("Sara"), "Great", 5, FeedbackType.PRAISE);
         when(feedbackRepository.findById("id1")).thenReturn(Optional.of(feedback));

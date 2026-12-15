@@ -79,4 +79,7 @@ public class CustomerService {
     public Customer findByProfileKey(String profileKey) {
         return customers.findByProfileKey(profileKey).orElse(null);
     }
+    public List<Customer> searchByName(String name){
+        return customers.searchByName(name);
+    }
 }

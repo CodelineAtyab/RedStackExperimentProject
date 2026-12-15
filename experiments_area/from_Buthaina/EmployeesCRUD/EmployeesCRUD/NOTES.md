@@ -1,41 +1,36 @@
-# Employees CRUD REST API
+# Employee Service Refactoring
 
-## HTTP Methods
+## What I learned
 
-- **GET:** Retrieves data from the server.
-- **POST:** Creates a new employee.
-- **PUT:** Updates an existing employee.
-- **DELETE:** Removes an employee.
-- **QUERY:** A proposed HTTP method used to retrieve data using a request body without changing the data.
+I learned that the service class contains the business logic, while the controller handles HTTP requests. A Spring Bean is an object managed by Spring. The `@Autowired` annotation allows Spring to connect the controller to the service automatically without creating an object manually.
 
-## Missing Employee ID
+## Implementation
 
-If the employee ID does not exist, the API returns 404 Not Found.
+I selected the Employee resource for this task.
+
+- Created `EmployeeService.java` using `@Service`.
+- Moved the ArrayList and all CRUD logic to the service.
+- Connected the controller to the service using `@Autowired`.
+- Kept the controller simple.
+- Kept the original response status codes unchanged.
 
 ## Postman Testing
 
-| Method | Endpoint | Result |
-|---|---|---|
-| POST | /employees | 200 OK – Employee created |
-| GET | /employees | 200 OK – All employees returned |
-| GET | /employees/2 | 200 OK – Employee returned |
-| PUT | /employees/2 | 200 OK – Employee updated |
-| DELETE | /employees/1 | 200 OK – Employee deleted |
-| DELETE | /employees | 400 Bad Request – Confirmation required |
-| DELETE | /employees?confirm=true | 200 OK – All employees deleted |
-| GET | /employees | 200 OK – Empty list [] |
-| GET | /employees/99 | 404 Not Found |
-| PUT | /employees/99 | 404 Not Found |
-| DELETE | /employees/99 | 404 Not Found |
+| Operation | Result |
+|---|---|
+| Create employee | Passed |
+| Get all employees | Passed |
+| Get employee by ID | Passed |
+| Update employee | Passed |
+| Delete employee by ID | Passed |
+| Delete all employees | Passed |
 
-## Blockers
-
-I received a 405 Method Not Allowed error because the DELETE mapping was incorrect. I corrected the mapping and restarted the server.
+All six endpoints worked successfully after refactoring.
 
 ## Challenges
 
-The most difficult part was understanding the difference between @PathVariable and @RequestParam.
+The hardest part was moving the methods from the controller to the service without making duplicate methods. I fixed some issues with brackets and missing imports with guidance from ChatGPT.
 
-## Conclusion
+## Blockers
 
-I learned how to create and test REST API endpoints using Spring Boot and Postman. All six endpoints were tested successfully.
+No current blockers.
