@@ -14,10 +14,6 @@ public class Customer extends Person implements Notifiable {
         orders.add(order);
     }
 
-    public List<String> getOrders() {
-        return List.copyOf(orders);
-    }
-
     @Override
     public String getRole() {
         return "Customer";

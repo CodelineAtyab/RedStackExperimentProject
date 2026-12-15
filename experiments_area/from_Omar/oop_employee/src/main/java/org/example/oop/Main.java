@@ -14,10 +14,8 @@ public class Main {
 		}
 
 		List<Payable> payableStaff = List.of(employee, manager);
-		for (Person person : people) {
-			if (person instanceof Payable payable) {
-				System.out.println(person.getName() + " monthly pay: " + payable.calculateMonthlyPay());
-			}
+		for (Payable p: payableStaff) {
+				System.out.println(p.getName() + " monthly pay: " + p.calculateMonthlyPay());
 		}
 
 		List<Notifiable> notifiables = List.of(customer, employee, manager);
