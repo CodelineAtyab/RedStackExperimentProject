@@ -1,53 +1,90 @@
 package com.SpringCustomer.feedback.services;
 
+import com.SpringCustomer.feedback.models.Customer;
 import com.SpringCustomer.feedback.models.Feedback;
-import org.junit.jupiter.api.BeforeEach;
+import com.SpringCustomer.feedback.enums.FeedbackType;
+import com.SpringCustomer.feedback.repository.FeedbackRepository;
+
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.InjectMocks;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
+@ExtendWith(MockitoExtension.class)
 class FeedbackServiceTest {
 
+    @Mock
+    private FeedbackRepository feedbackRepository;
+
+    @Mock
+    private CustomerService customerService;
+
+    @InjectMocks
     private FeedbackService feedbackService;
 
-    @BeforeEach
-    void setUp() {
-        feedbackService = new FeedbackService();
+    // Helper method to create feedback
+    private Feedback createFeedback(String name, String message) {
+
+        Customer customer = new Customer();
+        customer.setName(name);
+
+        return new Feedback(
+                message, FeedbackType.PRAISE, customer);
     }
 
     // ---------- CREATE ----------
 
     @Test
-    void registerFeedback_validFeedback_addsToList() {
+    void registerFeedback_validFeedback_savesFeedback() {
 
         // Arrange
-        Feedback feedback = new Feedback(null, "Sara", "Great service");
+        Feedback feedback =
+                createFeedback("Sara", "Great service");
+
+        when(feedbackRepository.save(feedback))
+                .thenReturn(feedback);
 
         // Act
-        Feedback registeredFeedback = feedbackService.registerFeedback(feedback);
+        Feedback registeredFeedback =
+                feedbackService.registerFeedback(feedback);
 
         // Assert
         assertNotNull(registeredFeedback);
-        assertEquals("Sara", registeredFeedback.getName());
-        assertEquals("Great service", registeredFeedback.getMessage());
+        assertEquals("Sara",
+                registeredFeedback.getCustomer().getName());
+
+        assertEquals("Great service",
+                registeredFeedback.getMessage());
+
         assertSame(feedback, registeredFeedback);
-        assertEquals(1, feedbackService.getAllFeedback().size());
+
+        verify(feedbackRepository).save(feedback);
     }
 
     @Test
-    void registerFeedback_multipleFeedbacks_generatesUniqueIds() {
+    void registerFeedback_multipleFeedbacks_savesBoth() {
 
         // Arrange
-        Feedback firstFeedback = new Feedback(null, "Sara", "Great service");
-        Feedback secondFeedback = new Feedback(null, "Ahmed", "Good experience");
+        Feedback firstFeedback =
+                createFeedback("Sara", "Great service");
+
+        Feedback secondFeedback =
+                createFeedback("Ahmed", "Good experience");
 
         // Act
         feedbackService.registerFeedback(firstFeedback);
         feedbackService.registerFeedback(secondFeedback);
 
         // Assert
-        assertEquals("fd-1", firstFeedback.getId());
-        assertEquals("fd-2", secondFeedback.getId());
+        verify(feedbackRepository).save(firstFeedback);
+        verify(feedbackRepository).save(secondFeedback);
     }
 
     // ---------- READ ----------
@@ -56,32 +93,40 @@ class FeedbackServiceTest {
     void getAllFeedback_twoFeedbacks_returnsBoth() {
 
         // Arrange
-        feedbackService.registerFeedback(
-                new Feedback(null, "Sara", "Great service")
-        );
+        Feedback firstFeedback =
+                createFeedback("Sara", "Great service");
 
-        feedbackService.registerFeedback(
-                new Feedback(null, "Ahmed", "Good experience")
-        );
+        Feedback secondFeedback =
+                createFeedback("Ahmed", "Good experience");
+
+        when(feedbackRepository.findAll())
+                .thenReturn(List.of(firstFeedback, secondFeedback));
 
         // Act
-        int size = feedbackService.getAllFeedback().size();
+        List<Feedback> feedbacks =
+                feedbackService.getAllFeedback();
 
         // Assert
-        assertEquals(2, size);
+        assertEquals(2, feedbacks.size());
+        assertTrue(feedbacks.contains(firstFeedback));
+        assertTrue(feedbacks.contains(secondFeedback));
     }
 
     @Test
     void getSpecificFeedback_existingId_returnsFeedback() {
 
         // Arrange
-        Feedback feedback = feedbackService.registerFeedback(
-                new Feedback(null, "Sara", "Great service")
-        );
+        String id = "feedback-uuid";
+
+        Feedback feedback =
+                createFeedback("Sara", "Great service");
+
+        when(feedbackRepository.findById(id))
+                .thenReturn(Optional.of(feedback));
 
         // Act
         Feedback fetchedFeedback =
-                feedbackService.getSpecificFeedback(feedback.getId());
+                feedbackService.getSpecificFeedback(id);
 
         // Assert
         assertNotNull(fetchedFeedback);
@@ -91,9 +136,15 @@ class FeedbackServiceTest {
     @Test
     void getSpecificFeedback_unknownId_returnsNull() {
 
+        // Arrange
+        String id = "unknown-id";
+
+        when(feedbackRepository.findById(id))
+                .thenReturn(Optional.empty());
+
         // Act
         Feedback fetchedFeedback =
-                feedbackService.getSpecificFeedback("fd-99");
+                feedbackService.getSpecificFeedback(id);
 
         // Assert
         assertNull(fetchedFeedback);
@@ -105,42 +156,54 @@ class FeedbackServiceTest {
     void updateExistingFeedback_existingId_updatesMessage() {
 
         // Arrange
-        Feedback feedback = feedbackService.registerFeedback(
-                new Feedback(null, "Sara", "Old message")
-        );
+        String id = "feedback-uuid";
 
-        String originalId = feedback.getId();
+        Feedback feedback =
+                createFeedback("Sara", "Old message");
 
         Feedback incomingFeedbackObj =
-                new Feedback(null, "Sara", "New message");
+                createFeedback("Sara", "New message");
+
+        Customer originalCustomer = feedback.getCustomer();
+
+        when(feedbackRepository.findById(id))
+                .thenReturn(Optional.of(feedback));
+
+        when(feedbackRepository.save(feedback))
+                .thenReturn(feedback);
 
         // Act
-        Feedback updatedFeedback = feedbackService.updateExistingFeedback(
-                originalId, incomingFeedbackObj
-        );
+        Feedback updatedFeedback =
+                feedbackService.updateExistingFeedback(
+                        id, incomingFeedbackObj);
 
         // Assert
         assertNotNull(updatedFeedback);
         assertEquals("New message", updatedFeedback.getMessage());
-        assertEquals("Sara", updatedFeedback.getName());
-        assertEquals(originalId, updatedFeedback.getId());
+        assertSame(originalCustomer, updatedFeedback.getCustomer());
         assertSame(feedback, updatedFeedback);
+
+        verify(feedbackRepository).save(feedback);
     }
 
     @Test
-    void updateExistingFeedback_unknownId_returnsNull() {
+    void updateExistingFeedback_unknownId_throwsException() {
 
         // Arrange
+        String id = "unknown-id";
+
         Feedback incomingFeedbackObj =
-                new Feedback(null, "Sara", "New message");
+                createFeedback("Sara", "New message");
 
-        // Act
-        Feedback updatedFeedback = feedbackService.updateExistingFeedback(
-                "fd-99", incomingFeedbackObj
-        );
+        when(feedbackRepository.findById(id))
+                .thenReturn(Optional.empty());
 
-        // Assert
-        assertNull(updatedFeedback);
+        // Act and Assert
+        assertThrows(NullPointerException.class,
+                () -> feedbackService.updateExistingFeedback(
+                        id, incomingFeedbackObj));
+
+        verify(feedbackRepository, never()).save(any());
     }
 
     // ---------- DELETE ----------
@@ -149,45 +212,50 @@ class FeedbackServiceTest {
     void deleteSpecific_existingId_removesFeedback() {
 
         // Arrange
-        Feedback feedback = feedbackService.registerFeedback(
-                new Feedback(null, "Sara", "Great service")
-        );
+        String id = "feedback-uuid";
+
+        Feedback feedback =
+                createFeedback("Sara", "Great service");
+
+        when(feedbackRepository.findById(id))
+                .thenReturn(Optional.of(feedback));
 
         // Act
-        boolean deleted = feedbackService.deleteSpecific(feedback.getId());
+        boolean deleted = feedbackService.deleteSpecific(id);
 
         // Assert
         assertTrue(deleted);
-        assertTrue(feedbackService.getAllFeedback().isEmpty());
+
+        verify(feedbackRepository).deleteById(id);
     }
 
     @Test
     void deleteSpecific_unknownId_returnsFalse() {
 
+        // Arrange
+        String id = "unknown-id";
+
+        when(feedbackRepository.findById(id))
+                .thenReturn(Optional.empty());
+
         // Act
-        boolean deleted = feedbackService.deleteSpecific("fd-99");
+        boolean deleted = feedbackService.deleteSpecific(id);
 
         // Assert
         assertFalse(deleted);
+
+        verify(feedbackRepository, never()).deleteById(id);
     }
 
     @Test
-    void deleteAll_populatedList_clearsList() {
-
-        // Arrange
-        feedbackService.registerFeedback(
-                new Feedback(null, "Sara", "Great service")
-        );
-
-        feedbackService.registerFeedback(
-                new Feedback(null, "Ahmed", "Good experience")
-        );
+    void deleteAll_feedbacks_deletesAllFeedback() {
 
         // Act
         boolean deleted = feedbackService.deleteAll();
 
         // Assert
         assertTrue(deleted);
-        assertTrue(feedbackService.getAllFeedback().isEmpty());
+
+        verify(feedbackRepository).deleteAll();
     }
 }
