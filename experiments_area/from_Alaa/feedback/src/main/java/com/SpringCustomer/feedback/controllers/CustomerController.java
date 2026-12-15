@@ -5,9 +5,11 @@ import com.SpringCustomer.feedback.services.CustomerService;
 import com.SpringCustomer.feedback.dto.CustomerRequest;
 import com.SpringCustomer.feedback.dto.CustomerResponse;
 
+import com.SpringCustomer.feedback.services.UserAccountService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
@@ -18,6 +20,8 @@ public class CustomerController {
 
     @Autowired
     CustomerService customerService;
+    @Autowired
+    UserAccountService userAccountService;
 
     // GET - Get all customers
     @GetMapping
@@ -115,4 +119,29 @@ public class CustomerController {
         return ResponseEntity.status(HttpStatus.ACCEPTED)
                 .body("All customers deleted successfully");
     }
+
+    //Profile ednpoint
+    @GetMapping(path = "/profile")
+    public ResponseEntity<CustomerResponse> getProfile(Authentication authentication) {
+        String username = authentication.getName();
+        String customerId = userAccountService.getCustomerId(username);
+
+        if (customerId==null){//check does the id exist
+            CustomerResponse response = new CustomerResponse(null, null, "Customer not found");
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response);
+        }
+
+        Customer fetchedCustomer = customerService.getSpecificCustomer(customerId); //if the id exist then check customer object
+
+        if (fetchedCustomer == null) {
+            CustomerResponse response = new CustomerResponse(customerId, null, "Customer not found");
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+        }
+
+        // Convert customer model to response DTO once customer is found
+        CustomerResponse response = new CustomerResponse(fetchedCustomer.getId(), fetchedCustomer.getName(), "Profile retrieved successfully");
+        return ResponseEntity.status(HttpStatus.OK).body(response);
+
+    }
+
 }

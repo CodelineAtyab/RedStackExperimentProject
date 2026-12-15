@@ -1,4 +1,3 @@
-
 # Customer and Feedback API — Development Notes
 
 # Part 1 — Request and Response DTOs (#682)
@@ -767,3 +766,376 @@ The security configuration also introduced several new components, such as Secur
 
 - Spring Security — HTTP Basic Authentication:
   https://docs.spring.io/spring-security/reference/servlet/authentication/passwords/basic.html
+---
+
+# Part 3 — Role-Based Access Control and Customer Profile (#799)
+
+## 1. Objective
+
+This task extends the HTTP Basic authentication implemented in #761. The main changes are adding a MAINTAINER role, restricting customer CRUD operations to ADMIN, and allowing each customer to retrieve only their own profile.
+
+The existing feedback enum, controllers, DTOs and services are reused. All data and security accounts are stored in memory. No database, JWT or OAuth implementation is required.
+
+## 2. Authentication vs Authorization
+
+Authentication checks who the user is by verifying the username and password. Authorization checks what the authenticated user is allowed to do.
+
+- `401 Unauthorized`: The credentials are missing or incorrect.
+- `403 Forbidden`: The user is authenticated but does not have permission to access the requested resource.
+
+For example, a customer with an incorrect password receives 401. A correctly authenticated customer who attempts to delete feedback should receive 403 because only ADMIN can delete feedback.
+
+Source:
+https://www.geeksforgeeks.org/computer-networks/difference-between-authentication-and-authorization/
+
+## 3. Role-Based Access Control (RBAC)
+
+RBAC assigns permissions to roles instead of assigning permissions separately to every user. This makes it easier to manage multiple users who need the same access.
+
+The three roles used in this task are ADMIN, CUSTOMER and MAINTAINER.
+
+### In-Memory Users
+
+| Username | Practice Password | Role | Customer ID |
+|---|---|---|---|
+| admin | admin123 | ADMIN | None |
+| maintainer | maintainer123 | MAINTAINER | None |
+| customer1 | customer123 | CUSTOMER | C001 |
+| customer2 | customer456 | CUSTOMER | C002 |
+
+These are the team defaults for the local practice task only. BCrypt is used to hash passwords before they are stored in the in-memory user manager.
+
+### Required Endpoint Permissions
+
+| Request | ADMIN | CUSTOMER | MAINTAINER |
+|---|---|---|---|
+| Customer CRUD (`/customers` and `/customers/{id}`) | Allowed | Forbidden | Forbidden |
+| GET /feedbacks | Allowed | Forbidden | Allowed |
+| POST /feedbacks | Allowed | Allowed | Forbidden |
+| DELETE /feedbacks/{id} | Allowed | Forbidden | Forbidden |
+| GET /customers/profile | Forbidden | Allowed | Forbidden |
+
+The existing DELETE-all feedback endpoint should also remain restricted to ADMIN. The existing PATCH feedback endpoint is not explicitly covered by the ticket; restricting it to ADMIN is the suggested policy. Verify the final configuration for this additional endpoint.
+
+Sources:
+- https://www.geeksforgeeks.org/springboot/spring-security-architecture/
+- https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html
+
+## 4. SecurityConfig Implementation
+
+The existing `SecurityConfig.java` is extended to support four users. I used the `User` constructor instead of method chaining to create the security users.
+
+The constructor receives a username, an encoded password and a list of authorities. `AuthorityUtils.createAuthorityList()` converts role names such as `ROLE_ADMIN` into authorities that Spring Security understands. All four users are passed to `InMemoryUserDetailsManager`.
+
+The existing HTTP Basic and stateless session configuration is retained. Form login is disabled. CSRF is disabled for this local Postman exercise only; this is not a general production security recommendation.
+
+The `requestMatchers()` rules control access to the endpoints. The specific GET `/customers/profile` rule is placed before the general `/customers/**` rule, because Spring applies the first matching rule. This allows CUSTOMER to access the profile without granting access to other customer resources.
+
+## 5. Linking the Security User to the Customer
+
+A security user and a Customer object are two different objects. The security user contains the information required for authentication, while the Customer model contains the actual customer ID and name.
+
+I created `UserAccountService.java` to store the connection between the authenticated username and the customer ID using a `HashMap<String, String>`.
+
+| Key (Username) | Value (Customer ID) |
+|---|---|
+| customer1 | C001 |
+| customer2 | C002 |
+
+The HashMap is initialized in the service constructor. The `setUser()` method stores the username and ID, and `getCustomerId()` retrieves the ID using the username as the key.
+
+Passwords are managed by Spring Security and do not need to be stored again in this HashMap.
+
+Source:
+https://www.geeksforgeeks.org/java/hashmap-class-methods-java-examples-set-1-put-get-isempty-size/
+
+## 6. CustomerService Initialization
+
+I added an initialization method to `CustomerService.java` with `@PostConstruct` to create two customer objects when Spring initializes the service bean.
+
+| Customer ID | Name |
+|---|---|
+| C001 | Alaa |
+| C002 | Sara |
+
+The customers are added directly to the existing ArrayList using the Customer constructor. I did not use `registerCustomer()` for these two objects because that method generates IDs automatically and would replace C001 and C002 with IDs such as cus-1 and cus-2.
+
+The existing customer CRUD methods and automatic ID generation are preserved. Using `@PostConstruct` also avoids preloading customers when the service is instantiated directly in plain unit tests.
+
+The administrator can still delete customer records. If a linked record is deleted, the username-to-ID mapping can still exist, but the profile endpoint should return 404 because the customer object no longer exists. Restarting the local application restores the initialized records.
+
+## 7. Customer Profile Endpoint
+
+The new endpoint is:
+
+`GET /customers/profile`
+
+The profile endpoint does not receive a customer ID through the URL, request body or headers.
+
+Both `CustomerService` and `UserAccountService` are injected into `CustomerController` using `@Autowired`, following the existing controller style.
+
+### How the Current User Is Retrieved
+
+Spring Security keeps authentication information in the SecurityContext. The controller can receive the current `Authentication` object as a method parameter. The `getName()` method returns the authenticated username.
+
+The profile method works as follows:
+
+1. Retrieve the authenticated username using `authentication.getName()`.
+2. Find its associated customer ID using `userAccountService.getCustomerId(username)`.
+3. If the ID is missing, return 403 Forbidden.
+4. Retrieve the actual customer using `customerService.getSpecificCustomer(customerId)`.
+5. If the customer no longer exists, return 404 Not Found.
+6. Convert the Customer object into a CustomerResponse DTO and return 200 OK.
+
+The username comes from Spring Security, not from a value supplied by the caller. Both customers use the same endpoint, but their authenticated usernames determine which customer record is returned.
+
+### Profile Access Decision
+
+I chose 403 Forbidden for a user without an associated customer ID. ADMIN and MAINTAINER are also rejected by the security rules before reaching the profile method. If a CUSTOMER has a stored ID but the actual customer record is missing, the controller returns 404 Not Found.
+
+The profile access check is separate from the earlier `X-Customer-Id` header used for POST feedback in #710. The profile endpoint must never trust this header. If feedback creation still accepts arbitrary customer IDs, an additional ownership check is recommended to prevent a customer from submitting feedback under another customer's identity.
+
+Sources:
+- https://www.geeksforgeeks.org/springboot/spring-security-architecture/
+- https://docs.spring.io/spring-security/reference/servlet/authentication/architecture.html
+
+## 8. HTTP Basic Authentication and Base64
+
+HTTP Basic sends the username and password in the Authorization header. Postman combines the username and password with a colon and encodes the result using Base64.
+
+Example using the team's practice administrator credentials:
+
+```text
+Authorization: Basic YWRtaW46YWRtaW4xMjM=
+```
+
+The decoded value is:
+
+```text
+admin:admin123
+```
+
+The Base64 value is not encrypted. Someone who intercepts the header over an unencrypted HTTP connection could decode the credentials. HTTPS is therefore necessary in real applications.
+
+### Local Decoding Experiment
+
+The generated header can be decoded in PowerShell using:
+
+```powershell
+[System.Text.Encoding]::UTF8.GetString(
+    [System.Convert]::FromBase64String("YWRtaW46YWRtaW4xMjM=")
+)
+```
+
+Actual experiment result: [Confirm the output after running the command.]
+
+Sources:
+- https://www.geeksforgeeks.org/advance-java/spring-security-basic-authentication/
+- https://docs.spring.io/spring-security/reference/servlet/authentication/passwords/basic.html
+
+## 9. Browser Basic Auth Testing
+
+Endpoint: `http://localhost:8080/feedbacks`
+
+Unlike the form login used during the default security experiment in #761, HTTP Basic normally displays the browser's own username and password prompt. After valid credentials are entered, the browser can automatically send the credentials with subsequent requests.
+
+HTTP Basic does not have a standard logout mechanism that reliably clears the credentials remembered by a browser. Closing all private browsing windows and opening a fresh one is useful for testing authentication again.
+
+Actual observations to record:
+
+- Before authentication: [Record browser prompt and status.]
+- After authentication: [Record the displayed feedback response and status.]
+- After refreshing: [Record whether the browser remembered the credentials.]
+- Logout attempt: [Record what happened when trying to log out.]
+
+## 10. Postman Testing
+
+The API is tested using Basic Auth in the Authorization tab. For profile requests, no customer ID header or body is needed.
+
+### Confirmed Observations
+
+| Request | Authorization | Actual Status | Observation |
+|---|---|---|---|
+| GET /customers | admin | 200 OK | Returned C001 (Alaa) and C002 (Sara). |
+| GET /customers/profile | customer1 (initial test) | 401 Unauthorized | Authentication failed before reaching the controller. |
+| GET /customers/profile | customer1 (after authentication correction) | 403 Forbidden | The controller returned Customer not found because the HashMap lookup returned null. |
+
+### Authentication Tests
+
+| Request | Authorization | Expected Status | Final Result |
+|---|---|---|---|
+| GET /feedbacks | No Auth | 401 | [Verify] |
+| GET /feedbacks | Wrong password | 401 | [Verify] |
+| GET /feedbacks | admin | 200 | [Verify] |
+
+### Profile Tests
+
+| Request | Authorization | Expected Status / Response | Final Result |
+|---|---|---|---|
+| GET /customers/profile | customer1 | 200 — C001, Alaa | [Retest after fix] |
+| GET /customers/profile | customer2 | 200 — C002, Sara | [Verify] |
+| GET /customers/profile | admin | 403 | [Verify] |
+| GET /customers/profile | maintainer | 403 | [Verify] |
+| GET /customers/profile | No Auth | 401 | [Verify] |
+| GET /customers/C002 | customer1 | 403 | [Verify] |
+| GET /customers/C001 | customer2 | 403 | [Verify] |
+| GET /customers/profile?customerId=C002 | customer1 | 200 — C001, not C002 | [Verify] |
+
+The last test checks that supplying an unrelated ID cannot change the returned profile. The endpoint does not accept a customer ID parameter.
+
+### Expected Profile Response Example
+
+```json
+{
+    "id": "C001",
+    "name": "Alaa",
+    "message": "Profile retrieved successfully"
+}
+```
+
+### Customer CRUD Tests
+
+The following table shows expected statuses. Use a separately registered test customer for PATCH and DELETE so the two linked customer records remain available during profile testing.
+
+| Request | ADMIN | CUSTOMER | MAINTAINER |
+|---|---|---|---|
+| GET /customers | 200 (confirmed) | 403 | 403 |
+| GET /customers/{id} | 200 | 403 | 403 |
+| POST /customers | 201 | 403 | 403 |
+| PATCH /customers/{id} | 200 | 403 | 403 |
+| DELETE /customers/{id} | 202 | 403 | 403 |
+| DELETE /customers | 202 | 403 | 403 |
+
+Actual results for remaining cases: [Confirm against Postman screenshots.]
+
+### Feedback Permissions Tests
+
+| Request | ADMIN | CUSTOMER | MAINTAINER |
+|---|---|---|---|
+| GET /feedbacks | 200 | 403 | 200 |
+| POST /feedbacks | 201 | 201 | 403 |
+| DELETE /feedbacks/{id} | 202 | 403 | 403 |
+| DELETE /feedbacks | 202 | 403 | 403 |
+
+Actual results: [Confirm against Postman screenshots.]
+
+For successful POST feedback requests, use a valid existing customer ID and the request body below:
+
+```json
+{
+    "comment": "Great service",
+    "type": "PRAISE"
+}
+```
+
+For customer1, the associated customer ID is C001. For customer2, it is C002. The expected success status for DELETE follows the 202 Accepted convention from #709.
+
+## 11. Blockers
+
+### Blocker 1 — 401 Unauthorized
+
+While testing GET /customers/profile using customer1, Postman returned:
+
+```json
+{
+    "timestamp": "2026-12-02T06:29:26.998Z",
+    "status": 401,
+    "error": "Unauthorized",
+    "path": "/customers/profile"
+}
+```
+
+**Cause:**
+
+The earlier SecurityConfig contained a spelling mistake in the customer1 password (`cutomer123` instead of `customer123`). The customer2 password and maintainer username also needed to match the assignment's defaults.
+
+**Solution:**
+
+The configured credentials were checked against the required values. The next request reached the profile controller, which confirmed that authentication was no longer the blocker.
+
+### Blocker 2 — 403 Forbidden: Customer not found
+
+After authentication was working, GET /customers/profile returned 403 Forbidden with the following response:
+
+```json
+{
+    "id": null,
+    "name": null,
+    "message": "Customer not found"
+}
+```
+
+To investigate, I printed the authenticated username and the returned customer ID in the console:
+
+```text
+Authenticated username: customer1
+Customer ID: null
+```
+
+I also tested GET /customers using the admin credentials and received 200 OK. Both C001 and C002 were present in the response. This showed that the customer records existed and that the issue was in the username-to-ID lookup, not the CustomerService initialization.
+
+**Cause:**
+
+The constructor called `setUser("customer1", "C001")`, but the method parameters were declared in the reverse order:
+
+```java
+public void setUser(String id, String username) {
+    userAccounts.put(username, id);
+}
+```
+
+This stored C001 as the key and customer1 as the value. Searching for customer1 therefore returned null. Java did not catch the mistake at compilation because both parameters were Strings.
+
+**Solution:**
+
+The fix is to change the parameter order so that it matches the method calls:
+
+```java
+private void setUser(String username, String id) {
+    userAccounts.put(username, id);
+}
+```
+
+The correct mapping is customer1 -> C001 and customer2 -> C002. The method can be private because the task does not require changing account mappings from outside the service.
+
+Final verification: [Record the successful profile response after restarting and retesting.]
+
+## 12. Unit Testing
+
+Run the existing unit tests after making the security and profile changes:
+
+```powershell
+mvn clean test
+```
+
+Or use the Maven wrapper if it is available:
+
+```powershell
+.\mvnw.cmd test
+```
+
+The existing plain service tests check the CRUD logic. Postman tests check authentication, authorization and the customer profile endpoint. Passing service tests alone does not prove that the security rules work correctly.
+
+Final Maven results: [Record tests run, failures, errors, skipped and build status.]
+
+## 13. What I Found Challenging
+
+The main challenge was understanding the relationship between the security user and the Customer object. Even though authentication was successful and both customers existed, the profile still failed because the HashMap stored the username and customer ID in the wrong order.
+
+Printing intermediate values helped identify the exact part of the application that was returning null. This also helped me understand why a 403 returned by the controller is different from a 401 returned during authentication.
+
+## 14. What I Learned
+
+- How to create multiple in-memory security users using constructors.
+- How to assign three roles and restrict access to different HTTP methods and endpoints.
+- Why specific authorization rules need to be placed before more general rules.
+- How to retrieve the authenticated username from the Authentication object.
+- How to use a HashMap to associate usernames with customer IDs.
+- Why the order of parameters matters when both values have the same data type.
+- How @PostConstruct initializes customer records in a Spring-managed service.
+- How to return only the authenticated customer's own profile without accepting a customer ID from the caller.
+- How to investigate 401 and 403 responses using the response body and console output.
+
+
+
+

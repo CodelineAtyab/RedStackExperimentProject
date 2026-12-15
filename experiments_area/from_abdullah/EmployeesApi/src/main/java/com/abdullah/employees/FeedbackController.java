@@ -5,9 +5,9 @@ import com.abdullah.employees.dto.FeedbackResponse;
 import com.abdullah.employees.service.CustomerService;
 import com.abdullah.employees.service.FeedbackService;
 
-import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
-import java.util.UUID;
+
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -32,19 +32,19 @@ public class FeedbackController {
         }
 
         Feedback feedback = new Feedback();
-        feedback.id = UUID.randomUUID().toString();
+
         feedback.message = request.message;
-        feedback.customerId = request.customerId;
+
         feedback.type = request.type;
 
-        Feedback saved = feedbackService.addFeedback(feedback);
+        Feedback saved = feedbackService.addFeedback(feedback, request.customerId);
         FeedbackResponse response = new FeedbackResponse(
-                saved.id, saved.message, saved.customerId, saved.type);
+                saved.id, saved.message, saved.getCustomerId(), saved.type);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @GetMapping
-    public ResponseEntity<ArrayList<Feedback>> getAllFeedback() {
+    public ResponseEntity<List<Feedback>> getAllFeedback() {
         return ResponseEntity.ok(feedbackService.getAllFeedback());
     }
 
@@ -57,7 +57,7 @@ public class FeedbackController {
         }
 
         return ResponseEntity.ok(new FeedbackResponse(
-                feedback.id, feedback.message, feedback.customerId, feedback.type));
+                feedback.id, feedback.message, feedback.getCustomerId(), feedback.type));
     }
 
     @PutMapping("/{id}")
@@ -75,9 +75,9 @@ public class FeedbackController {
 
         Feedback feedback = new Feedback();
         feedback.message = request.message;
-        feedback.customerId = request.customerId;
+
         feedback.type = request.type;
-        return ResponseEntity.ok(feedbackService.updateFeedback(id, feedback));
+        return ResponseEntity.ok(feedbackService.updateFeedback(id, feedback, request.customerId));
     }
 
     @DeleteMapping("/{id}")

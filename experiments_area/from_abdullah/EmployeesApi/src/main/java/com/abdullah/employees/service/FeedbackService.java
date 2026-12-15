@@ -1,102 +1,91 @@
 package com.abdullah.employees.service;
 
+import com.abdullah.employees.Customer;
 import com.abdullah.employees.Feedback;
+import com.abdullah.employees.repository.FeedbackRepository;
 
-import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class FeedbackService {
 
-    private ArrayList<Feedback> feedbackList = new ArrayList<>();
-
+    private final FeedbackRepository feedbackRepository;
     private final CustomerService customerService;
 
-    public FeedbackService(CustomerService customerService) {
+    public FeedbackService(FeedbackRepository feedbackRepository, CustomerService customerService) {
+        this.feedbackRepository = feedbackRepository;
         this.customerService = customerService;
     }
 
-    public Feedback addFeedback(Feedback feedback) {
-        checkCustomerExists(feedback.customerId);
-        feedbackList.add(feedback);
-        return feedback;
+    @Transactional
+    public Feedback addFeedback(Feedback feedback, String customerId) {
+        feedback.setCustomer(requireFeedbackCustomer(customerId));
+        return feedbackRepository.save(feedback);
     }
 
-    public ArrayList<Feedback> getAllFeedback() {
-        return feedbackList;
+    public List<Feedback> getAllFeedback() {
+        return feedbackRepository.findAll();
     }
 
     public Feedback getFeedback(String id) {
-        return findFeedback(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Feedback " + id + " not found"));
+        return findFeedback(id).orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.NOT_FOUND, "Feedback " + id + " not found"));
     }
 
     public Optional<Feedback> findFeedback(String id) {
-        return feedbackList.stream()
-                .filter(feedback -> id != null && id.equals(feedback.id))
-                .findFirst();
+        return id == null ? Optional.empty() : feedbackRepository.findById(id);
     }
 
-    public Feedback updateFeedback(String id, Feedback updatedFeedback) {
+    @Transactional
+    public Feedback updateFeedback(String id, Feedback updated, String customerId) {
         Feedback feedback = getFeedback(id);
-
-        checkCustomerExists(updatedFeedback.customerId);
-
-        feedback.message = updatedFeedback.message;
-        feedback.customerId = updatedFeedback.customerId;
-        feedback.type = updatedFeedback.type;
-
-        return feedback;
+        feedback.setCustomer(requireFeedbackCustomer(customerId));
+        feedback.message = updated.message;
+        feedback.type = updated.type;
+        return feedbackRepository.save(feedback);
     }
 
+    @Transactional
     public Map<String, String> deleteFeedback(String id) {
-        feedbackList.remove(getFeedback(id));
-
+        feedbackRepository.delete(getFeedback(id));
         return Map.of("message", "Feedback " + id + " removed");
     }
 
-    public ArrayList<Feedback> getCustomerFeedback(String id) {
+    @Transactional(readOnly = true)
+    public List<Feedback> getCustomerFeedback(String id) {
         customerService.getCustomer(id);
-
-        ArrayList<Feedback> result = new ArrayList<>();
-
-        for (Feedback feedback : feedbackList) {
-            if (id.equals(feedback.customerId)) {
-                result.add(feedback);
-            }
-        }
-
-        return result;
+        return feedbackRepository.findByCustomer_Id(id);
     }
 
+    @Transactional
     public Map<String, String> deleteCustomer(String id) {
         customerService.getCustomer(id);
-
-        for (Feedback feedback : feedbackList) {
-            if (id.equals(feedback.customerId)) {
-                throw new ResponseStatusException(
-                        HttpStatus.CONFLICT,
-                        "Delete this customer's feedback first.");
-            }
+        if (feedbackRepository.existsByCustomer_Id(id)) {
+            throw customerHasFeedback();
         }
-
-        customerService.removeCustomer(id);
-
+        try {
+            customerService.removeCustomer(id);
+        } catch (DataIntegrityViolationException exception) {
+            throw customerHasFeedback();
+        }
         return Map.of("message", "Customer " + id + " removed");
     }
 
-    private void checkCustomerExists(String customerId) {
-        if (!customerService.customerExists(customerId)) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Cannot save feedback: customer does not exist.");
-        }
+    private Customer requireFeedbackCustomer(String customerId) {
+        return customerService.findCustomer(customerId).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "Cannot save feedback: customer does not exist."));
+    }
+
+    private ResponseStatusException customerHasFeedback() {
+        return new ResponseStatusException(HttpStatus.CONFLICT, "Delete this customer's feedback first.");
     }
 }

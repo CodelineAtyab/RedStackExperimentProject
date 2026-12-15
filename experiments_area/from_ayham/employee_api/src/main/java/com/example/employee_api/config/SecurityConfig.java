@@ -58,9 +58,14 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http.csrf(AbstractHttpConfigurer::disable);
-        http.sessionManagement(session ->
-                session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
-        http.authorizeHttpRequests(authorize -> authorize
+        http.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
+        http.authorizeHttpRequests(authorize -> authorize.requestMatchers(
+                        "/docs",
+                        "/docs/**",
+                        "/swagger-ui/**",
+                        "/v3/api-docs",
+                        "/v3/api-docs/**")
+                .permitAll()
                 .requestMatchers(HttpMethod.GET, "/feedback", "/feedbacks")
                 .hasAnyRole("ADMIN", "MAINTAINER")
                 .requestMatchers(HttpMethod.POST, "/feedback", "/feedbacks")

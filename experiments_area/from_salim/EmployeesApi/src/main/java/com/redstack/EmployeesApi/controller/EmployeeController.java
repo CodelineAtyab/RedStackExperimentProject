@@ -37,14 +37,9 @@ public class EmployeeController {
     @PostMapping
     public ResponseEntity<?> createEmployee(@RequestBody Employee employee) {
 
-        if (employee == null || employee.id == null || employee.id.isBlank()) {
-            return badRequest("Employee ID is required");
-        }
-
-        if (employee.name == null || employee.name.isBlank()) {
+        if (employee == null || employee.getName() == null || employee.getName().isBlank()) {
             return badRequest("Employee name is required");
         }
-
         Employee createdEmployee = employeeService.createEmployee(employee);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(createdEmployee);
@@ -53,7 +48,7 @@ public class EmployeeController {
     @PatchMapping("/{id}")
     public ResponseEntity<?> updateEmployee(@PathVariable String id, @RequestBody Employee updatedEmployee) {
 
-        if (updatedEmployee == null || updatedEmployee.name == null || updatedEmployee.name.isBlank()) {
+        if (updatedEmployee == null || updatedEmployee.getName() == null || updatedEmployee.getName().isBlank()) {
             return badRequest("Employee name is required");
         }
 

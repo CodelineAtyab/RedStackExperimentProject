@@ -2,6 +2,7 @@ package com.RedStack.DeskAPIs.service;
 
 import com.RedStack.DeskAPIs.model.Customer;
 import com.RedStack.DeskAPIs.model.Feedback;
+import com.RedStack.DeskAPIs.enums.FeedbackType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
@@ -24,7 +25,8 @@ class FeedbackServiceTest {
     void registerFeedback_existingCustomer_createsFeedback() {
         Feedback feedback = feedbackService.registerFeedback(
                 customer.id,
-                "Excellent service"
+                "Excellent service",
+                FeedbackType.PRAISE
         );
         assertNotNull(feedback);
         assertEquals(customer.id, feedback.customerId);
@@ -36,7 +38,8 @@ class FeedbackServiceTest {
     void registerFeedback_validInput_generatesId() {
         Feedback feedback = feedbackService.registerFeedback(
                 customer.id,
-                "Excellent service"
+                "Excellent service",
+                FeedbackType.PRAISE
         );
         assertNotNull(feedback.id);
         assertEquals("f1", feedback.id);
@@ -46,7 +49,8 @@ class FeedbackServiceTest {
     void registerFeedback_unknownCustomer_returnsNull() {
         Feedback feedback = feedbackService.registerFeedback(
                 "c999",
-                "Excellent service"
+                "Excellent service",
+                FeedbackType.PRAISE
         );
         assertNull(feedback);
         assertTrue(feedbackService.getAllFeedbacks().isEmpty());
@@ -60,8 +64,8 @@ class FeedbackServiceTest {
 
     @Test
     void getAllFeedbacks_existingFeedback_returnsAllFeedback() {
-        feedbackService.registerFeedback(customer.id, "Excellent");
-        feedbackService.registerFeedback(customer.id, "Very good");
+        feedbackService.registerFeedback(customer.id, "Excellent", FeedbackType.PRAISE);
+        feedbackService.registerFeedback(customer.id, "Very good", FeedbackType.PRAISE);
         assertEquals(2, feedbackService.getAllFeedbacks().size());
     }
 
@@ -69,7 +73,8 @@ class FeedbackServiceTest {
     void getSpecificFeedback_existingId_returnsFeedback() {
         Feedback feedback = feedbackService.registerFeedback(
                 customer.id,
-                "Excellent service"
+                "Excellent service",
+                FeedbackType.PRAISE
         );
         Feedback found = feedbackService.getSpecificFeedback(feedback.id);
         assertSame(feedback, found);

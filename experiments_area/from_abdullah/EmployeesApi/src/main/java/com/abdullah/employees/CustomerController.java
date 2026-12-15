@@ -8,9 +8,9 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 
-import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
-import java.util.UUID;
+
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -41,8 +41,8 @@ public class CustomerController {
             content = @Content(mediaType = "application/json", schema = @Schema(type = "object")))
     @GetMapping("/profile")
     public ResponseEntity<CustomerResponse> getOwnProfile(Authentication authentication) {
-        Customer customer = practiceUsers.customerIdFor(authentication.getName())
-                .flatMap(customerService::findCustomer)
+        Customer customer = practiceUsers.customerKeyFor(authentication.getName())
+                .flatMap(customerService::findPracticeCustomer)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "No customer profile is linked to this account"));
 
@@ -58,7 +58,7 @@ public class CustomerController {
         }
 
         Customer customer = new Customer();
-        customer.id = UUID.randomUUID().toString();
+
         customer.name = request.name;
 
         Customer saved = customerService.addCustomer(customer);
@@ -68,7 +68,7 @@ public class CustomerController {
     }
 
     @GetMapping
-    public ResponseEntity<ArrayList<Customer>> getAllCustomers() {
+    public ResponseEntity<List<Customer>> getAllCustomers() {
         return ResponseEntity.ok(customerService.getAllCustomers());
     }
 
