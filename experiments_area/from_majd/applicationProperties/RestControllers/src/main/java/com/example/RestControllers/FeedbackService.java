@@ -1,10 +1,9 @@
-package com.example.RestControllers;
+﻿package com.example.RestControllers;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 @Service
 public class FeedbackService {
@@ -17,15 +16,24 @@ public class FeedbackService {
     }
 
     public Optional<Feedback> getById(String id) {
-        return listOfFeedback.stream()
-                .filter(feedback -> id.equals(feedback.id))
-                .findFirst();
+       for(Feedback feedback:listOfFeedback){
+           if(feedback.id.equals((id)))
+               return Optional.of(feedback);
+       }
+
+       return Optional.empty();
     }
 
     public ArrayList<Feedback> getByCustomerId(String customerId) {
-        return listOfFeedback.stream()
-                .filter(feedback -> customerId.equals(feedback.customerId))
-                .collect(Collectors.toCollection(ArrayList::new));
+
+        ArrayList<Feedback>feedbackResult=new ArrayList<>();
+        for(Feedback feedback: listOfFeedback){
+            if(feedback.customerId.equals(customerId))
+                feedbackResult.add(feedback);
+        }
+
+        return feedbackResult;
+
     }
 
     public Optional<Feedback> add(Feedback feedback) {
@@ -53,10 +61,29 @@ public class FeedbackService {
     }
 
     public boolean delete(String id) {
-        return listOfFeedback.removeIf(feedback -> id.equals(feedback.id));
+        for(Feedback feedbacks:listOfFeedback){
+            if(feedbacks.id.equals(id)) {
+                listOfFeedback.remove(feedbacks);
+                return true;
+            }
+
+        }
+
+        return false;
     }
 
     public void deleteByCustomerId(String customerId) {
-        listOfFeedback.removeIf(feedback -> customerId.equals(feedback.customerId));
+
+        ArrayList<Feedback>listOfRemovedFeedbacks=new ArrayList<>();
+
+        for(Feedback feedbacks:listOfFeedback){
+            if(feedbacks.customerId.equals(customerId))
+                listOfRemovedFeedbacks.add(feedbacks);
+
+        }
+
+        for(Feedback feedbacks:listOfRemovedFeedbacks)
+            listOfFeedback.remove(feedbacks);
     }
+
 }

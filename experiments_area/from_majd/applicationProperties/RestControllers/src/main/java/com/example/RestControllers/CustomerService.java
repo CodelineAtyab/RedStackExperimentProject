@@ -13,14 +13,22 @@ public class CustomerService {
     }
 
     public Optional<Customer> getById(String id) {
-        return listOfCustomers.stream()
-                .filter(customer -> id.equals(customer.id))
-                .findFirst();
+        for(Customer customerData: listOfCustomers){
+            if(customerData.id.equals(id))
+                return Optional.of(customerData);
+
+        }
+
+        return Optional.empty();
     }
 
     public boolean exists(String id) {
-        return listOfCustomers.stream()
-                .anyMatch(customer -> id.equals(customer.id));
+
+        for(Customer customer:listOfCustomers){
+            if(customer.id.equals(id))
+                return true;
+        }
+        return false;
     }
 
     public Customer add(Customer customer) {
@@ -29,12 +37,29 @@ public class CustomerService {
     }
 
     public Optional<Customer> update(String id, Customer updated) {
-        Optional<Customer> found = getById(id);
-        found.ifPresent(customer -> customer.name = updated.name);
-        return found;
+      for(Customer customer:listOfCustomers){
+          if(customer.id.equals(id)) {
+              customer.name = updated.name;
+          return Optional.of(customer);
+          }
+
+
+
+      }
+
+        return Optional.empty();
+
+
     }
 
     public boolean delete(String id) {
-        return listOfCustomers.removeIf(customer -> id.equals(customer.id));
+        for(Customer customer: listOfCustomers){
+            if(customer.id.equals(id)) {
+                listOfCustomers.remove(customer);
+                return true;
+            }
+        }
+
+        return false;
     }
 }
