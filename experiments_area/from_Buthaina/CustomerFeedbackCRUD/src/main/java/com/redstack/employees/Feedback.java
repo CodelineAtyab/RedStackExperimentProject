@@ -1,4 +1,5 @@
 package com.redstack.employees;
+import com.redstack.employees.enums.FeedbackType;
 
 public class Feedback {
 
