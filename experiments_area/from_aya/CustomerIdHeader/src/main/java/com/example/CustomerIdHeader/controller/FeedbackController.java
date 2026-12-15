@@ -36,40 +36,35 @@ public class FeedbackController {
     }
 
     @PostMapping
-    public ResponseEntity<FeedbackResponse> addFeedback(
-            @RequestHeader(value = "X-Customer-Id", required = false) String customerId,
+    public ResponseEntity<FeedbackResponse> addFeedback(  // required = false--> Check the missing header ourselves.
+            @RequestHeader(value = "X-Customer-Id", required = false) String customerId,//read coustomer id --> from the header 
             @RequestBody FeedbackRequest request) {
 
         if (customerId == null || customerId.isBlank()) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(new FeedbackResponse(
-                            null, null, null, null,
-                            "X-Customer-Id header is required"));
+            return ResponseEntity.badRequest().body(//.body -->sets the response contante --> customer id requred (return feedback respons)
+                    new FeedbackResponse(null, null, null,
+                            null, "X-Customer-Id header is required"));
         }
 
-        if (request == null || request.getMessage() == null
-                || request.getMessage().isBlank()) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(new FeedbackResponse(
-                            null, null, customerId, null,
-                            "comment is required"));
+        if (request == null || request.getMessage() == null ||
+                request.getMessage().isBlank()) {
+            return ResponseEntity.badRequest().body(
+                    new FeedbackResponse(null, null, customerId,
+                            null, "comment is required"));
         }
 
         if (request.getType() == null) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(new FeedbackResponse(
-                            null, null, customerId, null,
-                            "type is required"));
+            return ResponseEntity.badRequest().body(
+                    new FeedbackResponse(null, null, customerId,
+                            null, "type is required"));
         }
 
-        FeedbackResponse feedback =
-                feedbackService.addFeedback(customerId, request);
+        FeedbackResponse feedback = feedbackService.addFeedback(customerId, request);
 
         if (feedback == null) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(new FeedbackResponse(
-                            null, null, customerId, null,
-                            "customer " + customerId + " does not exist"));
+            return ResponseEntity.badRequest().body(
+                    new FeedbackResponse(null, null, customerId,
+                            null, "customer " + customerId + " does not exist"));
         }
 
         return ResponseEntity.status(HttpStatus.CREATED).body(feedback);
