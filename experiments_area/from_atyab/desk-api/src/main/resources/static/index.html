@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Team Red Stack</title>
+    <style>
+        :root {
+            --bg: #0b0d12;
+            --surface: rgba(255, 255, 255, 0.04);
+            --surface-hover: rgba(255, 255, 255, 0.07);
+            --border: rgba(255, 255, 255, 0.09);
+            --text: #f3f4f6;
+            --muted: #8b93a7;
+            --red: #ff2d55;
+            --red-soft: #ff5c7a;
+            --amber: #ffb020;
+            --radius: 18px;
+        }
+
+        * { box-sizing: border-box; }
+
+        html, body { height: 100%; }
+
+        body {
+            margin: 0;
+            padding: 48px 24px 72px;
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+
+        /* Ambient background glow */
+        body::before,
+        body::after {
+            content: "";
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(120px);
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        body::before {
+            width: 560px;
+            height: 560px;
+            top: -220px;
+            right: -160px;
+            background: radial-gradient(circle, rgba(255, 45, 85, 0.38), transparent 70%);
+        }
+
+        body::after {
+            width: 520px;
+            height: 520px;
+            bottom: -240px;
+            left: -180px;
+            background: radial-gradient(circle, rgba(255, 176, 32, 0.18), transparent 70%);
+        }
+
+        .page {
+            max-width: 1120px;
+            margin: 0 auto;
+        }
+
+        /* ---------- Header ---------- */
+        .page-header {
+            margin-bottom: 44px;
+        }
+
+        .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            margin-bottom: 18px;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            background: var(--surface);
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        .eyebrow .dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--red);
+            box-shadow: 0 0 0 4px rgba(255, 45, 85, 0.18);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50%      { opacity: 0.55; transform: scale(0.85); }
+        }
+
+        h1 {
+            margin: 0 0 12px;
+            font-size: clamp(2rem, 5vw, 3.1rem);
+            line-height: 1.08;
+            letter-spacing: -0.03em;
+            font-weight: 800;
+        }
+
+        h1 .accent {
+            background: linear-gradient(100deg, var(--red) 0%, var(--red-soft) 45%, var(--amber) 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            max-width: 60ch;
+            margin: 0;
+            font-size: 15px;
+            line-height: 1.65;
+            color: var(--muted);
+        }
+
+        /* ---------- Section bar ---------- */
+        .section-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin: 0 0 22px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .section-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 0;
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+        }
+
+        .section-title::before {
+            content: "";
+            width: 4px;
+            height: 18px;
+            border-radius: 4px;
+            background: linear-gradient(180deg, var(--red), var(--amber));
+        }
+
+        .count {
+            padding: 4px 11px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--muted);
+        }
+
+        /* ---------- Grid ---------- */
+        .customer-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(268px, 1fr));
+            gap: 20px;
+        }
+
+        /* ---------- Card ---------- */
+        .customer-card {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            padding: 22px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            background:
+                linear-gradient(160deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.015)),
+                var(--bg);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+            overflow: hidden;
+            transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+            animation: rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        .customer-card::before {
+            content: "";
+            position: absolute;
+            inset: 0 0 auto;
+            height: 3px;
+            background: linear-gradient(90deg, var(--red), var(--red-soft), var(--amber));
+            opacity: 0.75;
+        }
+
+        .customer-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(255, 45, 85, 0.45);
+            box-shadow: 0 20px 44px rgba(255, 45, 85, 0.16), 0 12px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        @keyframes rise {
+            from { opacity: 0; transform: translateY(14px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .card-top {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .avatar {
+            display: grid;
+            place-items: center;
+            flex: 0 0 auto;
+            width: 52px;
+            height: 52px;
+            border-radius: 15px;
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: 0.03em;
+            color: #fff;
+            background: linear-gradient(140deg, var(--red), #b8153a);
+            box-shadow: 0 8px 20px rgba(255, 45, 85, 0.32);
+        }
+
+        .card-name {
+            margin: 0;
+            font-size: 17px;
+            font-weight: 700;
+            line-height: 1.3;
+            word-break: break-word;
+        }
+
+        .card-meta {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 5px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        .card-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-top: auto;
+            padding-top: 14px;
+            border-top: 1px solid var(--border);
+        }
+
+        .id-chip {
+            padding: 5px 10px;
+            border-radius: 8px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 12px;
+            color: var(--red-soft);
+            background: rgba(255, 45, 85, 0.1);
+            border: 1px solid rgba(255, 45, 85, 0.22);
+        }
+
+        .status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: #3ddc97;
+        }
+
+        .status::before {
+            content: "";
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: currentColor;
+            box-shadow: 0 0 0 3px rgba(61, 220, 151, 0.15);
+        }
+
+        /* ---------- States ---------- */
+        .state {
+            grid-column: 1 / -1;
+            padding: 56px 24px;
+            border: 1px dashed var(--border);
+            border-radius: var(--radius);
+            background: var(--surface);
+            text-align: center;
+        }
+
+        .state-title {
+            margin: 0 0 8px;
+            font-size: 17px;
+            font-weight: 700;
+        }
+
+        .state-text {
+            margin: 0;
+            font-size: 14px;
+            color: var(--muted);
+        }
+
+        .state.error {
+            border-color: rgba(255, 45, 85, 0.35);
+            background: rgba(255, 45, 85, 0.06);
+        }
+
+        .state.error .state-title { color: var(--red-soft); }
+
+        .skeleton {
+            height: 132px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            background: linear-gradient(100deg, rgba(255, 255, 255, 0.04) 30%, rgba(255, 255, 255, 0.09) 50%, rgba(255, 255, 255, 0.04) 70%);
+            background-size: 220% 100%;
+            animation: shimmer 1.4s ease-in-out infinite;
+        }
+
+        @keyframes shimmer {
+            from { background-position: 180% 0; }
+            to   { background-position: -60% 0; }
+        }
+
+        /* ---------- Expandable feedback ---------- */
+        .customer-grid { align-items: start; }
+
+        .customer-card { cursor: pointer; user-select: none; }
+
+        .customer-card:focus-visible {
+            outline: 2px solid var(--red-soft);
+            outline-offset: 3px;
+        }
+
+        .customer-card.is-open {
+            border-color: rgba(255, 45, 85, 0.45);
+        }
+
+        .footer-right {
+            display: inline-flex;
+            align-items: center;
+            flex: 0 0 auto;
+            gap: 12px;
+            padding-right: 4px;
+        }
+
+        .card-footer .id-chip {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .feedback-count { white-space: nowrap; }
+
+        .feedback-count {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        .chevron {
+            width: 10px;
+            height: 10px;
+            border-right: 2px solid currentColor;
+            border-bottom: 2px solid currentColor;
+            transform: translateY(-2px) rotate(45deg);
+            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .customer-card.is-open .chevron {
+            transform: translateY(2px) rotate(225deg);
+            color: var(--red-soft);
+        }
+
+        /* grid-template-rows 0fr -> 1fr animates to the content's natural height */
+        .feedback-panel {
+            display: grid;
+            grid-template-rows: 0fr;
+            margin-top: -18px;            /* cancel the card gap while collapsed */
+            opacity: 0;
+            transition:
+                grid-template-rows 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+                margin-top 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+                opacity 0.3s ease;
+        }
+
+        .customer-card.is-open .feedback-panel {
+            grid-template-rows: 1fr;
+            margin-top: 0;
+            opacity: 1;
+        }
+
+        .feedback-panel-inner { overflow: hidden; min-height: 0; }
+
+        .feedback-list {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin: 0;
+            padding: 0 4px 0 0;
+            list-style: none;
+            cursor: default;
+            user-select: text;
+        }
+
+        .feedback-list.scrollable {
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(255, 45, 85, 0.45) transparent;
+        }
+
+        .feedback-item {
+            padding: 12px 14px;
+            border: 1px solid var(--border);
+            border-left: 3px solid var(--type-color, var(--muted));
+            border-radius: 12px;
+            background: var(--surface);
+            transform: translateY(-6px);
+            opacity: 0;
+            transition: transform 0.35s ease, opacity 0.35s ease;
+        }
+
+        .customer-card.is-open .feedback-item {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        .feedback-item.PRAISE     { --type-color: #3ddc97; }
+        .feedback-item.COMPLAIN   { --type-color: var(--red); }
+        .feedback-item.SUGGESTION { --type-color: var(--amber); }
+
+        .feedback-type {
+            display: inline-block;
+            margin-bottom: 6px;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--type-color, var(--muted));
+        }
+
+        .feedback-comment {
+            margin: 0;
+            font-size: 14px;
+            line-height: 1.5;
+            word-break: break-word;
+        }
+
+        .feedback-empty {
+            margin: 0;
+            padding: 14px;
+            border: 1px dashed var(--border);
+            border-radius: 12px;
+            font-size: 13px;
+            text-align: center;
+            color: var(--muted);
+        }
+
+        /* Cards that already played their entry animation must not replay it when re-ordered */
+        .customer-card.settled { animation: none; }
+
+        @keyframes flash {
+            0%   { background: rgba(255, 176, 32, 0.22); }
+            100% { background: var(--surface); }
+        }
+
+        .feedback-item.is-new { animation: flash 1.6s ease-out; }
+
+        .section-bar-right {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .sync {
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .sync.offline { color: var(--red-soft); }
+
+        /* ---------- Feedback form ---------- */
+        .feedback-section { margin-bottom: 48px; }
+
+        .feedback-form {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            padding: 22px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            background:
+                linear-gradient(160deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.015)),
+                var(--bg);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .field.full { grid-column: 1 / -1; }
+
+        .field label {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        .feedback-form select,
+        .feedback-form textarea {
+            width: 100%;
+            padding: 11px 14px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text);
+            font: inherit;
+            font-size: 14px;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .feedback-form select {
+            appearance: none;
+            padding-right: 40px;
+            cursor: pointer;
+            background-image:
+                linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+                linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+            background-position: calc(100% - 20px) 50%, calc(100% - 15px) 50%;
+            background-size: 5px 5px;
+            background-repeat: no-repeat;
+        }
+
+        .feedback-form select option { background: #161922; color: var(--text); }
+
+        .feedback-form textarea {
+            min-height: 110px;
+            max-height: 220px;
+            resize: vertical;
+            overflow-y: auto;
+            line-height: 1.5;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(255, 45, 85, 0.45) transparent;
+        }
+
+        .feedback-form select:focus,
+        .feedback-form textarea:focus {
+            outline: none;
+            border-color: rgba(255, 45, 85, 0.55);
+            box-shadow: 0 0 0 3px rgba(255, 45, 85, 0.15);
+        }
+
+        .form-actions {
+            grid-column: 1 / -1;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .form-message {
+            margin: 0;
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        .form-message.success { color: #3ddc97; }
+        .form-message.error   { color: var(--red-soft); }
+
+        .submit-btn {
+            padding: 12px 22px;
+            border: 0;
+            border-radius: 12px;
+            background: linear-gradient(120deg, var(--red), #d81b48);
+            color: #fff;
+            font: inherit;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(255, 45, 85, 0.3);
+            transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+        }
+
+        .submit-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 26px rgba(255, 45, 85, 0.38);
+        }
+
+        .submit-btn:focus-visible { outline: 2px solid var(--red-soft); outline-offset: 3px; }
+
+        .submit-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation: none !important; transition: none !important; }
+        }
+
+        @media (max-width: 520px) {
+            body { padding: 32px 16px 56px; }
+            .customer-grid { grid-template-columns: 1fr; }
+            .feedback-form { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <header class="page-header">
+            <span class="eyebrow"><span class="dot"></span> Live Dashboard</span>
+            <h1>Hello <span class="accent">Team Red Stack</span></h1>
+            <p class="subtitle">
+                This is your dashboard — served by Spring Boot and rendered by Chrome Client.
+                Customer records are fetched live from <code>GET /customers</code> and
+                <code>GET /feedbacks</code> every 3 seconds — click a customer to see their feedback.
+            </p>
+        </header>
+
+        <section class="feedback-section">
+            <div class="section-bar">
+                <h2 class="section-title">Submit feedback</h2>
+            </div>
+
+            <form class="feedback-form" id="feedbackForm" novalidate>
+                <div class="field">
+                    <label for="feedbackCustomer">Customer</label>
+                    <select id="feedbackCustomer" name="belongsToId" required>
+                        <option value="" disabled selected>Loading customers…</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="feedbackType">Type</label>
+                    <select id="feedbackType" name="type" required>
+                        <option value="PRAISE">Praise</option>
+                        <option value="COMPLAIN">Complaint</option>
+                        <option value="SUGGESTION">Suggestion</option>
+                    </select>
+                </div>
+
+                <div class="field full">
+                    <label for="feedbackComment">Comment</label>
+                    <textarea id="feedbackComment" name="comment" placeholder="What did the customer say?" required></textarea>
+                </div>
+
+                <div class="form-actions">
+                    <p class="form-message" id="formMessage" role="status" aria-live="polite">Tip: Ctrl + Enter posts the feedback.</p>
+                    <button type="submit" class="submit-btn" id="submitFeedback">Post feedback</button>
+                </div>
+            </form>
+        </section>
+
+        <div class="section-bar">
+            <h2 class="section-title">Customers</h2>
+            <span class="section-bar-right">
+                <span class="sync" id="syncStatus"></span>
+                <span class="count" id="customerCount">Loading…</span>
+            </span>
+        </div>
+
+        <div class="customer-grid" id="listOfCustomers">
+            <div class="skeleton"></div>
+            <div class="skeleton"></div>
+            <div class="skeleton"></div>
+        </div>
+    </div>
+
+    <script>
+        const API = "http://localhost:80";
+        const POLL_MS = 3000;
+
+        const grid = document.getElementById("listOfCustomers");
+        const countBadge = document.getElementById("customerCount");
+        const syncStatus = document.getElementById("syncStatus");
+
+        const form = document.getElementById("feedbackForm");
+        const customerSelect = document.getElementById("feedbackCustomer");
+        const typeSelect = document.getElementById("feedbackType");
+        const commentInput = document.getElementById("feedbackComment");
+        const submitButton = document.getElementById("submitFeedback");
+        const formMessage = document.getElementById("formMessage");
+
+        // customer id -> rendered card; lets each poll update only what changed
+        const cardsById = new Map();
+        let hasRenderedOnce = false;
+        let lastCustomersSignature = "";
+
+        const initialsOf = (name) => {
+            const parts = String(name || "?").trim().split(/\s+/).filter(Boolean);
+            if (parts.length === 0) return "?";
+            if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+            return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+        };
+
+        const showState = (kind, title, text) => {
+            const box = document.createElement("div");
+            box.className = `state ${kind || ""}`.trim();
+
+            const heading = document.createElement("p");
+            heading.className = "state-title";
+            heading.textContent = title;
+
+            const message = document.createElement("p");
+            message.className = "state-text";
+            message.textContent = text;
+
+            box.append(heading, message);
+            cardsById.clear();
+            grid.replaceChildren(box);
+        };
+
+        // ---------- Card ----------
+        // feedbacks: array, or null when GET /feedbacks failed
+        // previousCount: how many feedbacks this card showed before (to flash the new ones)
+        const buildCustomerCard = (customer, feedbacks, previousCount = null) => {
+            const card = document.createElement("article");
+            card.className = "customer-card";
+            card.dataset.customerId = customer.id;
+            card.dataset.count = feedbacks === null ? "" : String(feedbacks.length);
+            card.addEventListener("animationend", () => card.classList.add("settled"), { once: true });
+
+            const top = document.createElement("div");
+            top.className = "card-top";
+
+            const avatar = document.createElement("div");
+            avatar.className = "avatar";
+            avatar.textContent = initialsOf(customer.name);
+
+            const identity = document.createElement("div");
+
+            const name = document.createElement("h3");
+            name.className = "card-name";
+            name.textContent = customer.name;
+
+            const meta = document.createElement("div");
+            meta.className = "card-meta";
+            meta.textContent = "Customer";
+
+            identity.append(name, meta);
+            top.append(avatar, identity);
+
+            const footer = document.createElement("div");
+            footer.className = "card-footer";
+
+            const idChip = document.createElement("span");
+            idChip.className = "id-chip";
+            idChip.textContent = `#${customer.id}`;
+            idChip.title = customer.id; // full id on hover, since the chip truncates
+
+            const status = document.createElement("span");
+            status.className = "status";
+            status.textContent = "Active";
+
+            const feedbackCount = document.createElement("span");
+            feedbackCount.className = "feedback-count";
+            feedbackCount.textContent = feedbacks === null
+                ? "Feedback n/a"
+                : `${feedbacks.length} ${feedbacks.length === 1 ? "feedback" : "feedbacks"}`;
+
+            const chevron = document.createElement("span");
+            chevron.className = "chevron";
+            feedbackCount.append(chevron);
+
+            const footerRight = document.createElement("span");
+            footerRight.className = "footer-right";
+            footerRight.append(status, feedbackCount);
+
+            footer.append(idChip, footerRight);
+
+            const panel = buildFeedbackPanel(feedbacks, previousCount);
+
+            card.append(top, footer, panel);
+
+            // Click / keyboard toggling
+            card.tabIndex = 0;
+            card.setAttribute("role", "button");
+            card.setAttribute("aria-expanded", "false");
+
+            const toggle = () => {
+                const open = card.classList.toggle("is-open");
+                card.setAttribute("aria-expanded", String(open));
+                if (open) limitToFiveVisible(panel.querySelector(".feedback-list"));
+            };
+
+            card.addEventListener("click", (event) => {
+                // Don't collapse while the user is selecting text or scrolling inside the list
+                if (event.target.closest(".feedback-list")) return;
+                toggle();
+            });
+            card.addEventListener("keydown", (event) => {
+                if (event.target !== card) return;
+                if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    toggle();
+                }
+            });
+
+            return card;
+        };
+
+        const buildFeedbackPanel = (feedbacks, previousCount) => {
+            const panel = document.createElement("div");
+            panel.className = "feedback-panel";
+
+            const inner = document.createElement("div");
+            inner.className = "feedback-panel-inner";
+
+            if (feedbacks === null || feedbacks.length === 0) {
+                const empty = document.createElement("p");
+                empty.className = "feedback-empty";
+                empty.textContent = feedbacks === null
+                    ? "Could not load feedback from GET /feedbacks."
+                    : "No feedback from this customer yet.";
+                inner.append(empty);
+            } else {
+                const list = document.createElement("ul");
+                list.className = "feedback-list";
+
+                feedbacks.forEach((feedback, i) => {
+                    const item = document.createElement("li");
+                    item.className = `feedback-item ${feedback.type || ""}`.trim();
+                    item.style.transitionDelay = `${Math.min(i * 50, 250)}ms`;
+                    if (previousCount !== null && i >= previousCount) item.classList.add("is-new");
+
+                    const type = document.createElement("span");
+                    type.className = "feedback-type";
+                    type.textContent = feedback.type || "Feedback";
+
+                    const comment = document.createElement("p");
+                    comment.className = "feedback-comment";
+                    comment.textContent = feedback.comment;
+
+                    item.append(type, comment);
+                    list.append(item);
+                });
+
+                inner.append(list);
+            }
+
+            panel.append(inner);
+            return panel;
+        };
+
+        // More than 5 feedbacks: cap the list at the height of the first 5 and scroll the rest
+        const limitToFiveVisible = (list) => {
+            if (!list || list.children.length <= 5) return;
+            const fifth = list.children[4];
+            list.style.maxHeight = `${fifth.offsetTop + fifth.offsetHeight}px`;
+            list.classList.add("scrollable");
+        };
+
+        // ---------- Rendering (keyed, so polling doesn't reset the UI) ----------
+        const groupFeedbacks = (feedbacks) => {
+            if (!Array.isArray(feedbacks)) return null;
+            const byCustomer = new Map();
+            feedbacks.forEach((feedback) => {
+                const list = byCustomer.get(feedback.belongsToId) || [];
+                list.push(feedback);
+                byCustomer.set(feedback.belongsToId, list);
+            });
+            return byCustomer;
+        };
+
+        const renderCustomers = (customers, feedbacksByCustomer) => {
+            if (customers.length === 0) {
+                countBadge.textContent = "0 customers";
+                if (!grid.querySelector(".state")) {
+                    showState("", "No customers yet", "Register a customer with POST /customers and it will appear here.");
+                }
+                return;
+            }
+
+            countBadge.textContent = `${customers.length} ${customers.length === 1 ? "customer" : "customers"}`;
+
+            // Drop skeletons / empty / error boxes
+            grid.querySelectorAll(":scope > :not(.customer-card)").forEach((el) => el.remove());
+
+            const seen = new Set();
+
+            customers.forEach((customer, index) => {
+                seen.add(customer.id);
+                const feedbacks = feedbacksByCustomer === null ? null : (feedbacksByCustomer.get(customer.id) || []);
+                const signature = JSON.stringify([customer.name, feedbacks]);
+
+                let card = cardsById.get(customer.id);
+
+                if (!card || card.dataset.signature !== signature) {
+                    const previous = card;
+                    const previousCount = previous && previous.dataset.count !== "" ? Number(previous.dataset.count) : null;
+
+                    card = buildCustomerCard(customer, feedbacks, previous ? previousCount : null);
+                    card.dataset.signature = signature;
+
+                    if (!hasRenderedOnce) {
+                        card.style.animationDelay = `${Math.min(index * 60, 480)}ms`;
+                    }
+
+                    if (previous) {
+                        // Replacing an existing card: no entry animation, keep it open and keep its scroll position
+                        card.classList.add("settled");
+                        const wasOpen = previous.classList.contains("is-open");
+                        const oldList = previous.querySelector(".feedback-list");
+                        const oldScroll = oldList ? oldList.scrollTop : 0;
+
+                        if (wasOpen) {
+                            card.classList.add("is-open");
+                            card.setAttribute("aria-expanded", "true");
+                        }
+                        previous.replaceWith(card);
+
+                        if (wasOpen) {
+                            const newList = card.querySelector(".feedback-list");
+                            limitToFiveVisible(newList);
+                            if (newList) newList.scrollTop = oldScroll;
+                        }
+                        if (document.activeElement === previous) card.focus();
+                    }
+
+                    cardsById.set(customer.id, card);
+                }
+
+                // Put the card at the right position without touching cards that are already there
+                if (grid.children[index] !== card) {
+                    grid.insertBefore(card, grid.children[index] || null);
+                }
+            });
+
+            // Remove customers that no longer exist
+            for (const [id, card] of cardsById) {
+                if (!seen.has(id)) {
+                    card.remove();
+                    cardsById.delete(id);
+                }
+            }
+
+            hasRenderedOnce = true;
+        };
+
+        const renderCustomerOptions = (customers) => {
+            const signature = JSON.stringify(customers.map((c) => [c.id, c.name]));
+            if (signature === lastCustomersSignature) return;
+            lastCustomersSignature = signature;
+
+            const selected = customerSelect.value;
+
+            const placeholder = document.createElement("option");
+            placeholder.value = "";
+            placeholder.disabled = true;
+            placeholder.textContent = customers.length === 0 ? "No customers yet" : "Select a customer…";
+
+            const options = customers.map((customer) => {
+                const option = document.createElement("option");
+                option.value = customer.id;
+                option.textContent = customer.name;
+                return option;
+            });
+
+            customerSelect.replaceChildren(placeholder, ...options);
+            // Keep the user's choice if that customer still exists
+            customerSelect.value = customers.some((c) => c.id === selected) ? selected : "";
+        };
+
+        // ---------- Polling ----------
+        const getJSON = (url) =>
+            fetch(url, { method: "GET" }).then((response) => {
+                if (!response.ok) {
+                    throw new Error(`Request to ${url} failed with status ${response.status}`);
+                }
+                return response.json();
+            });
+
+        let refreshing = false;
+
+        const refresh = async () => {
+            if (refreshing) return; // skip if the previous poll is still running
+            refreshing = true;
+
+            // Feedback failing shouldn't stop customers from rendering
+            const feedbacksRequest = getJSON(`${API}/feedbacks`).catch((error) => {
+                console.error(error);
+                return null;
+            });
+
+            try {
+                const [customers, feedbacks] = await Promise.all([getJSON(`${API}/customers`), feedbacksRequest]);
+                const list = Array.isArray(customers) ? customers : [];
+
+                renderCustomers(list, groupFeedbacks(feedbacks));
+                renderCustomerOptions(list);
+
+                syncStatus.classList.remove("offline");
+                syncStatus.textContent = `Synced ${new Date().toLocaleTimeString()}`;
+            } catch (error) {
+                console.error(error);
+                syncStatus.classList.add("offline");
+                syncStatus.textContent = "Offline — retrying…";
+
+                // Only replace the grid on the very first load; later failures keep the last good data
+                if (!hasRenderedOnce) {
+                    countBadge.textContent = "Unavailable";
+                    showState("error", "Could not load customers", "Make sure the Spring Boot app is running on localhost:80 — this page retries every 3 seconds.");
+                }
+            } finally {
+                refreshing = false;
+            }
+        };
+
+        refresh();
+        setInterval(() => {
+            if (!document.hidden) refresh();
+        }, POLL_MS);
+        document.addEventListener("visibilitychange", () => {
+            if (!document.hidden) refresh();
+        });
+
+        // ---------- Submit feedback (POST /feedbacks) ----------
+        const setFormMessage = (kind, text) => {
+            formMessage.className = `form-message ${kind || ""}`.trim();
+            formMessage.textContent = text;
+        };
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+
+            const body = {
+                comment: commentInput.value.trim(),
+                type: typeSelect.value,
+                belongsToId: customerSelect.value,
+            };
+
+            if (!body.belongsToId) {
+                setFormMessage("error", "Pick a customer first.");
+                customerSelect.focus();
+                return;
+            }
+            if (!body.comment) {
+                setFormMessage("error", "Write a comment before posting.");
+                commentInput.focus();
+                return;
+            }
+
+            submitButton.disabled = true;
+            submitButton.textContent = "Posting…";
+
+            try {
+                const response = await fetch(`${API}/feedbacks`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(body),
+                });
+                if (!response.ok) {
+                    throw new Error(`POST /feedbacks failed with status ${response.status}`);
+                }
+
+                const customerName = customerSelect.selectedOptions[0]?.textContent || "the customer";
+                setFormMessage("success", `Feedback posted for ${customerName}.`);
+                commentInput.value = "";
+
+                await refresh(); // show it right away instead of waiting for the next poll
+            } catch (error) {
+                console.error(error);
+                setFormMessage("error", "Could not post feedback. Is the Spring Boot app running?");
+            } finally {
+                submitButton.disabled = false;
+                submitButton.textContent = "Post feedback";
+            }
+        });
+
+        commentInput.addEventListener("keydown", (event) => {
+            if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+                event.preventDefault();
+                form.requestSubmit();
+            }
+        });
+    </script>
+</body>
+</html>

@@ -2,10 +2,13 @@ name: PR Issue Link
 
 # Reads the issue number from the branch name prefix (feature/<ticket-id>-...; anything after that is free-form),
 # adds "Closes #<id>" to the PR body and prefixes the title with "#<id>".
-# pull_request_target is used so it also works for PRs from forks; this workflow
-# never checks out or runs PR code, and PR data is only passed through env vars.
+# Uses pull_request (not pull_request_target): since Dec 2026 GitHub blocks
+# pull_request_target on public repos by default. PRs from branches in this repo
+# get the write token requested below; PRs from forks get a read-only token, so
+# the update step is skipped for them. This workflow never checks out or runs PR
+# code, and PR data is only passed through env vars.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, reopened, synchronize]
 
 permissions:
@@ -22,6 +25,8 @@ jobs:
     name: Link issue from branch name
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # Fork PRs only get a read-only token, which cannot edit the PR.
+    if: github.event.pull_request.head.repo.full_name == github.repository
     steps:
       - name: Add issue number to PR
         uses: actions/github-script@v7
