@@ -22,8 +22,7 @@ public class CustomerController {
 
         Customer newCustomer = customerService.addCustomer(customer);
 
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(newCustomer);
+        return ResponseEntity.status(HttpStatus.CREATED).body(newCustomer);
     }
 
     @GetMapping
