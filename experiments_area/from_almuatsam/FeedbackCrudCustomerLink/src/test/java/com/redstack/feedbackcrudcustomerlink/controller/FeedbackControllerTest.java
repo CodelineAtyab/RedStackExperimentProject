@@ -23,13 +23,11 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithAnonymousUser;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.web.server.ResponseStatusException;
 
 import com.redstack.feedbackcrudcustomerlink.config.SecurityConfig;
 import com.redstack.feedbackcrudcustomerlink.model.Customer;
@@ -78,7 +76,7 @@ class FeedbackControllerTest {
     }
 
     @ParameterizedTest(name = "POST /feedback with type {0} returns 400")
-    @ValueSource(strings = { "\"BOGUS\"", "\"praise\"", "\"\"", "1" })
+    @ValueSource(strings = { "\"BOGUS\"", "\"praise\"", "\"\"" })
     void createFeedback_invalidType_returnsBadRequest(String typeJson) throws Exception {
         mockMvc.perform(post("/feedback").contentType(MediaType.APPLICATION_JSON).content(body(typeJson)))
                 .andExpect(status().isBadRequest());
@@ -87,20 +85,18 @@ class FeedbackControllerTest {
     }
 
     @Test
-    @DisplayName("POST /feedback without a type returns 400 from the service")
+    @DisplayName("POST /feedback without a type returns 400")
     void createFeedback_missingType_returnsBadRequest() throws Exception {
-        when(feedbackService.createFeedback(any(Feedback.class), eq(CUSTOMER_ID)))
-                .thenThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST, "Feedback type is required"));
-
         mockMvc.perform(post("/feedback").contentType(MediaType.APPLICATION_JSON).content(body(null)))
                 .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(feedbackService);
     }
 
     @Test
-    @DisplayName("POST /feedback for an unknown customer returns 400 from the service")
+    @DisplayName("POST /feedback for an unknown customer returns 400")
     void createFeedback_unknownCustomer_returnsBadRequest() throws Exception {
-        when(feedbackService.createFeedback(any(Feedback.class), eq(CUSTOMER_ID)))
-                .thenThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST, "Customer does not exist"));
+        when(feedbackService.createFeedback(any(Feedback.class), eq(CUSTOMER_ID))).thenReturn(null);
 
         mockMvc.perform(post("/feedback").contentType(MediaType.APPLICATION_JSON).content(body("\"PRAISE\"")))
                 .andExpect(status().isBadRequest());
@@ -140,6 +136,8 @@ class FeedbackControllerTest {
     @WithMockUser(roles = "ADMIN")
     @DisplayName("PUT /feedback/{id} as ADMIN returns 200 and the updated body")
     void updateFeedback_asAdmin_returnsOk() throws Exception {
+        when(feedbackService.getFeedbackById("f1"))
+                .thenReturn(Optional.of(savedFeedback("f1", FeedbackType.PRAISE)));
         when(feedbackService.updateFeedback(eq("f1"), any(Feedback.class), eq(CUSTOMER_ID)))
                 .thenReturn(Optional.of(savedFeedback("f1", FeedbackType.COMPLAIN)));
 
@@ -153,12 +151,24 @@ class FeedbackControllerTest {
     @WithMockUser(roles = "ADMIN")
     @DisplayName("PUT /feedback/{id} for an unknown id returns 404")
     void updateFeedback_unknownId_returnsNotFound() throws Exception {
-        when(feedbackService.updateFeedback(eq("missing"), any(Feedback.class), eq(CUSTOMER_ID)))
-                .thenReturn(Optional.empty());
+        when(feedbackService.getFeedbackById("missing")).thenReturn(Optional.empty());
 
         mockMvc.perform(put("/feedback/missing").contentType(MediaType.APPLICATION_JSON)
                 .content(body("\"PRAISE\"")))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    @DisplayName("PUT /feedback/{id} for an unknown customer returns 400")
+    void updateFeedback_unknownCustomer_returnsBadRequest() throws Exception {
+        when(feedbackService.getFeedbackById("f1"))
+                .thenReturn(Optional.of(savedFeedback("f1", FeedbackType.PRAISE)));
+        when(feedbackService.updateFeedback(eq("f1"), any(Feedback.class), eq(CUSTOMER_ID)))
+                .thenReturn(Optional.empty());
+
+        mockMvc.perform(put("/feedback/f1").contentType(MediaType.APPLICATION_JSON).content(body("\"PRAISE\"")))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

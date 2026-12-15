@@ -3,13 +3,10 @@ package com.redstack.feedbackcrudcustomerlink.service;
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import com.redstack.feedbackcrudcustomerlink.model.Customer;
 import com.redstack.feedbackcrudcustomerlink.model.Feedback;
-import com.redstack.feedbackcrudcustomerlink.model.FeedbackType;
 import com.redstack.feedbackcrudcustomerlink.repository.CustomerRepository;
 import com.redstack.feedbackcrudcustomerlink.repository.FeedbackRepository;
 
@@ -34,14 +31,16 @@ public class FeedbackService {
 
     public List<Feedback> getFeedbackByCustomerId(String customerId) {
         if (!customerRepository.existsById(customerId)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Customer not found: id=" + customerId);
+            return null;
         }
         return feedbackRepository.findByCustomer_Id(customerId);
     }
 
     public Feedback createFeedback(Feedback feedback, String customerId) {
-        Customer customer = requireExistingCustomer(customerId);
-        requireType(feedback.type);
+        Customer customer = findCustomer(customerId);
+        if (customer == null) {
+            return null;
+        }
         feedback.customer = customer;
         return feedbackRepository.save(feedback);
     }
@@ -51,8 +50,10 @@ public class FeedbackService {
         if (existing.isEmpty()) {
             return Optional.empty();
         }
-        Customer customer = requireExistingCustomer(customerId);
-        requireType(request.type);
+        Customer customer = findCustomer(customerId);
+        if (customer == null) {
+            return Optional.empty();
+        }
         Feedback feedback = existing.get();
         feedback.message = request.message;
         feedback.customer = customer;
@@ -72,19 +73,10 @@ public class FeedbackService {
         feedbackRepository.deleteAll();
     }
 
-    private void requireType(FeedbackType type) {
-        if (type == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Feedback type is required: PRAISE, COMPLAIN or SUGGESTION");
-        }
-    }
-
-    private Customer requireExistingCustomer(String customerId) {
+    private Customer findCustomer(String customerId) {
         if (customerId == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Customer id is required");
+            return null;
         }
-        return customerRepository.findById(customerId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                        "Customer does not exist: customerId=" + customerId));
+        return customerRepository.findById(customerId).orElse(null);
     }
 }

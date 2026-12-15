@@ -42,25 +42,37 @@ public class FeedbackController {
     }
 
     @PostMapping("/feedback")
-    public ResponseEntity<FeedbackResponse> createFeedback(@RequestBody FeedbackRequest request) {
+    public ResponseEntity<?> createFeedback(@RequestBody FeedbackRequest request) {
+        if (request.getType() == null) {
+            return ResponseEntity.badRequest().body("Feedback type is required: PRAISE, COMPLAIN or SUGGESTION");
+        }
         Feedback feedback = new Feedback();
         feedback.message = request.getMessage();
         feedback.type = request.getType();
         Feedback created = feedbackService.createFeedback(feedback, request.getCustomerId());
+        if (created == null) {
+            return ResponseEntity.badRequest().body("Customer does not exist: customerId=" + request.getCustomerId());
+        }
         return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(created, "Feedback created"));
     }
 
     @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/feedback/{id}")
     public ResponseEntity<?> updateFeedback(@PathVariable String id, @RequestBody FeedbackRequest request) {
+        if (feedbackService.getFeedbackById(id).isEmpty()) {
+            return feedbackNotFound(id);
+        }
+        if (request.getType() == null) {
+            return ResponseEntity.badRequest().body("Feedback type is required: PRAISE, COMPLAIN or SUGGESTION");
+        }
         Feedback feedback = new Feedback();
         feedback.message = request.getMessage();
         feedback.type = request.getType();
         Optional<Feedback> updated = feedbackService.updateFeedback(id, feedback, request.getCustomerId());
-        if (updated.isPresent()) {
-            return ResponseEntity.ok(toResponse(updated.get(), "Feedback updated"));
+        if (updated.isEmpty()) {
+            return ResponseEntity.badRequest().body("Customer does not exist: customerId=" + request.getCustomerId());
         }
-        return feedbackNotFound(id);
+        return ResponseEntity.ok(toResponse(updated.get(), "Feedback updated"));
     }
 
     @DeleteMapping("/feedback/{id}")
@@ -81,7 +93,11 @@ public class FeedbackController {
     @PreAuthorize("hasAnyRole('ADMIN', 'MAINTAINER')")
     @GetMapping("/customers/{id}/feedback")
     public ResponseEntity<?> getFeedbackByCustomer(@PathVariable String id) {
-        return ResponseEntity.ok(feedbackService.getFeedbackByCustomerId(id));
+        List<Feedback> feedbackList = feedbackService.getFeedbackByCustomerId(id);
+        if (feedbackList == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Customer not found: id=" + id);
+        }
+        return ResponseEntity.ok(feedbackList);
     }
 
     private FeedbackResponse toResponse(Feedback feedback, String messageType) {

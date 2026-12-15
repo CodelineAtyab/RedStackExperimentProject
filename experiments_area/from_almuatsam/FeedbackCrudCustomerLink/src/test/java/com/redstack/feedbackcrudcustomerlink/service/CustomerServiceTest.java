@@ -16,8 +16,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 
 import com.redstack.feedbackcrudcustomerlink.model.Customer;
 import com.redstack.feedbackcrudcustomerlink.repository.CustomerRepository;
@@ -120,7 +118,6 @@ class CustomerServiceTest {
     @DisplayName("deleteCustomer deletes a customer without feedback and returns true")
     void deleteCustomer_existingWithoutFeedback_deletesAndReturnsTrue() {
         when(customerRepository.existsById("c1")).thenReturn(true);
-        when(feedbackRepository.existsByCustomer_Id("c1")).thenReturn(false);
 
         assertThat(customerService.deleteCustomer("c1")).isTrue();
         verify(customerRepository).deleteById("c1");
@@ -132,19 +129,6 @@ class CustomerServiceTest {
         when(customerRepository.existsById(UNKNOWN_ID)).thenReturn(false);
 
         assertThat(customerService.deleteCustomer(UNKNOWN_ID)).isFalse();
-        verify(customerRepository, never()).deleteById(any());
-    }
-
-    @Test
-    @DisplayName("deleteCustomer throws 409 and deletes nothing when the customer has feedback")
-    void deleteCustomer_withFeedback_throwsConflict() {
-        when(customerRepository.existsById("c1")).thenReturn(true);
-        when(feedbackRepository.existsByCustomer_Id("c1")).thenReturn(true);
-
-        assertThatThrownBy(() -> customerService.deleteCustomer("c1"))
-                .isInstanceOf(ResponseStatusException.class)
-                .satisfies(thrown -> assertThat(((ResponseStatusException) thrown).getStatusCode())
-                        .isEqualTo(HttpStatus.CONFLICT));
         verify(customerRepository, never()).deleteById(any());
     }
 

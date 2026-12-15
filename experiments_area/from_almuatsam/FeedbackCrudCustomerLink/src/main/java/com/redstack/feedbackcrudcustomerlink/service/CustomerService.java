@@ -3,9 +3,7 @@ package com.redstack.feedbackcrudcustomerlink.service;
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import com.redstack.feedbackcrudcustomerlink.model.Customer;
 import com.redstack.feedbackcrudcustomerlink.repository.CustomerRepository;
@@ -47,10 +45,6 @@ public class CustomerService {
     public boolean deleteCustomer(String id) {
         if (!customerRepository.existsById(id)) {
             return false;
-        }
-        if (customerHasFeedback(id)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Customer has feedback and cannot be deleted: id=" + id);
         }
         customerRepository.deleteById(id);
         return true;

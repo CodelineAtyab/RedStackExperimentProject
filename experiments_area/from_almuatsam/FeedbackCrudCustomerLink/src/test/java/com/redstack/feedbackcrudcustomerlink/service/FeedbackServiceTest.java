@@ -1,7 +1,6 @@
 package com.redstack.feedbackcrudcustomerlink.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.AdditionalAnswers.returnsFirstArg;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -18,8 +17,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 
 import com.redstack.feedbackcrudcustomerlink.model.Customer;
 import com.redstack.feedbackcrudcustomerlink.model.Feedback;
@@ -54,11 +51,6 @@ class FeedbackServiceTest {
         return feedback;
     }
 
-    private void assertStatus(Throwable thrown, HttpStatus expected) {
-        assertThat(thrown).isInstanceOf(ResponseStatusException.class);
-        assertThat(((ResponseStatusException) thrown).getStatusCode()).isEqualTo(expected);
-    }
-
     @Test
     @DisplayName("createFeedback links the found customer and saves")
     void createFeedback_existingCustomer_linksCustomerAndSaves() {
@@ -75,35 +67,21 @@ class FeedbackServiceTest {
     }
 
     @Test
-    @DisplayName("createFeedback throws 400 and saves nothing for an unknown customer")
-    void createFeedback_unknownCustomer_throwsBadRequest() {
+    @DisplayName("createFeedback returns null and saves nothing for an unknown customer")
+    void createFeedback_unknownCustomer_returnsNull() {
         when(customerRepository.findById(UNKNOWN_ID)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> feedbackService.createFeedback(
-                newFeedback(null, "Hi", null, FeedbackType.PRAISE), UNKNOWN_ID))
-                .satisfies(thrown -> assertStatus(thrown, HttpStatus.BAD_REQUEST));
+        assertThat(feedbackService.createFeedback(
+                newFeedback(null, "Hi", null, FeedbackType.PRAISE), UNKNOWN_ID)).isNull();
         verify(feedbackRepository, never()).save(any());
     }
 
     @Test
-    @DisplayName("createFeedback throws 400 when the customer id is missing")
-    void createFeedback_nullCustomerId_throwsBadRequest() {
-        assertThatThrownBy(() -> feedbackService.createFeedback(
-                newFeedback(null, "Hi", null, FeedbackType.PRAISE), null))
-                .satisfies(thrown -> assertStatus(thrown, HttpStatus.BAD_REQUEST));
+    @DisplayName("createFeedback returns null when the customer id is missing")
+    void createFeedback_nullCustomerId_returnsNull() {
+        assertThat(feedbackService.createFeedback(
+                newFeedback(null, "Hi", null, FeedbackType.PRAISE), null)).isNull();
         verifyNoInteractions(feedbackRepository);
-    }
-
-    @Test
-    @DisplayName("createFeedback throws 400 and saves nothing when the type is missing")
-    void createFeedback_nullType_throwsBadRequest() {
-        when(customerRepository.findById(CUSTOMER_ID))
-                .thenReturn(Optional.of(newCustomer(CUSTOMER_ID, "Alice")));
-
-        assertThatThrownBy(() -> feedbackService.createFeedback(
-                newFeedback(null, "Great", null, null), CUSTOMER_ID))
-                .satisfies(thrown -> assertStatus(thrown, HttpStatus.BAD_REQUEST));
-        verify(feedbackRepository, never()).save(any());
     }
 
     @Test
@@ -152,12 +130,11 @@ class FeedbackServiceTest {
     }
 
     @Test
-    @DisplayName("getFeedbackByCustomerId throws 404 for an unknown customer")
-    void getFeedbackByCustomerId_unknownCustomer_throwsNotFound() {
+    @DisplayName("getFeedbackByCustomerId returns null for an unknown customer")
+    void getFeedbackByCustomerId_unknownCustomer_returnsNull() {
         when(customerRepository.existsById(UNKNOWN_ID)).thenReturn(false);
 
-        assertThatThrownBy(() -> feedbackService.getFeedbackByCustomerId(UNKNOWN_ID))
-                .satisfies(thrown -> assertStatus(thrown, HttpStatus.NOT_FOUND));
+        assertThat(feedbackService.getFeedbackByCustomerId(UNKNOWN_ID)).isNull();
         verify(feedbackRepository, never()).findByCustomer_Id(any());
     }
 
@@ -209,32 +186,16 @@ class FeedbackServiceTest {
     }
 
     @Test
-    @DisplayName("updateFeedback throws 400 and keeps the original when the new customer is unknown")
-    void updateFeedback_unknownCustomer_throwsBadRequest() {
+    @DisplayName("updateFeedback returns empty and keeps the original when the new customer is unknown")
+    void updateFeedback_unknownCustomer_returnsEmpty() {
         Customer alice = newCustomer(CUSTOMER_ID, "Alice");
         Feedback existing = newFeedback("f1", "Great", alice, FeedbackType.PRAISE);
         when(feedbackRepository.findById("f1")).thenReturn(Optional.of(existing));
         when(customerRepository.findById(UNKNOWN_ID)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> feedbackService.updateFeedback(
-                "f1", newFeedback(null, "X", null, FeedbackType.PRAISE), UNKNOWN_ID))
-                .satisfies(thrown -> assertStatus(thrown, HttpStatus.BAD_REQUEST));
+        assertThat(feedbackService.updateFeedback(
+                "f1", newFeedback(null, "X", null, FeedbackType.PRAISE), UNKNOWN_ID)).isEmpty();
         assertThat(existing.customer).isSameAs(alice);
-        verify(feedbackRepository, never()).save(any());
-    }
-
-    @Test
-    @DisplayName("updateFeedback throws 400 and keeps the original type when the type is missing")
-    void updateFeedback_nullType_throwsBadRequest() {
-        Customer alice = newCustomer(CUSTOMER_ID, "Alice");
-        Feedback existing = newFeedback("f1", "Great", alice, FeedbackType.PRAISE);
-        when(feedbackRepository.findById("f1")).thenReturn(Optional.of(existing));
-        when(customerRepository.findById(CUSTOMER_ID)).thenReturn(Optional.of(alice));
-
-        assertThatThrownBy(() -> feedbackService.updateFeedback(
-                "f1", newFeedback(null, "X", null, null), CUSTOMER_ID))
-                .satisfies(thrown -> assertStatus(thrown, HttpStatus.BAD_REQUEST));
-        assertThat(existing.type).isEqualTo(FeedbackType.PRAISE);
         verify(feedbackRepository, never()).save(any());
     }
 
