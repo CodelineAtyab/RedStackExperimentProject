@@ -14,12 +14,8 @@ public class ProfileClient {
     public static void main(String[] args) {
 
         // POST: Create first feedback
-        HttpResponse<JsonNode> postResponse1 =
-                Unirest.post(BASE_URL)
-                        .header("Content-Type", "application/json")
-                        .body("{\"name\":\"Maryam\",\"message\":\"Great service\"}")
-                        .asJson();
-
+        HttpResponse<JsonNode> postResponse1 = Unirest.post(BASE_URL).header("Content-Type", "application/json")
+                .body("{\"name\":\"Maryam\",\"message\":\"Great service\"}").asJson();
         System.out.println("Created");
         System.out.println(postResponse1.getBody());
 
@@ -42,10 +38,8 @@ public class ProfileClient {
 
 
         HttpResponse<JsonNode> putResponse =
-                Unirest.put(BASE_URL + "/1")
-                        .header("Content-Type", "application/json")
-                        .body("{\"message\":\"Excellent service\"}")
-                        .asJson();
+                Unirest.put(BASE_URL + "/1").header("Content-Type", "application/json")
+                        .body("{\"message\":\"Excellent service\"}").asJson();
 
 
         System.out.println("Updated:");
