@@ -62,16 +62,8 @@ public class EmployeeControllers {
                 .body("Employee " + id + " not found");
     }
 
-    // 200 + message, or 400 if confirm is missing (kept from Part 1)
     @DeleteMapping
-    public ResponseEntity<String> deleteAllEmployees(
-            @RequestParam(defaultValue = "false") boolean confirm) {
-
-        if (!confirm) {
-            return ResponseEntity.badRequest()
-                    .body("Deletion not allowed. Please use ?confirm=true to delete all employees.");
-        }
-
+    public ResponseEntity<String> deleteAllEmployees() {
         employeeService.deleteAllEmployees();
         return ResponseEntity.ok("All employees have been deleted successfully.");
     }
