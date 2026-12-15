@@ -25,7 +25,7 @@ public class EmployeeController {
 
     // GET employee by ID
     @GetMapping("/{id}")
-    public ResponseEntity<?> getEmployeeById(@PathVariable int id) {
+    public ResponseEntity<?> getEmployeeById(@PathVariable String id) {
         Employee employee = employeeService.getEmployeeById(id);
 
         if (employee == null) {
@@ -48,18 +48,13 @@ public class EmployeeController {
 
         Employee created = employeeService.addEmployee(employee);
 
-        if (created == null) {
-            return ResponseEntity.badRequest()
-                    .body("Employee " + employee.getId() + " already exists");
-        }
-
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
     // PUT update employee
     @PutMapping("/{id}")
     public ResponseEntity<?> updateEmployee(
-            @PathVariable int id,
+            @PathVariable String id,
             @RequestBody Employee updatedEmployee) {
 
         if (updatedEmployee.getName() == null || updatedEmployee.getName().isBlank()
@@ -80,7 +75,7 @@ public class EmployeeController {
 
     // DELETE employee
     @DeleteMapping("/{id}")
-    public ResponseEntity<String> deleteEmployee(@PathVariable int id) {
+    public ResponseEntity<String> deleteEmployee(@PathVariable String id) {
         String result = employeeService.deleteEmployee(id);
 
         if ("Employee not found".equals(result)) {

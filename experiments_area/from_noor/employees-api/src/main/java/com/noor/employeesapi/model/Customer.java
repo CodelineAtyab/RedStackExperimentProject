@@ -1,7 +1,15 @@
 package com.noor.employeesapi.model;
 
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+
+@Entity
 public class Customer {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
     private String id;
     private String name;
     private String email;
@@ -9,8 +17,7 @@ public class Customer {
     public Customer() {
     }
 
-    public Customer(String id, String name, String email) {
-        this.id = id;
+    public Customer(String name, String email) {
         this.name = name;
         this.email = email;
     }

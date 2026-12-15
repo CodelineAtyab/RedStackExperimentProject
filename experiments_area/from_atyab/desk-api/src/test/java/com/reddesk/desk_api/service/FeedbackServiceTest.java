@@ -20,7 +20,7 @@ class FeedbackServiceTest {
     void setUp() {
         // Plain `new` does NOT run @PostConstruct, so the store starts empty.
         feedbackService = new FeedbackService();
-        customer = new Customer(UUID.randomUUID().toString(), "Mr.Test");
+        customer = new Customer("Mr.Test");
     }
 
     // ---------- DUMMY DATA ----------
