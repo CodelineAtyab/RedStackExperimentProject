@@ -1,5 +1,5 @@
 package com.redstack.employees.dto;
-
+import com.redstack.employees.enums.FeedbackType;
 public class FeedbackUpdateRequest {
 
     private String message;
