@@ -224,4 +224,22 @@ class FeedbackServiceTest {
 
         verify(feedbackRepository).deleteAll();
     }
+
+    @Test
+    @DisplayName("getFeedbackByType asks the repository for that type")
+    void getFeedbackByType_returnsRepositoryResult() {
+        Feedback feedback = new Feedback("Slow", new Customer("Salma"), FeedbackType.COMPLAIN);
+        when(feedbackRepository.findByFeedbackType(FeedbackType.COMPLAIN)).thenReturn(List.of(feedback));
+
+        assertThat(feedbackService.getFeedbackByType(FeedbackType.COMPLAIN)).containsExactly(feedback);
+    }
+
+    @Test
+    @DisplayName("getFeedbackByCustomerName trims the name before querying")
+    void getFeedbackByCustomerName_trimsName() {
+        when(feedbackRepository.findByCustomerName("Salma")).thenReturn(List.of());
+
+        assertThat(feedbackService.getFeedbackByCustomerName("  Salma ")).isEmpty();
+        verify(feedbackRepository).findByCustomerName("Salma");
+    }
 }

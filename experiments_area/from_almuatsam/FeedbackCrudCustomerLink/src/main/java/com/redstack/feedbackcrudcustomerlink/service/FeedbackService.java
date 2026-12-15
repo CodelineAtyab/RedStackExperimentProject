@@ -3,15 +3,20 @@ package com.redstack.feedbackcrudcustomerlink.service;
 import java.util.List;
 import java.util.Optional;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import com.redstack.feedbackcrudcustomerlink.model.Customer;
 import com.redstack.feedbackcrudcustomerlink.model.Feedback;
+import com.redstack.feedbackcrudcustomerlink.model.FeedbackType;
 import com.redstack.feedbackcrudcustomerlink.repository.CustomerRepository;
 import com.redstack.feedbackcrudcustomerlink.repository.FeedbackRepository;
 
 @Service
 public class FeedbackService {
+
+    private static final Logger log = LoggerFactory.getLogger(FeedbackService.class);
 
     private final FeedbackRepository feedbackRepository;
     private final CustomerRepository customerRepository;
@@ -36,12 +41,25 @@ public class FeedbackService {
         return feedbackRepository.findByCustomer_Id(customerId);
     }
 
+    public List<Feedback> getFeedbackByType(FeedbackType type) {
+        List<Feedback> result = feedbackRepository.findByFeedbackType(type);
+        log.info("Found {} feedback records of type {}", result.size(), type);
+        return result;
+    }
+
+    public List<Feedback> getFeedbackByCustomerName(String name) {
+        List<Feedback> result = feedbackRepository.findByCustomerName(name.trim());
+        log.info("Found {} feedback records written by customer '{}'", result.size(), name.trim());
+        return result;
+    }
+
     public Feedback createFeedback(Feedback feedback, String customerId) {
         Customer customer = findCustomer(customerId);
         if (customer == null) {
             return null;
         }
         feedback.customer = customer;
+        log.info("Creating feedback of type {} for customer {}", feedback.type, customerId);
         return feedbackRepository.save(feedback);
     }
 

@@ -155,4 +155,14 @@ class CustomerServiceTest {
 
         assertThat(customerService.customerHasFeedback(UNKNOWN_ID)).isFalse();
     }
+
+    @Test
+    @DisplayName("searchCustomersByName trims the text and returns the matches")
+    void searchCustomersByName_returnsMatches() {
+        Customer salma = newCustomer("c1", "Salma");
+        when(customerRepository.searchByName("sal")).thenReturn(List.of(salma));
+
+        assertThat(customerService.searchCustomersByName(" sal ")).containsExactly(salma);
+        verify(customerRepository).searchByName("sal");
+    }
 }

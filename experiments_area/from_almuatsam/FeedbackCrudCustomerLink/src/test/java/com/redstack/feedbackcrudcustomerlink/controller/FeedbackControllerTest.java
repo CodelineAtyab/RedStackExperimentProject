@@ -208,4 +208,66 @@ class FeedbackControllerTest {
 
         verifyNoInteractions(feedbackService);
     }
+
+    @Test
+    @WithMockUser(roles = "MAINTAINER")
+    @DisplayName("GET /feedbacks/type/COMPLAIN returns 200 and the list")
+    void getFeedbackByType_validType_returnsOk() throws Exception {
+        when(feedbackService.getFeedbackByType(FeedbackType.COMPLAIN))
+                .thenReturn(List.of(savedFeedback("f1", FeedbackType.COMPLAIN)));
+
+        mockMvc.perform(get("/feedbacks/type/COMPLAIN"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].type").value("COMPLAIN"));
+    }
+
+    @Test
+    @WithMockUser(roles = "MAINTAINER")
+    @DisplayName("GET /feedbacks/type/{type} is case-insensitive and returns 200 with [] when nothing matches")
+    void getFeedbackByType_noMatches_returnsEmptyList() throws Exception {
+        when(feedbackService.getFeedbackByType(FeedbackType.PRAISE)).thenReturn(List.of());
+
+        mockMvc.perform(get("/feedbacks/type/praise"))
+                .andExpect(status().isOk())
+                .andExpect(content().json("[]"));
+    }
+
+    @Test
+    @WithMockUser(roles = "MAINTAINER")
+    @DisplayName("GET /feedbacks/type/BOGUS returns 400")
+    void getFeedbackByType_invalidType_returnsBadRequest() throws Exception {
+        mockMvc.perform(get("/feedbacks/type/BOGUS")).andExpect(status().isBadRequest());
+
+        verifyNoInteractions(feedbackService);
+    }
+
+    @Test
+    @DisplayName("GET /feedbacks/type/COMPLAIN as CUSTOMER returns 403")
+    void getFeedbackByType_asCustomer_returnsForbidden() throws Exception {
+        mockMvc.perform(get("/feedbacks/type/COMPLAIN")).andExpect(status().isForbidden());
+
+        verifyNoInteractions(feedbackService);
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    @DisplayName("GET /feedbacks/customer?name=Alice returns 200 and the list")
+    void getFeedbackByCustomerName_returnsOk() throws Exception {
+        when(feedbackService.getFeedbackByCustomerName("Alice"))
+                .thenReturn(List.of(savedFeedback("f1", FeedbackType.PRAISE)));
+
+        mockMvc.perform(get("/feedbacks/customer").param("name", "Alice"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value("f1"));
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    @DisplayName("GET /feedbacks/customer without a name returns 400")
+    void getFeedbackByCustomerName_missingName_returnsBadRequest() throws Exception {
+        mockMvc.perform(get("/feedbacks/customer")).andExpect(status().isBadRequest());
+        mockMvc.perform(get("/feedbacks/customer").param("name", "  ")).andExpect(status().isBadRequest());
+
+        verifyNoInteractions(feedbackService);
+    }
 }

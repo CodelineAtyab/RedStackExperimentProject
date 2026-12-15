@@ -3,6 +3,8 @@ package com.redstack.feedbackcrudcustomerlink.controller;
 import java.util.List;
 import java.util.Optional;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -14,6 +16,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.redstack.feedbackcrudcustomerlink.dto.CustomerRequest;
@@ -26,12 +29,29 @@ import com.redstack.feedbackcrudcustomerlink.service.CustomerService;
 @PreAuthorize("hasRole('ADMIN')")
 public class CustomerController {
 
+    private static final Logger log = LoggerFactory.getLogger(CustomerController.class);
+
     @Autowired
     private CustomerService customerService;
 
     @GetMapping
     public ResponseEntity<List<Customer>> getAllCustomers() {
         return ResponseEntity.ok(customerService.getAllCustomers());
+    }
+
+    @GetMapping("/search")
+    public ResponseEntity<?> searchCustomers(@RequestParam(required = false) String text) {
+        if (text == null || text.isBlank()) {
+            log.warn("Customer search rejected: query parameter 'text' is missing or blank");
+            return ResponseEntity.badRequest().body("Query parameter 'text' is required, e.g. /customers/search?text=sal");
+        }
+        List<Customer> customers = customerService.searchCustomersByName(text);
+        if (customers.isEmpty()) {
+            log.warn("No customer name contains: {}", text);
+        } else {
+            log.info("Retrieved {} customers matching '{}'", customers.size(), text);
+        }
+        return ResponseEntity.ok(customers);
     }
 
     @GetMapping(path = "/{id}")
