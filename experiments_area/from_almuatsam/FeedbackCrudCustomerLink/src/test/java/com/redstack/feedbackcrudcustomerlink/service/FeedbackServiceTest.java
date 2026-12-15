@@ -13,6 +13,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.redstack.feedbackcrudcustomerlink.model.Customer;
 import com.redstack.feedbackcrudcustomerlink.model.Feedback;
+import com.redstack.feedbackcrudcustomerlink.model.FeedbackType;
 import com.redstack.feedbackcrudcustomerlink.store.InMemoryDataStore;
 
 class FeedbackServiceTest {
@@ -39,6 +40,7 @@ class FeedbackServiceTest {
         feedback.id = id;
         feedback.message = message;
         feedback.customerId = customerId;
+        feedback.type = FeedbackType.PRAISE;
         return feedback;
     }
 
@@ -54,6 +56,42 @@ class FeedbackServiceTest {
 
         assertThat(created.id).isEqualTo("f1");
         assertThat(feedbackService.getAllFeedback()).containsExactly(created);
+    }
+
+    @Test
+    @DisplayName("createFeedback throws 400 when type is missing")
+    void createFeedback_nullType_throwsBadRequest() {
+        Feedback feedback = newFeedback("f1", "Great", CUSTOMER_ID);
+        feedback.type = null;
+
+        assertThatThrownBy(() -> feedbackService.createFeedback(feedback))
+                .satisfies(thrown -> assertStatus(thrown, HttpStatus.BAD_REQUEST));
+        assertThat(feedbackService.getAllFeedback()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("updateFeedback changes type")
+    void updateFeedback_newType_changesType() {
+        feedbackService.createFeedback(newFeedback("f1", "Great", CUSTOMER_ID));
+        Feedback request = newFeedback(null, "Great", CUSTOMER_ID);
+        request.type = FeedbackType.COMPLAIN;
+
+        Optional<Feedback> updated = feedbackService.updateFeedback("f1", request);
+
+        assertThat(updated).isPresent();
+        assertThat(updated.get().type).isEqualTo(FeedbackType.COMPLAIN);
+    }
+
+    @Test
+    @DisplayName("updateFeedback throws 400 when type is missing")
+    void updateFeedback_nullType_throwsBadRequest() {
+        feedbackService.createFeedback(newFeedback("f1", "Great", CUSTOMER_ID));
+        Feedback request = newFeedback(null, "Great", CUSTOMER_ID);
+        request.type = null;
+
+        assertThatThrownBy(() -> feedbackService.updateFeedback("f1", request))
+                .satisfies(thrown -> assertStatus(thrown, HttpStatus.BAD_REQUEST));
+        assertThat(feedbackService.getFeedbackById("f1").get().type).isEqualTo(FeedbackType.PRAISE);
     }
 
     @Test

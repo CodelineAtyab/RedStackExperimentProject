@@ -2,38 +2,86 @@
 
 ## Part 1 – Swagger UI and Postman
 
-Swagger UI allows developers to view and test API endpoints. OpenAPI is a standard that describes endpoints, requests, responses and authentication.
+Swagger UI allows developers to view and test API endpoints without manually creating requests.
 
-- Configured Swagger UI and allowed access through SecurityConfig.
-- Imported the OpenAPI specification into Postman and tested the customer and feedback endpoints.
-- Swagger UI: `http://localhost:8080/docs`
-- OpenAPI: `http://localhost:8080/v3/api-docs`
+OpenAPI is a standard used to describe APIs, including their endpoints, request bodies, responses and authentication requirements.
+
+In this task, I:
+
+- Configured Swagger UI in my Spring Boot application.
+- Allowed access to Swagger through SecurityConfig.
+- Imported the OpenAPI specification into Postman.
+- Tested the customer and feedback endpoints.
+
+Swagger UI: `http://localhost:8080/docs`
+
+OpenAPI: `http://localhost:8080/v3/api-docs`
 
 ## Part 2 – Oracle Database and JPA
 
-I replaced ArrayLists with Oracle so that customer and feedback data remains saved after restarting the application. I used Docker to run Oracle and DBVisualizer to view the database.
+Previously, I used ArrayLists to store customers and feedback. The problem was that all the data was lost when the application stopped.
 
-### Reading and Learning
+In this task, I replaced the ArrayLists with an Oracle database to make the data persistent.
 
-- **Concurrency:** Multiple tasks or requests are processed during overlapping periods of time.
-- **Race condition:** Threads access shared data in a way that can cause unexpected results, such as duplicate IDs.
-- **Synchronized:** Allows one thread at a time to access code protected by the same lock.
-- **JPA:** A standard for mapping Java objects to database tables.
-- **Hibernate:** An implementation of JPA that handles object mapping and generates SQL.
-- **Spring Data JPA:** Provides repositories and ready-made database methods.
-- **DDL:** Changes the database structure, for example `CREATE TABLE`, `ALTER` and `DROP`.
-- **DML:** Works with data inside tables, for example `INSERT`, `UPDATE` and `DELETE`.
+I used Docker to run Oracle and DBVisualizer to view the database tables and execute SQL queries.
+
+## Reading and Learning
+
+### Concurrency
+
+Concurrency is when multiple tasks or requests are being processed during overlapping periods of time.
+
+For example, multiple users can send requests to a Spring Boot application at the same time.
+
+### Race Condition
+
+A race condition happens when multiple threads access or modify shared data at the same time, causing unexpected results.
+
+For example, two requests accessing the same ID counter could generate duplicate IDs.
+
+### Synchronized
+
+The `synchronized` keyword allows only one thread at a time to access a section of code protected by the same lock. It helps prevent race conditions.
 
 ### ACID Properties
 
-- **Atomicity:** All operations in a transaction succeed or none are applied.
-- **Consistency:** Data follows the database rules.
-- **Isolation:** Transactions do not incorrectly interfere with each other.
+- **Atomicity:** All operations in a transaction succeed or none of them are applied.
+- **Consistency:** Data must follow the database rules.
+- **Isolation:** Transactions should not incorrectly interfere with each other.
 - **Durability:** Committed data remains saved.
 
-### Implementation
+### JPA and Hibernate
 
-I added `spring-boot-starter-data-jpa` and `ojdbc11` to the Maven project and converted Customer and Feedback into JPA entities.
+JPA is a standard that defines how Java objects are mapped to database tables.
+
+Hibernate is an implementation of JPA that handles the mapping and generates SQL queries.
+
+Spring Data JPA provides repositories and ready-made methods to make database operations easier.
+
+### DDL and DML
+
+DDL (Data Definition Language) is used to manage the structure of the database.
+
+Examples: CREATE, ALTER and DROP.
+
+DML (Data Manipulation Language) is used to modify the data inside the database.
+
+Examples: INSERT, UPDATE and DELETE.
+
+## Implementation
+
+### Dependencies
+
+I added two Maven dependencies:
+
+- `spring-boot-starter-data-jpa`
+- `ojdbc11`
+
+### Entities
+
+I converted Customer and Feedback into JPA entities.
+
+The annotations I used were:
 
 | Annotation | Purpose |
 |---|---|
@@ -41,136 +89,101 @@ I added `spring-boot-starter-data-jpa` and `ojdbc11` to the Maven project and co
 | `@Id` | Defines the primary key. |
 | `@GeneratedValue` | Generates IDs automatically. |
 | `@Column` | Configures a column. |
-| `@ManyToOne` | Links many feedback records to one customer. |
+| `@ManyToOne` | Links multiple feedback records to one customer. |
 | `@JoinColumn` | Defines the foreign key column. |
 | `@Enumerated` | Defines how enums are stored. |
 
-I used `GenerationType.UUID` for IDs, `EnumType.STRING` for feedback types and `customer_id` to link feedback to customers.
+I replaced manual ID generation with UUIDs using `GenerationType.UUID`.
 
-I created CustomerRepository and FeedbackRepository using JpaRepository and injected them into the services with `@Autowired`.
+I also used `EnumType.STRING` to store feedback types as strings.
 
-| ArrayList operation | Repository method |
+### Customer and Feedback Relationship
+
+I used `@ManyToOne` to link feedback to customers.
+
+One customer can have multiple feedback records.
+
+The Feedback entity now contains a Customer object instead of storing the customer's name and ID separately.
+
+### Repositories and Services
+
+I created CustomerRepository and FeedbackRepository, which extend JpaRepository.
+
+I injected the repositories into the services using `@Autowired` and replaced the ArrayList operations with repository methods.
+
+| Previous | Now |
 |---|---|
 | `add()` | `save()` |
 | `stream().filter()` | `findById()` |
-| Return list | `findAll()` |
+| Return ArrayList | `findAll()` |
 | `remove()` | `deleteById()` |
 | `clear()` | `deleteAll()` |
 
-I used `@PostConstruct` to generate dummy data when the tables are empty. I updated the controllers while keeping the existing DTOs and role-based access control.
+I also used `@PostConstruct` to generate dummy customers and feedback when the database tables are empty.
 
-After receiving review comments, I replaced the customer deletion try/catch blocks with simple checks for customer existence and related feedback. The existing Mockito tests were kept unchanged.
+### Controllers
 
-### Persistence Testing
+I updated the controllers to work with the new entities and services while keeping the existing DTOs and role-based access control.
+
+## Database Persistence Testing
+
+### ddl-auto=create
+
+I created a customer called TEST using Postman and verified that it was stored in Oracle using DBVisualizer.
+
+After restarting the application, the TEST customer disappeared because Hibernate recreated the tables.
+
+### ddl-auto=update
+
+I changed the configuration to `update` and created another customer.
+
+After restarting the application, the customer was still available in the database.
+
+This confirmed that the data was preserved.
 
 | Configuration | Result after restart |
 |---|---|
-| `ddl-auto=create` | The TEST customer disappeared because the tables were recreated. |
-| `ddl-auto=update` | The customer remained saved. |
+| `create` | Data was lost. |
+| `update` | Data was preserved. |
 
-I kept `ddl-auto=update` in the final configuration.
+I kept `ddl-auto=update` in my final configuration.
 
-### Testing
+## Testing
 
-I tested the endpoints using Swagger UI and Postman and verified the data and customer relationship in DBVisualizer.
+I updated the service unit tests using Mockito because the services now depend on repositories.
 
-All 23 automated tests passed: 12 CustomerService tests, 10 FeedbackService tests and one application context test. Mockito was used to mock repository dependencies.
+All 23 tests passed successfully.
 
-### Problems Faced and Solutions
+- CustomerServiceTest: 12 tests
+- FeedbackServiceTest: 10 tests
+- Application context: 1 test
+
+I also tested the API endpoints and verified the stored data using Postman, Swagger UI and DBVisualizer.
+
+I verified the Customer and Feedback relationship using an SQL JOIN.
+
+## Problems Faced and Solutions
 
 | Problem | Solution |
 |---|---|
-| Postman could not import OpenAPI. | Corrected the OpenAPI configuration. |
+| Postman could not import OpenAPI. | Corrected the OpenAPI configuration and added the required API information. |
 | Oracle connection error ORA-12514. | Changed the service name from ORCL to FREEPDB1. |
-| Duplicate JPA dependency. | Removed the duplicate from pom.xml. |
-| Cannot find symbol errors. | Updated the models and repository methods. |
-| Application context test failed. | Started Docker and Oracle, then reran the tests. |
-| Profile returned 401 Unauthorized. | Used the correct customer credentials. |
+| Duplicate JPA dependency in pom.xml. | Removed the duplicate dependency. |
+| Cannot find symbol errors. | Updated the models and simplified the repository methods. |
+| Application context test failed. | Started Docker Desktop and the Oracle container, then reran the tests. |
+| Profile returned 401 Unauthorized. | Used the correct customer username and credentials. |
 
----
+## What I Learned
 
-# Issue #860 – JPA Queries, OOP and DML
+- How to document and test APIs using Swagger and Postman.
+- How to connect Spring Boot to Oracle.
+- How JPA, Hibernate and repositories work together.
+- How to create entities and database relationships.
+- How to replace ArrayLists with persistent database storage.
+- How to generate UUIDs automatically.
+- The difference between `ddl-auto=create` and `ddl-auto=update`.
+- How to test services using Mockito.
 
-## Part 1 – Custom JPA Queries and Logback
+## Conclusion
 
-### JPQL
-
-JPQL queries Java entities and fields instead of database tables and columns. I used `@Query` for custom repository methods and `@Param` for named parameters. I used `LIKE` to search for partial names.
-
-| GET endpoint | Purpose |
-|---|---|
-| `/feedbacks/comments` | Get all feedback comments. |
-| `/feedbacks/type/{type}` | Filter feedback by type. |
-| `/feedbacks/customer?name=Sara` | Get feedback by customer name. |
-| `/customers/search?text=ar` | Search customers by partial name. |
-
-### Hibernate SQL
-
-I enabled `spring.jpa.show-sql=true` to view the generated SQL.
-
-JPQL:
-
-```sql
-select f from Feedback f where f.type = :type
-```
-
-Actual Hibernate SQL:
-
-```sql
-select f1_0.id,f1_0.customer_id,f1_0.feedback_comment,f1_0.feedback_type
-from feedback f1_0
-where f1_0.feedback_type=?
-```
-
-Hibernate uses the actual table and column names and binds parameter values separately using `?` placeholders.
-
-### Logback
-
-I configured `logback-spring.xml` to log to the console and `logs/feedback.log`. The file rotation is configured at 10 MB with up to seven files, including the active file. I used SLF4J with `{}` placeholders and added INFO and WARN messages. I added generated logs to `.gitignore`.
-
-Actual log messages:
-
-```text
-INFO - Found 1 feedbacks of type SUGGESTION
-INFO - Customer feedback search returned 2 results
-INFO - Customer search returned 0 results
-WARN - No customers found for the search
-```
-
-I verified console and file logging. Actual file rotation was not tested.
-
-### Testing
-
-All new endpoints worked in Postman, and all 23 automated tests passed without failures or errors.
-
-### Problems Faced and Solutions
-
-| Problem | Solution |
-|---|---|
-| Changes were mixed between branches. | Used Git stash to save and recover the work. |
-| Non-fast-forward push and Git lock errors. | Fetched the remote branch, saved uncommitted changes and rebased before pushing. |
-| Merge conflict in CustomerController. | Resolved the conflict and kept the correct branch version. |
-| Incorrect join column name. | Changed it back to `customer_id`. |
-
-## Part 2 – Abstract Classes and Interfaces
-
-The implementation and notes for Part 2 are in the separate `oop-customer-employee` Maven project.
-
-## Part 3 – Oracle DML
-
-I connected to Oracle using DBVisualizer and practised DML without changing the database structure.
-
-| Command | What I did |
-|---|---|
-| `INSERT` | Added two customers and three linked feedback records. |
-| `SELECT` | Retrieved all customers and filtered suggestion feedback. |
-| `JOIN` | Displayed feedback with customer names using `CUSTOMER_ID`. |
-| `COUNT` and `GROUP BY` | Counted feedback records by type. |
-| `UPDATE` | Changed one feedback comment and one customer name. |
-| `DELETE` | Removed one feedback record by ID. |
-
-I used `WHERE` in UPDATE and DELETE statements to avoid changing unrelated records. DBVisualizer had Auto Commit enabled. I learned that `COMMIT` saves changes when using manual transactions.
-
-Before deletion, the GROUP BY query returned two PRAISE, two SUGGESTION and two COMPLAIN records.
-
-The DML operations were completed successfully. The SQL statements should be saved in `oop-customer-employee/dml-practice.sql`, with Postman evidence showing that the SQL-inserted data is visible through the API.
+I successfully replaced the ArrayList storage with Oracle using JPA and Hibernate. The application can now store and retrieve customers and feedback from the database, and the data remains saved after restarting the application with `ddl-auto=update`.
