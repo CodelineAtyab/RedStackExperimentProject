@@ -388,3 +388,42 @@ I tested the Employee, Customer and Feedback APIs using Postman.
 - 202 means the request was accepted.
 - 400 means the request data is invalid.
 - 404 means the resource was not found.
+## Task #710 – Request Headers
+
+I updated the Feedback API to get the customer ID from the `X-Customer-Id` header instead of the request body.
+
+### Postman Testing
+
+| Test | Result |
+|---|---|
+| Valid customer ID | 201 Created |
+| Missing header | 400 Bad Request |
+| Empty header | 400 Bad Request |
+| Invalid customer ID | 400 Bad Request |
+| Empty comment | 400 Bad Request |
+| Missing feedback type | 400 Bad Request |
+| Lowercase header | 201 Created |
+| Different IDs in header and body | 201 Created |
+
+### Automatic Headers
+
+- Content-Type: Type of data.
+- Content-Length: Size of data.
+- Host: Server address.
+
+### What I Learned
+
+- How to use `@RequestHeader`.
+- The difference between headers and body.
+- Header names are case-insensitive.
+- Spring returns 400 when a required header is missing.
+- The customer ID is taken from the header.
+
+### Challenges
+
+Understanding how to read and validate headers.
+
+### Evidence
+
+All testing screenshots are saved in the `Screenshots` folder.
+
