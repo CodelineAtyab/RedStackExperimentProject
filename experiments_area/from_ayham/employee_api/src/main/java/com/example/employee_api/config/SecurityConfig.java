@@ -1,6 +1,7 @@
 package com.example.employee_api.config;
 
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -50,9 +51,7 @@ public class SecurityConfig {
 
     @Bean
     public Map<String, String> customerIdsByUsername() {
-        return Map.of(
-                "customer1", "C001",
-                "customer2", "C002");
+        return new ConcurrentHashMap<>();
     }
 
     @Bean

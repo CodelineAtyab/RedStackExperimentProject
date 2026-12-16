@@ -11,7 +11,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.UUID;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -32,19 +31,19 @@ public class CustomerController {
     @GetMapping("/profile")
     public ResponseEntity<?> getProfile(Authentication authentication) {
 
-        Map<String, String> customerIds = new HashMap<>();
-        customerIds.put("customer1", "C001");
-        customerIds.put("customer2", "C002");
+        Map<String, String> customerEmails = new HashMap<>();
+        customerEmails.put("customer1", "customer1@example.com");
+        customerEmails.put("customer2", "customer2@example.com");
 
         String username = authentication.getName();
-        String customerId = customerIds.get(username);
+        String email = customerEmails.get(username);
 
-        if (customerId == null) {
+        if (email == null) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
                     .body("No customer profile assigned");
         }
 
-        Customer customer = customerService.getCustomerById(customerId);
+        Customer customer = customerService.getCustomerByEmail(email);
 
         if (customer == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
@@ -89,18 +88,14 @@ public class CustomerController {
         }
 
         Customer customer = new Customer(
-                UUID.randomUUID().toString(),
                 request.getName(),
                 request.getEmail()
         );
 
-        if (customerService.addCustomer(customer)) {
-            return ResponseEntity.status(HttpStatus.CREATED)
-                    .body(toResponse(customer));
-        }
+        customerService.addCustomer(customer);
 
-        return ResponseEntity.badRequest()
-                .body("Customer already exists");
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(toResponse(customer));
     }
 
     @PutMapping("/{id}")
@@ -116,7 +111,6 @@ public class CustomerController {
         }
 
         Customer updatedCustomer = new Customer(
-                id,
                 request.getName(),
                 request.getEmail()
         );

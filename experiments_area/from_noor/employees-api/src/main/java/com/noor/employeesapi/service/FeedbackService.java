@@ -1,54 +1,66 @@
 package com.noor.employeesapi.service;
 
+import com.noor.employeesapi.model.Customer;
 import com.noor.employeesapi.model.Feedback;
+import com.noor.employeesapi.repository.FeedbackRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @Service
 public class FeedbackService {
 
-    private final List<Feedback> feedbackList = new ArrayList<>();
+    @Autowired
+    private FeedbackRepository feedbackRepository;
 
     @Autowired
     private CustomerService customerService;
 
     public List<Feedback> getAllFeedback() {
-        return feedbackList;
+        return feedbackRepository.findAll();
     }
 
     public Feedback getFeedbackById(String id) {
-        for (Feedback feedback : feedbackList) {
-            if (feedback.getId().equals(id)) {
-                return feedback;
-            }
-        }
-        return null;
+        return feedbackRepository.findById(id).orElse(null);
     }
 
     public Feedback addFeedback(Feedback feedback) {
 
-        if (customerService.getCustomerById(feedback.getCustomerId()) == null) {
+        if (feedback.getByCustomer() == null
+                || feedback.getByCustomer().getId() == null) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "Customer not found");
         }
 
-        if (getFeedbackById(feedback.getId()) != null) {
+        Customer customer = customerService.getCustomerById(
+                feedback.getByCustomer().getId());
+
+        if (customer == null) {
             throw new ResponseStatusException(
-                    HttpStatus.CONFLICT, "Feedback already exists");
+                    HttpStatus.BAD_REQUEST, "Customer not found");
         }
 
-        feedbackList.add(feedback);
-        return feedback;
+        feedback.setByCustomer(customer);
+        feedback.setId(null);
+
+        return feedbackRepository.save(feedback);
     }
 
     public Feedback updateFeedback(String id, Feedback updated) {
 
-        if (customerService.getCustomerById(updated.getCustomerId()) == null) {
+        if (updated.getByCustomer() == null
+                || updated.getByCustomer().getId() == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Customer not found");
+        }
+
+        Customer customer = customerService.getCustomerById(
+                updated.getByCustomer().getId());
+
+        if (customer == null) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "Customer not found");
         }
@@ -56,20 +68,22 @@ public class FeedbackService {
         Feedback feedback = getFeedbackById(id);
 
         if (feedback != null) {
-            feedback.setCustomerId(updated.getCustomerId());
+            feedback.setByCustomer(customer);
             feedback.setMessage(updated.getMessage());
             feedback.setRating(updated.getRating());
             feedback.setType(updated.getType());
+
+            return feedbackRepository.save(feedback);
         }
 
-        return feedback;
+        return null;
     }
 
     public boolean deleteFeedback(String id) {
         Feedback feedback = getFeedbackById(id);
 
         if (feedback != null) {
-            feedbackList.remove(feedback);
+            feedbackRepository.deleteById(id);
             return true;
         }
 
@@ -83,14 +97,6 @@ public class FeedbackService {
                     HttpStatus.NOT_FOUND, "Customer not found");
         }
 
-        List<Feedback> result = new ArrayList<>();
-
-        for (Feedback feedback : feedbackList) {
-            if (feedback.getCustomerId().equals(customerId)) {
-                result.add(feedback);
-            }
-        }
-
-        return result;
+        return feedbackRepository.findByByCustomer_Id(customerId);
     }
 }
