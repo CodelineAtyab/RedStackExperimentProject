@@ -26,7 +26,7 @@ public class ProfileClient {
         System.out.println("Created");
         System.out.println(postResponse2.getBody());
 
-        HttpResponse<JsonNode> getResponse = Unirest.post(BASE_URL).asJson();
+        HttpResponse<JsonNode> getResponse = Unirest.get(BASE_URL).asJson();
 
         System.out.println("All feedback:");
         System.out.println(getResponse.getBody());
@@ -45,9 +45,9 @@ public class ProfileClient {
         System.out.println("Updated:");
         System.out.println(putResponse.getBody());
 
-        HttpResponse<JsonNode> deleteResponse = Unirest.get(BASE_URL).asJson();
+        HttpResponse<JsonNode> deleteResponse =  Unirest.delete(BASE_URL + "/2").asJson();
 
-        System.out.println("Deleted:");
+                System.out.println("Deleted:");
         System.out.println(deleteResponse.getBody());
 
 
