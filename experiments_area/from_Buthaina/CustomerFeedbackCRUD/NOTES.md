@@ -345,85 +345,92 @@ I used ChatGPT to help me understand the networking
 concepts and organize my notes.
 
 ## Postman Testing
-I tested the Employee, Customer and Feedback APIs using Postman.
+
 ### EmployeeController
-| Request | Response |
+
+| Request | Result |
 |---|---|
-| GET /employees | 200 OK |
-| POST /employees | 201 Created |
-| GET /employees/{id} | 200 OK |
-| PUT /employees/{id} | 200 OK |
-| DELETE /employees/{id} | 202 Accepted |
-| DELETE /employees?confirm=true | 202 Accepted |
-| POST with empty name | 400 Bad Request |
-| GET with unknown ID | 404 Not Found |
+| GET employees | 200 OK |
+| POST employee | 201 Created |
+| GET by ID | 200 OK |
+| PUT employee | 200 OK |
+| DELETE employee | 202 Accepted |
+| DELETE all | 202 Accepted |
+| Empty name | 400 Bad Request |
+| Unknown ID | 404 Not Found |
+
 ### CustomerController
-| Request | Response |
+
+| Request | Result |
 |---|---|
-| GET /customers | 200 OK |
-| POST /customers | 201 Created |
-| GET /customers/{id} | 200 OK |
-| PUT /customers/{id} | 200 OK |
-| DELETE /customers/{id} | 202 Accepted |
-| GET /customers/{id}/feedback | 200 OK |
-| POST with empty name | 400 Bad Request |
-| GET with unknown ID | 404 Not Found |
+| GET customers | 200 OK |
+| POST customer | 201 Created |
+| GET by ID | 200 OK |
+| PUT customer | 200 OK |
+| DELETE customer | 202 Accepted |
+| GET customer feedback | 200 OK |
+| Empty name | 400 Bad Request |
+| Unknown ID | 404 Not Found |
 
-### FeedbackController
+## Task #761 – Enum and Spring Security
 
-| Request | Response |
-|---|---|
-| GET /feedback | 200 OK |
-| POST /feedback | 201 Created |
-| GET /feedback/{id} | 200 OK |
-| PUT /feedback/{id} | 200 OK |
-| DELETE /feedback/{id} | 202 Accepted |
-| POST with empty message | 400 Bad Request |
-| POST with invalid customer ID | 400 Bad Request |
-| GET with unknown ID | 404 Not Found |
+### Implementation
 
-## What I learned
-- 200 means the request was successful.
-- 201 means a new resource was created.
-- 202 means the request was accepted.
-- 400 means the request data is invalid.
-- 404 means the resource was not found.
-## Task #710 – Request Headers
-
-I updated the Feedback API to get the customer ID from the `X-Customer-Id` header instead of the request body.
-
-### Postman Testing
-
-| Test | Result |
-|---|---|
-| Valid customer ID | 201 Created |
-| Missing header | 400 Bad Request |
-| Empty header | 400 Bad Request |
-| Invalid customer ID | 400 Bad Request |
-| Empty comment | 400 Bad Request |
-| Missing feedback type | 400 Bad Request |
-| Lowercase header | 201 Created |
-| Different IDs in header and body | 201 Created |
-
-### Automatic Headers
-
-- Content-Type: Type of data.
-- Content-Length: Size of data.
-- Host: Server address.
+- Created FeedbackType enum: PRAISE, COMPLAIN and SUGGESTION.
+- Updated the model and DTOs.
+- Removed the duplicate enum.
+- Added Spring Security and Basic Auth.
+- Created ADMIN and CUSTOMER roles.
+- Used BCrypt to encode passwords.
+- Restricted feedback deletion to ADMIN.
 
 ### What I Learned
 
-- How to use `@RequestHeader`.
-- The difference between headers and body.
-- Header names are case-insensitive.
-- Spring returns 400 when a required header is missing.
-- The customer ID is taken from the header.
+- Authentication: Checks who the user is.
+- Authorization: Checks user permissions.
+- Cookie: Stores data in the browser.
+- Session: Stores user information on the server.
+- JSESSIONID: Identifies the user's session.
+- Basic Auth: Sends credentials using Base64 encoding, not encryption.
+- RBAC: Controls access based on roles.
+- JWT: A token format that carries information.
+- OAuth: Allows limited access to protected resources.
+
+### Testing Results
+
+| Test | Result |
+|---|---|
+| Valid enum | 201 Created |
+| Invalid enum | 400 Bad Request |
+| Browser login | Successful |
+| JSESSIONID | Found |
+| ADMIN GET | 200 OK |
+| ADMIN POST | Pending |
+| CUSTOMER GET | Pending |
+| CUSTOMER POST | Successful |
+| CUSTOMER DELETE | 403 Forbidden |
+| ADMIN DELETE | 202 Accepted |
+| Wrong password | 401 Unauthorized |
+| No authentication | 401 Unauthorized |
+| Maven tests | BUILD SUCCESS |
 
 ### Challenges
 
-Understanding how to read and validate headers.
+- Fixed 405 by adding the feedback ID to the URL.
+- Fixed 401 by correcting credentials.
+- Removed the duplicate enum.
 
-### Evidence
+### References
 
-All testing screenshots are saved in the `Screenshots` folder.
+- https://docs.spring.io/spring-security/reference/
+- https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Authentication
+- https://jwt.io/introduction
+- https://oauth.net/2/
 
+### Pending Checks
+
+- ADMIN POST and CUSTOMER GET.
+- CUSTOMER POST exact status.
+- Invalid enum error message.
+- Cookie removal, default authentication and Base64 decoding tests.
+- Enum changes were not committed separately.
