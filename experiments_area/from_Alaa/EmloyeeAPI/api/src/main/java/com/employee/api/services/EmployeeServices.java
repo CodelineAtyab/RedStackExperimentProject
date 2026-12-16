@@ -21,9 +21,7 @@ public class EmployeeServices {
 
     // Empty Optional means "not found"
     public Optional<Employee> getEmployeeById(String id) {
-        return employees.stream()
-                .filter(e -> e.id.equals(id))
-                .findFirst();
+        return employees.stream().filter(e -> e.id.equals(id)).findFirst();
     }
 
     // Empty Optional means "not found"
@@ -37,7 +35,12 @@ public class EmployeeServices {
 
     // true if an employee was removed, false if the id did not exist
     public boolean deleteEmployee(String id) {
-        return employees.removeIf(e -> e.id.equals(id));
+        Employee employee = getEmployeeById(id).orElse(null);
+        if (employee != null ) {
+            employees.remove(employee);
+            return true;
+        }
+        return false;
     }
 
     public void deleteAllEmployees() {

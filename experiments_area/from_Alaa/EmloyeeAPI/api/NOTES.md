@@ -74,7 +74,7 @@ This section describes the current API. The earlier notes and employee screensho
 Part 1 (#594) moved the employee list and operations into a Spring service. In Part 2, Spring injects `EmployeeServices` into `EmployeeControllers` with `@Autowired`. The service decides whether an employee exists. The controller uses `ResponseEntity` to send the HTTP status and the response body together.
 
 - GET and PUT by ID use an `Optional<Employee>`. A match returns 200 with the employee. An empty result returns 404 with a message such as `Employee 99 not found`.
-- DELETE by ID uses the result of `removeIf()`. Deleting the same employee twice returns 200 the first time and 404 the second time.
+- For `DELETE /employees/{id}`, the service calls `getEmployeeById(id).orElse(null)`. If it finds an employee, it removes that employee from the list and returns `true`. If the lookup returns `null`, the service returns `false`. The controller responds with 200 for a successful deletion and 404 if the ID is missing or has already been deleted.
 - `DELETE /employees` clears the in-memory list immediately and returns 200 with a confirmation message. It no longer requires `?confirm=true`. A subsequent GET returns 200 and `[]`.
 
 ### Why POST returns 201
@@ -102,7 +102,10 @@ The following requests ran in order against a fresh Spring Boot instance on 15 D
 
 ## Section B – Stream practice
 
-`filter` keeps employees that match a condition. For example, filtering by the Developer role keeps Sara and Ali. `map` transforms each employee into a value such as their name. Combining the two produces just the developers' names. The final exercise uses `findFirst()` and checks whether the result is present before reading it.
+- **Filter.** `filter()` keeps the employees with the Developer role. The first task prints Sara and Ali.
+- **Map.** `map()` extracts each employee's name. `toList()` collects all three names, including Noor.
+- **Filter then map.** Filtering by role before extracting the names gives `[Sara, Ali]`.
+- **Find by ID.** `findFirst()` returns an `Optional<Employee>`. The program checks `isPresent()` before calling `get()`. It prints Ali for ID `2` and `not found` for ID `99`.
 
 [View the console screenshot](Results/StreamPractice.png)
 
