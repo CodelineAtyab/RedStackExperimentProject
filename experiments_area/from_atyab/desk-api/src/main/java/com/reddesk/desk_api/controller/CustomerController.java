@@ -8,14 +8,12 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
 
 @RestController
 @RequestMapping(path = "/customers")
-@PreAuthorize("hasRole('ADMIN')")
 public class CustomerController {
     private static final Logger log = LoggerFactory.getLogger(CustomerController.class);
 
@@ -31,7 +29,6 @@ public class CustomerController {
     }
 
     @GetMapping(path = "/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'CUSTOMER')")
     public ResponseEntity<CustomerResponse> getSpecificCustomer(@PathVariable String id) {
         log.info("GET /customers/{} - fetching customer", id);
         Customer fetchedCustomer = customerService.getSpecificCustomer(id);

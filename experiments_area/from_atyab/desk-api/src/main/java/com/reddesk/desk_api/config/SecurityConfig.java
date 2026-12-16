@@ -28,8 +28,10 @@ public class SecurityConfig {
                         .requestMatchers("/", "/index.html").permitAll() // static UI page
                         .requestMatchers("/docs", "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .anyRequest().authenticated())
-                .httpBasic(Customizer.withDefaults())
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
+                .oauth2Login(Customizer.withDefaults())              // "Sign in with Google" at /oauth2/authorization/google
+                .logout(Customizer.withDefaults())                   // POST /logout
+                // OAuth2 login keeps state in the HTTP session, so it can't be STATELESS
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED));
         return http.build();
     }
 
