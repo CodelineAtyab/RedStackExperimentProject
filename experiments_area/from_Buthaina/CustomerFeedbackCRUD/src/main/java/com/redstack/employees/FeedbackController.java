@@ -1,10 +1,9 @@
-
 package com.redstack.employees;
-
+import java.util.List;
+import java.util.ArrayList;
 import com.redstack.employees.service.FeedbackService;
 import com.redstack.employees.dto.FeedbackRequest;
 import com.redstack.employees.dto.FeedbackResponse;
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -14,7 +13,7 @@ import java.util.UUID;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/feedback")
+@RequestMapping({"/feedback", "/feedbacks"})
 public class FeedbackController {
 
     @Autowired
@@ -22,54 +21,71 @@ public class FeedbackController {
 
     // 1. Create feedback
     @PostMapping
-    public ResponseEntity<FeedbackResponse> addFeedback(
+    public ResponseEntity<?> addFeedback(
+            @RequestHeader(value = "X-Customer-Id", required = true)
+            String customerId,
             @RequestBody FeedbackRequest request) {
 
-        if (request.getMessage() == null ||
-                request.getMessage().isBlank()) {
-
-            return ResponseEntity.badRequest().body(
-                    new FeedbackResponse(null, null, request.getCustomerId())
-                            .setStatusMessage("Feedback message is required"));
+        // check missing or blank header
+        if (customerId == null || customerId.isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "X-Customer-Id header is required"));
+        }
+        // Check if customer exists
+        if (!feedbackService.customerExists(customerId)) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Customer " + customerId + " does not exist"));
         }
 
-        if (request.getCustomerId() == null ||
-                request.getCustomerId().isBlank()) {
 
-            return ResponseEntity.badRequest().body(
-                    new FeedbackResponse(null, null, null)
-                            .setStatusMessage("Customer ID is required"));
+
+        // Check comment
+        if (request.getComment() == null || request.getComment().isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Comment is required"));
         }
 
+
+        // Check feedback type
+        if (request.getType() == null) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Type is required"));
+        }
+        // Create feedback
         Feedback feedback = new Feedback();
 
         feedback.setId(UUID.randomUUID().toString());
-        feedback.setMessage(request.getMessage());
-        feedback.setCustomerId(request.getCustomerId());
+        feedback.setMessage(request.getComment());
+        feedback.setCustomerId(customerId);
+        feedback.setType(request.getType());
 
         Feedback created = feedbackService.addFeedback(feedback);
-
         if (created == null) {
-
-            return ResponseEntity.badRequest().body(
-                    new FeedbackResponse(null, null, request.getCustomerId())
-                            .setStatusMessage("Customer not found"));
+            return ResponseEntity.badRequest().body(Map.of("message", "Customer not found"));
         }
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(
+        return ResponseEntity.status(201).body(
                 new FeedbackResponse(
                         created.getId(),
                         created.getMessage(),
-                        created.getCustomerId())
+                        created.getCustomerId(),
+                        created.getType())
                         .setStatusMessage("Created"));
     }
 
     // 2. Get all feedback
+
     @GetMapping
     public ResponseEntity<?> getAllFeedback() {
+        List<FeedbackResponse> responses = new ArrayList<>();
 
-        return ResponseEntity.ok(
-                feedbackService.getAllFeedback());
+        for (Feedback feedback : feedbackService.getAllFeedback()) {
+            FeedbackResponse response = new FeedbackResponse(
+                    feedback.getId(),
+                    feedback.getMessage(),
+                    feedback.getCustomerId(),
+                    feedback.getType());
+
+            responses.add(response);
+        }
+
+        return ResponseEntity.ok(responses);
     }
 
     // 3. Get feedback by ID
@@ -80,7 +96,6 @@ public class FeedbackController {
         Feedback feedback = feedbackService.getFeedbackById(id);
 
         if (feedback == null) {
-
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(
                     new FeedbackResponse(id, null, null)
                             .setStatusMessage("Feedback not found"));
@@ -90,7 +105,8 @@ public class FeedbackController {
                 new FeedbackResponse(
                         feedback.getId(),
                         feedback.getMessage(),
-                        feedback.getCustomerId())
+                        feedback.getCustomerId(),
+                        feedback.getType())
                         .setStatusMessage("Feedback exists"));
     }
 
@@ -104,14 +120,16 @@ public class FeedbackController {
                 updatedFeedback.getMessage().isBlank()) {
 
             return ResponseEntity.badRequest()
-                    .body(Map.of("message", "Feedback message is required"));
+                    .body(Map.of("message",
+                            "Feedback message is required"));
         }
 
         if (updatedFeedback.getCustomerId() == null ||
                 updatedFeedback.getCustomerId().isBlank()) {
 
             return ResponseEntity.badRequest()
-                    .body(Map.of("message", "Customer ID is required"));
+                    .body(Map.of("message",
+                            "Customer ID is required"));
         }
 
         if (!feedbackService.customerExists(
@@ -145,6 +163,7 @@ public class FeedbackController {
         }
 
         return ResponseEntity.status(HttpStatus.ACCEPTED)
-                .body(Map.of("message", "Feedback deleted successfully"));
+                .body(Map.of("message",
+                        "Feedback deleted successfully"));
     }
 }

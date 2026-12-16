@@ -9,7 +9,7 @@ import com.example.employee_api.Model.Feedback;
 import com.example.employee_api.Service.FeedbackService;
 import com.example.employee_api.dto.FeedbackRequest;
 import com.example.employee_api.dto.FeedbackResponse;
-import com.example.employee_api.enums.FeedbackType;
+import com.example.employee_api.dto.FeedbackUpdateRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -39,7 +39,6 @@ public class FeedbackController {
         for (Feedback feedback : feedbackService.getAll()) {
             responses.add(toResponse(feedback));
         }
-
         return ResponseEntity.status(HttpStatus.OK).body(responses);
     }
 
@@ -66,28 +65,29 @@ public class FeedbackController {
         Feedback newFeedback = new Feedback();
         newFeedback.message = request.comment;
         newFeedback.type = request.type;
-        newFeedback.customerId = customerId;
-
-        Feedback createdFeedback = feedbackService.create(newFeedback);
+        Feedback createdFeedback = feedbackService.create(newFeedback, customerId);
         return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(createdFeedback));
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<?> updateFeedback(
             @PathVariable String id,
-            @RequestBody(required = false) Feedback updatedFeedback) {
+            @RequestBody(required = false) FeedbackUpdateRequest request) {
         feedbackService.findById(id);
-        if (updatedFeedback == null || updatedFeedback.message == null || updatedFeedback.message.isBlank()) {
+        if (request == null || request.message == null || request.message.isBlank()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("comment is required");
         }
-        if (updatedFeedback.type == null) {
+        if (request.type == null) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("type is required");
         }
-        if (updatedFeedback.customerId == null || updatedFeedback.customerId.isBlank()) {
+        if (request.customerId == null || request.customerId.isBlank()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("customerId is required");
         }
 
-        Feedback feedback = feedbackService.update(id, updatedFeedback);
+        Feedback updatedFeedback = new Feedback();
+        updatedFeedback.message = request.message;
+        updatedFeedback.type = request.type;
+        Feedback feedback = feedbackService.update(id, updatedFeedback, request.customerId);
         return ResponseEntity.status(HttpStatus.OK).body(toResponse(feedback));
     }
 
@@ -113,6 +113,6 @@ public class FeedbackController {
     }
 
     private FeedbackResponse toResponse(Feedback feedback) {
-        return new FeedbackResponse(feedback.message, feedback.type, feedback.customerId);
+        return new FeedbackResponse(feedback.id, feedback.message, feedback.type, feedback.customer.id);
     }
 }
