@@ -178,12 +178,9 @@ These are also in `src/test/.../service/UrgencyCheckerTest.java`.
 
 ## Screenshots (`Output/930/`)
 
-- [ ] `google-sign-in.png`: redirected to Google sign-in from `/me`
-- [ ] `me-response.png`: `/me` showing my name and email
-- [ ] `blocked-non-test-user.png`: a Google account that is not a test user is blocked
-- [ ] `consent-gmail.png`: consent screen asking for the extra Gmail permission
-- [ ] `gmail-urgent-response.png`: JSON from `/gmail/urgent`
-- [ ] `slack-alert.png`: the alert in my `#alerts-shuaib` channel
+- [x] [`blocked-non-test-user.png`](Output/930/blocked-non-test-user.png): a Google account that is not a test user is blocked (Error 403: access_denied)
+- [x] [`consent-gmail.png`](Output/930/consent-gmail.png): consent screen asking for the extra Gmail permission ("View your email messages and settings")
+- [x] [`slack-alert.png`](Output/930/slack-alert.png): the urgent-email alert in my `#alerts-shuaib` channel
 
 ## Blockers
 
