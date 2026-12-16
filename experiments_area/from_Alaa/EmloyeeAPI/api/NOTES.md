@@ -67,7 +67,7 @@ The employee endpoints from [Part 1 (#549)](https://github.com/CodelineAtyab/Red
 
 ## What I reused and changed
 
-- I started with the trainer's `Customer` model and the GET all, GET by ID and POST methods from `CustomerController` in `experiments_area/from_atyab/desk-api` at commit `f3710cf`. I adapted the packages and changed the single-customer lookup to handle missing IDs.
+- I started with the trainer's `Customer` model and the GET all, GET by ID and POST methods from `CustomerService` in `experiments_area/from_atyab/desk-api` at commit `f3710cf`. I adapted the packages and changed the single-customer lookup to handle missing IDs.
 - I wrote the first drafts of customer PUT and DELETE using my employee endpoints as a reference. I used AI feedback and example code to revise them.
 - I created the `Feedback` model with `id`, `message` and `customerId`. I used an AI-generated example for the feedback controller, including the customer lookup.
 
@@ -104,11 +104,11 @@ Before adding or updating feedback, `FeedbackController` calls `getSpecificCusto
 
 ### 3. Cascade deletion
 
-I chose to delete a customer's feedback when I delete the customer. After finding the customer, `CustomerController` calls `deleteCustomerFeedback(id)`. The service uses `removeIf()` to remove every matching item before the controller removes the customer. This keeps feedback from pointing to a deleted customer and preserves other customers' feedback.
+I chose to delete a customer's feedback when I delete the customer. After finding the customer, `CustomerService` calls `deleteCustomerFeedback(id)`. The service uses `removeIf()` to remove every matching item before the controller removes the customer. This keeps feedback from pointing to a deleted customer and preserves other customers' feedback.
 
 ### 4. Dependency injection and the service layer
 
-`FeedbackService` stores the feedback list. Spring injects the same service into both controllers. `CustomerController` uses it to filter and delete feedback. `FeedbackController` uses it to add, read and remove items, and calls `CustomerController` to validate customer IDs. The service has no dependency on either controller, which avoids a circular dependency.
+`FeedbackService` stores the feedback list. Spring injects the same service into both controllers. `CustomerService` uses it to filter and delete feedback. `FeedbackController` uses it to add, read and remove items, and calls `CustomerService` to validate customer IDs. The service has no dependency on either controller, which avoids a circular dependency.
 
 ### 5. Postman cascade deletion test
 
