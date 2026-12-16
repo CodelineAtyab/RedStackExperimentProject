@@ -9,6 +9,8 @@ import org.example.request.CustomerRequest;
 import org.example.response.CustomerResponse;
 import org.example.services.CustomerService;
 import org.example.services.FeedbackService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,6 +24,8 @@ import io.swagger.v3.oas.annotations.Parameter;
 @RequestMapping("/customers")
 @PreAuthorize("hasRole('ADMIN')")
 public class CustomerController {
+
+    private static final Logger log = LoggerFactory.getLogger(CustomerController.class);
 
     @Autowired
     private CustomerService customerService;
@@ -69,6 +73,17 @@ public class CustomerController {
         CustomerResponse response = new CustomerResponse(created.getId(), created.getName())
                 .setMessage("Created");
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    // 200, also when the list is empty
+    @GetMapping("/search")
+    public ResponseEntity<List<Customer>> search(@RequestParam String text) {
+        List<Customer> result = customerService.search(text);
+        log.info("GET /customers/search?text={} - returned {} customers", text, result.size());
+        if (result.isEmpty()) {
+            log.warn("GET /customers/search?text={} - no customers matched", text);
+        }
+        return ResponseEntity.ok(result);
     }
 
     // 200 with the list (maybe empty), or 404 when the customer id in the path does not exist
