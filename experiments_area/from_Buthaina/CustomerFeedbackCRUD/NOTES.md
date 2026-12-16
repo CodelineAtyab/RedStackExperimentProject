@@ -27,7 +27,7 @@ I faced some problems while working on this task:
 - Extra curly brackets in the controllers.
 - Port 8080 was already in use.
 
-I added null checks and corrected the brackets. I still need to restart the server and test again.
+I added null checks and corrected the brackets.
 
 ## What was difficult?
 
@@ -35,6 +35,33 @@ The difficult part for me was connecting feedback to customers using customerId 
 
 ## Testing
 
+I tested the main CRUD operations using Postman.
+
+I also tested the Employees API from task 549, and the tested endpoints were still working.
+
+I fixed the errors and restarted the server successfully. There were no remaining blockers at the end of this task.
+
+
+## Task #682 - Request and Response DTOs
+
+## What I learned
+
+DTO stands for Data Transfer Object.
+
+- Request DTO receives data from the client.
+- Response DTO returns data to the client.
+
+## What I did
+
+- Created two Request DTOs and two Response DTOs.
+- Updated CustomerController and FeedbackController.
+- Used UUID to generate IDs automatically.
+- Used object chaining with `return this`.
+
+The client no longer needs to send an ID when creating a customer or feedback.
+
+## Testing
+I tested the APIs using Postman. All tests passed with 200, 201 and 404 status codes.
 I tested the main CRUD operations using Postman.
 Final testing was completed successfully.
 ## Employees API
@@ -60,7 +87,8 @@ I tested the APIs using Postman.
 | Get all feedback | 200 |
 | Update and delete missing IDs | 404 |
 
-I also tested the Employees API from task 549, and the tested endpoints are still working.
+I also tested the 
+from task 549, and the tested endpoints are still working.
 
 #blockers:
 There are no current coding blockers.
@@ -315,3 +343,87 @@ concepts and organize my notes.
 There are no current coding blockers.
 I used ChatGPT to help me understand the networking
 concepts and organize my notes.
+
+## Postman Testing
+I tested the Employee, Customer and Feedback APIs using Postman.
+### EmployeeController
+| Request | Response |
+|---|---|
+| GET /employees | 200 OK |
+| POST /employees | 201 Created |
+| GET /employees/{id} | 200 OK |
+| PUT /employees/{id} | 200 OK |
+| DELETE /employees/{id} | 202 Accepted |
+| DELETE /employees?confirm=true | 202 Accepted |
+| POST with empty name | 400 Bad Request |
+| GET with unknown ID | 404 Not Found |
+### CustomerController
+| Request | Response |
+|---|---|
+| GET /customers | 200 OK |
+| POST /customers | 201 Created |
+| GET /customers/{id} | 200 OK |
+| PUT /customers/{id} | 200 OK |
+| DELETE /customers/{id} | 202 Accepted |
+| GET /customers/{id}/feedback | 200 OK |
+| POST with empty name | 400 Bad Request |
+| GET with unknown ID | 404 Not Found |
+
+### FeedbackController
+
+| Request | Response |
+|---|---|
+| GET /feedback | 200 OK |
+| POST /feedback | 201 Created |
+| GET /feedback/{id} | 200 OK |
+| PUT /feedback/{id} | 200 OK |
+| DELETE /feedback/{id} | 202 Accepted |
+| POST with empty message | 400 Bad Request |
+| POST with invalid customer ID | 400 Bad Request |
+| GET with unknown ID | 404 Not Found |
+
+## What I learned
+- 200 means the request was successful.
+- 201 means a new resource was created.
+- 202 means the request was accepted.
+- 400 means the request data is invalid.
+- 404 means the resource was not found.
+## Task #710 – Request Headers
+
+I updated the Feedback API to get the customer ID from the `X-Customer-Id` header instead of the request body.
+
+### Postman Testing
+
+| Test | Result |
+|---|---|
+| Valid customer ID | 201 Created |
+| Missing header | 400 Bad Request |
+| Empty header | 400 Bad Request |
+| Invalid customer ID | 400 Bad Request |
+| Empty comment | 400 Bad Request |
+| Missing feedback type | 400 Bad Request |
+| Lowercase header | 201 Created |
+| Different IDs in header and body | 201 Created |
+
+### Automatic Headers
+
+- Content-Type: Type of data.
+- Content-Length: Size of data.
+- Host: Server address.
+
+### What I Learned
+
+- How to use `@RequestHeader`.
+- The difference between headers and body.
+- Header names are case-insensitive.
+- Spring returns 400 when a required header is missing.
+- The customer ID is taken from the header.
+
+### Challenges
+
+Understanding how to read and validate headers.
+
+### Evidence
+
+All testing screenshots are saved in the `Screenshots` folder.
+
