@@ -73,6 +73,8 @@ public class CustomerController {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Customer name is required.");
         }
 
+        incomingCustomer.id = null;
+        incomingCustomer.profileUsername = null;
         return ResponseEntity.status(HttpStatus.CREATED).body(customerService.create(incomingCustomer));
     }
 
@@ -91,8 +93,8 @@ public class CustomerController {
     @DeleteMapping("/{id}")
     public ResponseEntity<String> deleteCustomer(@PathVariable String id) {
         customerService.findById(id);
-        customerService.delete(id);
         feedbackService.deleteByCustomerId(id);
+        customerService.delete(id);
         return ResponseEntity.status(HttpStatus.ACCEPTED).body("Customer with ID " + id + " has been deleted.");
     }
 

@@ -1,50 +1,51 @@
 package com.example.employee_api.Service;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 
 import com.example.employee_api.Model.Employee;
+import com.example.employee_api.repository.EmployeeRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 @Service
 public class EmployeeService {
-    private final List<Employee> employees = new ArrayList<>();
+    private final EmployeeRepository employeeRepository;
+
+    @Autowired
+    public EmployeeService(EmployeeRepository employeeRepository) {
+        this.employeeRepository = employeeRepository;
+    }
 
     public List<Employee> getAllEmployees() {
-        return employees;
+        return employeeRepository.findAll();
     }
 
     public Optional<Employee> getEmployeeById(String id) {
-        return employees.stream()
-                .filter(employee -> Objects.equals(employee.getId(), id))
-                .findFirst();
+        return employeeRepository.findById(id);
     }
 
     public Employee createEmployee(Employee newEmployee) {
-        employees.add(newEmployee);
-        return newEmployee;
+        newEmployee.setId(null);
+        return employeeRepository.save(newEmployee);
     }
 
     public Optional<Employee> updateEmployee(String id, Employee updatedEmployee) {
-        Optional<Employee> existingEmployee = getEmployeeById(id);
+        Optional<Employee> existingEmployee = employeeRepository.findById(id);
         if (existingEmployee.isEmpty()) {
             return Optional.empty();
         }
 
-        updatedEmployee.setId(id);
-        employees.set(employees.indexOf(existingEmployee.get()), updatedEmployee);
-        return Optional.of(updatedEmployee);
+        Employee employee = existingEmployee.get();
+        employee.setName(updatedEmployee.getName());
+        return Optional.of(employeeRepository.save(employee));
     }
 
     public Optional<Employee> deleteEmployee(String id) {
-        Optional<Employee> employee = getEmployeeById(id);
-        if (employee.isEmpty()) {
-            return Optional.empty();
+        Optional<Employee> employee = employeeRepository.findById(id);
+        if (employee.isPresent()) {
+            employeeRepository.delete(employee.get());
         }
-
-        employees.removeIf(existingEmployee -> Objects.equals(existingEmployee.getId(), id));
         return employee;
     }
 
@@ -53,7 +54,7 @@ public class EmployeeService {
             return "Deletion cancelled. Send confirm=true to delete all employees.";
         }
 
-        employees.clear();
+        employeeRepository.deleteAll();
         return "All employees deleted successfully.";
     }
 }
