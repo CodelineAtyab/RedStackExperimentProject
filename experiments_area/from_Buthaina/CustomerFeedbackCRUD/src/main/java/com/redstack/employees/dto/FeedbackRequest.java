@@ -1,26 +1,28 @@
 package com.redstack.employees.dto;
 
+import com.redstack.employees.FeedbackType;
+
 public class FeedbackRequest {
 
-    private String message;
-    private String customerId;
+    private String comment;
+    private FeedbackType type;
 
     public FeedbackRequest() {
     }
 
-    public String getMessage() {
-        return message;
+    public String getComment() {
+        return comment;
     }
 
-    public void setMessage(String message) {
-        this.message = message;
+    public void setComment(String comment) {
+        this.comment = comment;
     }
 
-    public String getCustomerId() {
-        return customerId;
+    public FeedbackType getType() {
+        return type;
     }
 
-    public void setCustomerId(String customerId) {
-        this.customerId = customerId;
+    public void setType(FeedbackType type) {
+        this.type = type;
     }
 }
