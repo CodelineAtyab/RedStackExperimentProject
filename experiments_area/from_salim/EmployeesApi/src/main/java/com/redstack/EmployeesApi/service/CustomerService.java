@@ -40,4 +40,7 @@ public class CustomerService {
             return customer;
         });
     }
+    public List<Customer> searchByName(String text) {
+        return customerRepository.searchByName(text);
+    }
 }
