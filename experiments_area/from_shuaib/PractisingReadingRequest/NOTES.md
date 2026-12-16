@@ -182,6 +182,3 @@ These are also in `src/test/.../service/UrgencyCheckerTest.java`.
 - [x] [`consent-gmail.png`](Output/930/consent-gmail.png): consent screen asking for the extra Gmail permission ("View your email messages and settings")
 - [x] [`slack-alert.png`](Output/930/slack-alert.png): the urgent-email alert in my `#alerts-shuaib` channel
 
-## Blockers
-
-- **EDIT**: exact error text, or `No blockers` + one thing that was harder than expected.
