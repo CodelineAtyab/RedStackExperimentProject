@@ -55,6 +55,7 @@ public class SecurityConfig {
                         .defaultAuthenticationEntryPointFor(
                                 new LoginUrlAuthenticationEntryPoint("/oauth2/authorization/google"),
                                 request -> "/me".equals(request.getRequestURI())
+                                        || request.getRequestURI().startsWith("/gmail")
                                         || request.getRequestURI().startsWith("/oauth2")
                                         || request.getRequestURI().startsWith("/login")
                         )
