@@ -1,10 +1,5 @@
 
 package com.redstack.employees;
-import com.redstack.employees.dto.CustomerRequest;
-import com.redstack.employees.dto.CustomerResponse;
-import java.util.UUID;
-import com.redstack.employees.service.CustomerService;
-import com.redstack.employees.service.FeedbackService;
 
 import com.redstack.employees.dto.CustomerRequest;
 import com.redstack.employees.dto.CustomerResponse;

@@ -60,7 +60,7 @@ public class FeedbackController {
             return ResponseEntity.badRequest().body(Map.of("message", "Customer not found"));
         }
 
-        return ResponseEntity.status(201).body(
+        return ResponseEntity.status(HttpStatus.CREATED).body(
                 new FeedbackResponse(
                         created.getId(),
                         created.getMessage(),
