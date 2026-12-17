@@ -60,10 +60,12 @@ public class SecurityConfig {
                 .hasRole("ADMIN")
 
                 .anyRequest().authenticated()
-        ).sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
+
+        ).sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED));
 
 
         http.httpBasic(Customizer.withDefaults());
+        http.oauth2Login(Customizer.withDefaults());
 
         return http.build();
     }
