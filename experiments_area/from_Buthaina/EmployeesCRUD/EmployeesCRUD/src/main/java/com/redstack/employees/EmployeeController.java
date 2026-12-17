@@ -12,37 +12,57 @@ public class EmployeeController {
     private EmployeeService employeeService;
 
     @PostMapping
-    public Employee createEmployee(@RequestBody Employee employee) {
-        return employeeService.createEmployee(employee);
+    public ResponseEntity<Employee> createEmployee(@RequestBody Employee employee) {
+
+        Employee createdEmployee = employeeService.createEmployee(employee);
+
+        return ResponseEntity.status(201).body(createdEmployee);
     }
 
     @GetMapping
-    public List<Employee> getAllEmployees() {
-        return employeeService.getAllEmployees();
+    public ResponseEntity<List<Employee>> getAllEmployees() {
+        return ResponseEntity.ok(employeeService.getAllEmployees());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Employee> getEmployeeById(@PathVariable String id) {
-        return employeeService.getEmployeeById(id);
+    public ResponseEntity<?> getEmployeeById(@PathVariable String id) {
+
+        Employee employee = employeeService.getEmployeeById(id);
+
+        if (employee != null) {
+            return ResponseEntity.ok(employee);
+        }
+
+        return ResponseEntity.status(404)
+                .body("Employee " + id + " not found");
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Employee> updateEmployee(
+    public ResponseEntity<?> updateEmployee(
             @PathVariable String id,
             @RequestBody Employee updatedEmployee) {
 
-        return employeeService.updateEmployee(id, updatedEmployee);
+        Employee employee = employeeService.updateEmployee(id, updatedEmployee);
+
+        if (employee != null) {
+            return ResponseEntity.ok(employee);
+        }
+
+        return ResponseEntity.status(404)
+                .body("Employee " + id + " not found");
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<String> deleteEmployee(@PathVariable String id) {
-        return employeeService.deleteEmployee(id);
-    }
-
-    @DeleteMapping
     public ResponseEntity<String> deleteAllEmployees(
             @RequestParam(required = false) String confirm) {
-        return employeeService.deleteAllEmployees(confirm);
-    }
 
+        boolean deleted = employeeService.deleteAllEmployees(confirm);
+
+        if (deleted) {
+            return ResponseEntity.ok("All employees deleted successfully");
+        }
+
+        return ResponseEntity.badRequest()
+                .body("Please provide confirm=true");
+    }
 }
