@@ -8,22 +8,31 @@ import com.redstack.employeeApi.dto.CustomerRequest;
 import com.redstack.employeeApi.dto.CustomerResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import com.redstack.employeeApi.CustomerUserStore;
+import org.springframework.security.core.Authentication;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.access.prepost.PreAuthorize;
+
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+
 import java.util.ArrayList;
 import java.util.List;
 
 @RestController
 @RequestMapping("/customers")
+@SecurityRequirement(name = "basicAuth")
 public class CustomerController {
 
     @Autowired
     private CustomerService customerService;
-
     @Autowired
     private FeedbackService feedbackService;
+    @Autowired
+    private CustomerUserStore customerUserStore;
 
     //Get all customers
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping
     public ResponseEntity<?> getAllCustomers() {
 
@@ -41,8 +50,37 @@ public class CustomerController {
         }
         return ResponseEntity.ok(responses);
     }
+    // Get the logged-in customer's profile
+    @GetMapping("/profile")
+    @PreAuthorize("hasAnyRole('ADMIN','CUSTOMER')")
+    public ResponseEntity<?> getCustomerProfile(Authentication authentication) {
+        // Get the logged-in username
+        String username = authentication.getName();
+
+        // Find the customer ID linked to this username
+        String customerId = customerUserStore.getCustomerId(username);
+        // Check if this user has a customer ID
+        if (customerId == null) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body("No customer profile found for this user");
+        }
+        // Get the customer's profile
+        Customer customer = customerService.getCustomerById(customerId);
+        if (customer == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body("Customer not found");
+        }
+        // Return only this customer's profile
+        CustomerResponse response = new CustomerResponse(
+                customer.getId(),
+                customer.getName(),
+                "Customer profile found"
+        );
+        return ResponseEntity.ok(response);
+    }
 
     //Get one customer
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/{id}")
     public ResponseEntity<?> getCustomerById(@PathVariable String id) {
 
@@ -66,6 +104,7 @@ public class CustomerController {
     }
 
     //Add customer
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping
     public ResponseEntity<CustomerResponse> createCustomer(
             @RequestBody CustomerRequest request) {
@@ -86,6 +125,7 @@ public class CustomerController {
     }
 
     //Update customer (uses the id from the URL)
+    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/{id}")
     public ResponseEntity<?> updateCustomer(
             @PathVariable String id,
@@ -104,6 +144,7 @@ public class CustomerController {
     }
 
     //Delete customer and all of their feedback
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteCustomer(@PathVariable String id) {
 
@@ -120,6 +161,7 @@ public class CustomerController {
 
 
     //Get all feedback that belongs to one specific customer
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/{id}/feedback")
     public ResponseEntity<?> getCustomerFeedback(@PathVariable String id) {
 
