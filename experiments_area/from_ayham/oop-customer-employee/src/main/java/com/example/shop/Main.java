@@ -18,8 +18,7 @@ public class Main {
         List<Payable> payablePeople = Arrays.asList(employee, manager);
         for (Payable payable : payablePeople) {
             Person person = (Person) payable;
-            System.out.println(person.getName() + " monthly pay: "
-                    + payable.calculateMonthlyPay());
+            System.out.println(person.getName() + " monthly pay: " + payable.calculateMonthlyPay());
         }
 
         List<Notifiable> recipients = Arrays.asList(customer, employee, manager);
