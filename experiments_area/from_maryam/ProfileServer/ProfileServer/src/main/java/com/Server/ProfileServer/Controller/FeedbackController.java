@@ -1,4 +1,3 @@
-
 package com.Server.ProfileServer.Controller;
 
 import com.Server.ProfileServer.model.Feedback;
@@ -15,13 +14,11 @@ import java.util.Map;
 public class FeedbackController {
 
     // use list to store all feedback
-
     private final List<Feedback> feedbackList = new ArrayList<>();
-    private  int nextId = 1;
+    private int nextId = 1;
 
     @PostMapping
     public ResponseEntity<Feedback> addFeedback(@RequestBody Feedback feedback) {
-
         feedback.setId(nextId);
         nextId++;
 
@@ -31,39 +28,32 @@ public class FeedbackController {
     }
 
     @GetMapping
-
     public ResponseEntity<List<Feedback>> getAllFeedback() {
-
         return ResponseEntity.ok(feedbackList);
     }
 
     @PutMapping("/{id}")
-
     public ResponseEntity<?> updateFeedback(
-            @PathVariable int id , @RequestBody Map<String, String> request){
+            @PathVariable int id, @RequestBody Map<String, String> request) {
 
-        for (Feedback feedback : feedbackList){
-            if (feedback.getId() != null && feedback.getId().equals(id)){
-
+        for (Feedback feedback : feedbackList) {
+            if (feedback.getId() != null && feedback.getId().equals(id)) {
 
                 feedback.setMessage(request.get("message"));
 
                 return ResponseEntity.ok(feedback);
             }
-
         }
 
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", "Feedback not found"));
-
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteFeedback(@PathVariable int id) {
 
-        for (int i=0; i< feedbackList.size(); i++){
-
+        for (int i = 0; i < feedbackList.size(); i++) {
             if (feedbackList.get(i).getId() != null
-                    && feedbackList.get(i).getId().equals(id)){
+                    && feedbackList.get(i).getId().equals(id)) {
 
                 feedbackList.remove(i);
 
@@ -75,7 +65,4 @@ public class FeedbackController {
 
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", "Feedback not found"));
     }
-
-
-
 }
