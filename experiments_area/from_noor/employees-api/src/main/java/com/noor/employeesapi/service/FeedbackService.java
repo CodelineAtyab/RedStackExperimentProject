@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
+import com.noor.employeesapi.enums.FeedbackType;
 
 import java.util.List;
 
@@ -98,5 +99,13 @@ public class FeedbackService {
         }
 
         return feedbackRepository.findByByCustomer_Id(customerId);
+    }
+
+    public List<Feedback> getFeedbackByType(FeedbackType type) {
+        return feedbackRepository.findFeedbackByType(type);
+    }
+
+    public List<Feedback> getFeedbackByCustomerName(String name) {
+        return feedbackRepository.findFeedbackByCustomerName(name);
     }
 }
