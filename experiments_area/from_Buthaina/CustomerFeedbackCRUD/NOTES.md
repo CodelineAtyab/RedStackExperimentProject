@@ -97,71 +97,108 @@
 
 ### Implementation
 
-- Extended Spring Security to support three roles: ADMIN, MAINTAINER and CUSTOMER.
+- Configured four in-memory users: admin, maintainer, customer1 and customer2.
+- Configured three roles: ADMIN, MAINTAINER and CUSTOMER.
 - Used HTTP Basic Authentication.
-- Restricted access to endpoints based on user roles.
+- Used BCrypt to encode passwords.
+- Enabled method security using `@EnableMethodSecurity`.
+- Restricted endpoint access using `@PreAuthorize`.
+- Restricted customer CRUD operations to ADMIN.
 - Added a customer-only profile endpoint.
-- Tested two customer accounts with IDs C001 and C002.
+- Connected CustomerUserStore to the controllers.
+- Initialized customer records C001 and C002.
+- Added customer feedback ownership checks.
 
 ### Postman Testing Results
 
-| Role | Request | Result |
+| User | Request | Actual Result |
 |---|---|---|
-| ADMIN | GET /feedbacks | 200 OK |
-| MAINTAINER | GET /feedbacks | 200 OK |
-| CUSTOMER | POST /feedbacks | 201 Created |
-| ADMIN | POST /feedbacks | 201 Created |
-| MAINTAINER | POST /feedbacks | 403 Forbidden |
-| ADMIN | DELETE /feedbacks/{id} | 202 Accepted |
-| CUSTOMER | GET /feedbacks/{id} | 403 Forbidden |
-| Customer1 | GET /customers/profile | 200 OK – C001 |
-| Customer2 | GET /customers/profile | 200 OK – C002 |
-| ADMIN | GET /customers/profile | 403 Forbidden |
-| MAINTAINER | GET /customers/profile | 403 Forbidden |
-| Browser | GET /feedbacks | JSON displayed successfully |
+| customer1 | GET /customers/profile | 200 OK |
+| customer2 | GET /customers/profile | 200 OK |
+| admin | GET /customers | 200 OK |
+| customer1 | GET /customers | 403 Forbidden |
+| maintainer | GET /customers | 403 Forbidden |
+| maintainer | GET /feedbacks | 200 OK |
+| customer1 | GET /feedbacks | 403 Forbidden |
+| customer1 | POST /feedbacks (C001) | 201 Created |
+| maintainer | POST /feedbacks | 403 Forbidden |
+| customer1 | POST /feedbacks (C002) | 403 Forbidden |
+| No authentication | GET /feedbacks | 401 Unauthorized |
+| customer1 | DELETE /feedbacks/{id} | 403 Forbidden |
+| maintainer | DELETE /feedbacks/{id} | 403 Forbidden |
+| admin | DELETE /feedbacks/{id} | 202 Accepted |
+| customer1 | GET /customers/C001/feedback | 200 OK |
+| customer1 | GET /customers/C002/feedback | 403 Forbidden |
+| Wrong password | GET /customers/profile | 401 Unauthorized |
+| customer1 | POST /customers | 403 Forbidden |
+| maintainer | POST /customers | 403 Forbidden |
+| customer1 | GET /customers/C001 | 403 Forbidden |
+| maintainer | GET /customers/C001 | 403 Forbidden |
+| customer1 | PUT /customers/C001 | 403 Forbidden |
+| maintainer | PUT /customers/C001 | 403 Forbidden |
+| customer1 | DELETE /customers/C001 | 403 Forbidden |
+| maintainer | DELETE /customers/C001 | 403 Forbidden |
+
+Additional check: ADMIN successfully retrieved feedback using GET /feedbacks before deleting a feedback record.
 
 ### Customer Profile Testing
 
-- Customer1 received the profile associated with C001.
-- Customer2 received the profile associated with C002.
-- ADMIN and MAINTAINER received 403 Forbidden when accessing the customer profile endpoint.
+- Customer1 profile request returned 200 OK.
+- Customer2 profile request returned 200 OK.
+- CustomerUserStore maps customer1 to C001 and customer2 to C002.
 
 ### HTTP Basic Authentication
 
 Basic Authentication sends the username and password using Base64 encoding.
 
-Base64 is not encryption. HTTPS is necessary to protect credentials in real applications.
+I successfully encoded and decoded sample credentials using PowerShell.
 
-Base64 decoding test was not performed.
+Base64 is not encryption. HTTPS is necessary to protect credentials in real applications.
 
 ### Browser Authentication
 
-The browser displayed an authentication popup. After successful authentication, the feedback data appeared in JSON format.
+Completed the Basic Authentication browser test using the customer profile endpoint.
 
 Browser logout behavior was not tested.
 
 ### What I Learned
 
-- RBAC controls access to endpoints based on user roles.
-- Authentication checks the user's identity.
-- Authorization checks the user's permissions.
-- Different roles can receive different responses from the same endpoint.
-- Customer profiles should be associated with the authenticated customer.
-- 401 Unauthorized means authentication is required or invalid.
-- 403 Forbidden means the user does not have the required permission.
+- Authentication checks who the user is.
+- Authorization checks what the user is allowed to do.
+- RBAC controls access based on user roles.
+- `@EnableMethodSecurity` enables method-level security.
+- `@PreAuthorize` restricts access to methods based on permissions.
+- CustomerUserStore connects authenticated usernames to customer IDs.
+- Customer ownership checks prevent customers from accessing other customers' feedback.
+- 401 Unauthorized means authentication is missing or invalid.
+- 403 Forbidden means the user does not have permission.
 
-### Challenges and Blockers
+### Challenges and Solutions
 
-- CUSTOMER DELETE and some additional endpoint permissions remain unverified.
-- Base64 decoding and browser logout tests were not performed.
+- Fixed missing customer records by initializing C001 and C002 in CustomerService.
+- Fixed duplicated method declarations in CustomerController.
+- Fixed incorrect authentication credentials.
+- Fixed 405 Method Not Allowed by adding the feedback ID to the DELETE URL.
+- Repeated customer and maintainer DELETE tests using the correct feedback ID.
+
+### Remaining Verification
+
+- ADMIN POST /feedbacks.
+- ADMIN and MAINTAINER access to /customers/profile.
+- ADMIN customer create, update and delete operations after the security changes.
+- Confirm the exact profile response contents.
+- Browser logout behavior.
 
 ### Reading Resources
 
 - https://docs.spring.io/spring-security/reference/servlet/authentication/passwords/basic.html
+- https://docs.spring.io/spring-security/reference/servlet/authorization/method-security.html
 - https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html
 
 ### Conclusion
 
-I extended the existing Spring Security configuration to support three roles and a customer-only profile endpoint. I tested role-based access using Postman and verified that customers received their associated profiles.
+I extended the existing Spring Security configuration to support three roles, four users and a customer-only profile endpoint.
 
-The actual testing results are documented in this file instead of attaching screenshots.
+I completed 25 Postman security tests, browser authentication testing and a Base64 encoding and decoding demonstration.
+
+The actual testing results are documented in this file. Remaining verification is listed separately to avoid reporting untested results.

@@ -1,15 +1,16 @@
-
 package com.redstack.employees;
 
+import com.redstack.employees.service.CustomerUserStore;
+import org.springframework.security.core.Authentication;
 import com.redstack.employees.dto.CustomerRequest;
 import com.redstack.employees.dto.CustomerResponse;
 import com.redstack.employees.service.CustomerService;
 import com.redstack.employees.service.FeedbackService;
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.util.UUID;
 import java.util.Map;
@@ -24,8 +25,12 @@ public class CustomerController {
     @Autowired
     private FeedbackService feedbackService;
 
+    @Autowired
+    private CustomerUserStore customerUserStore;
+
     // 1. Create customer
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<CustomerResponse> addCustomer(
             @RequestBody CustomerRequest request) {
 
@@ -54,6 +59,7 @@ public class CustomerController {
 
     // 2. Get all customers
     @GetMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> getAllCustomers() {
 
         return ResponseEntity.ok(
@@ -62,6 +68,7 @@ public class CustomerController {
 
     // 3. Get customer by ID
     @GetMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<CustomerResponse> getCustomer(
             @PathVariable String id) {
 
@@ -83,6 +90,7 @@ public class CustomerController {
 
     // 4. Update customer
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> updateCustomer(
             @PathVariable String id,
             @RequestBody Customer updatedCustomer) {
@@ -108,6 +116,7 @@ public class CustomerController {
 
     // 5. Delete customer
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> deleteCustomer(
             @PathVariable String id) {
 
@@ -125,8 +134,23 @@ public class CustomerController {
 
     // 6. Get feedback belonging to a customer
     @GetMapping("/{id}/feedback")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MAINTAINER', 'CUSTOMER')")
     public ResponseEntity<?> getCustomerFeedback(
-            @PathVariable String id) {
+            @PathVariable String id,
+            Authentication authentication) {
+
+        if (authentication.getAuthorities().stream()
+                .anyMatch(role -> role.getAuthority().equals("ROLE_CUSTOMER"))) {
+
+            String ownId =
+                    customerUserStore.getCustomerId(authentication.getName());
+
+            if (!id.equals(ownId)) {
+
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body(Map.of("message", "Access denied"));
+            }
+        }
 
         if (customerService.getCustomerById(id) == null) {
 
@@ -136,5 +160,26 @@ public class CustomerController {
 
         return ResponseEntity.ok(
                 feedbackService.getCustomerFeedback(id));
+    }
+
+    // 7. Get customer profile
+    @GetMapping("/profile")
+    @PreAuthorize("hasRole('CUSTOMER')")
+    public ResponseEntity<?> getProfile(
+            Authentication authentication) {
+
+        String username = authentication.getName();
+
+        String customerId =
+                customerUserStore.getCustomerId(username);
+
+        if (customerId == null) {
+
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("message", "Customer profile not found"));
+        }
+
+        return ResponseEntity.ok(
+                Map.of("customerId", customerId));
     }
 }

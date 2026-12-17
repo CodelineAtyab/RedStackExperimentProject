@@ -12,6 +12,18 @@ import java.util.Objects;
 public class CustomerService {
 
     private List<Customer> customers = new ArrayList<>();
+    public CustomerService() {
+
+        Customer customer1 = new Customer();
+        customer1.setId("C001");
+        customer1.setName("Customer One");
+        customers.add(customer1);
+
+        Customer customer2 = new Customer();
+        customer2.setId("C002");
+        customer2.setName("Customer Two");
+        customers.add(customer2);
+    }
 
     // Add customer
     public Customer addCustomer(Customer customer) {
