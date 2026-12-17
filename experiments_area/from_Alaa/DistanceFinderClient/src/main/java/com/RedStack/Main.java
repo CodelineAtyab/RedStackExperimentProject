@@ -1,45 +1,33 @@
 package com.RedStack;
 
-import com.google.gson.Gson;
-import kong.unirest.core.HttpResponse;
-import kong.unirest.core.Unirest;
+import kong.unirest.HttpResponse;
+import kong.unirest.JsonNode;
+import kong.unirest.Unirest;
+import kong.unirest.json.JSONArray;
+import kong.unirest.json.JSONObject;
 
 public class Main {
-
-    record Route(Integer distanceMeters) {}
-    record RouteResponse(Route[] routes) {}
-
     public static void main(String[] args) {
         String apiKey = System.getenv("GOOGLE_MAPS_API_KEY"); //stored in the environment variables
 
-        if (apiKey == null || apiKey.isBlank()) {
+        if (apiKey == null || apiKey.isBlank()) { //check API key
             System.err.println("GOOGLE_MAPS_API_KEY is missing.");
             return;
         }
 
+        //destination we want to calculate
         String source = "Sohar";
-        String destination = "Musca";
+        String destination = "Muscat";
 
         String url = "https://routes.googleapis.com/directions/v2:computeRoutes";
 
         // the body in JSON
-        String jsonPayload = """
-                {
-                  "origin": {"address": "%s, Oman"},
-                  "destination": {"address": "%s, Oman"},
-                  "travelMode": "DRIVE",
-                  "routingPreference": "TRAFFIC_AWARE"
-                }
-                """.formatted(source, destination);
-
+        String jsonPayload = "{" + "\"origin\":{\"address\":\"" + source + ", Oman\"}," + "\"destination\":{\"address\":\"" + destination + ", Oman\"}," + "\"travelMode\":\"DRIVE\","
+                + "\"routingPreference\":\"TRAFFIC_AWARE\"" + "}";
         try {
             // Send POST request
-            HttpResponse<String> response = Unirest.post(url)
-                    .header("Content-Type", "application/json")
-                    .header("X-Goog-Api-Key", apiKey)
-                    .header("X-Goog-FieldMask", "routes.distanceMeters")
-                    .body(jsonPayload)
-                    .asString();
+            HttpResponse<JsonNode> response = Unirest.post(url).header("Content-Type", "application/json").header("X-Goog-Api-Key", apiKey)
+                    .header("X-Goog-FieldMask", "routes.distanceMeters").body(jsonPayload).asJson();
 
             // Check if the request was successful
             if (!response.isSuccess()) {
@@ -47,24 +35,29 @@ public class Main {
                 return;
             }
 
-            // Convert JSON response into a Java object
-            RouteResponse result = new Gson().fromJson(response.getBody(), RouteResponse.class);
+            JSONObject jsonObject = response.getBody().getObject(); //save and get the respone
 
-
-            // Check if a distance is available
-            if (result == null || result.routes() == null || result.routes().length == 0 || result.routes()[0] == null || result.routes()[0].distanceMeters() == null) {
+            if (!jsonObject.has("routes")) {//Check if the response contains routes
                 System.out.println("No route found.");
                 return;
             }
 
-            // Convert metres to kilometres
-            double distanceKm = result.routes()[0].distanceMeters() / 1000.0;
+            JSONArray routes = jsonObject.getJSONArray("routes"); //get list of availabe routes
 
-            // Print the distance
+            if (routes.length() == 0) { //check if list is empty
+                System.out.println("No route found.");
+                return;
+            }
+
+            JSONObject route = routes.getJSONObject(0); //store the first route
+
+            int distanceMeters = route.getInt("distanceMeters"); //store distance in  meters
+
+            double distanceKm = distanceMeters / 1000.0; //convert to km
             System.out.println("Distance from " + source + " to " + destination + ": " + distanceKm + " km");
-
-        }  catch (Exception e) {
-        System.out.println("Unable to retrieve the distance.");
-    }
+        }
+        catch (Exception e) {
+            System.out.println("Unable to retrieve the distance.");
+        }
     }
 }
