@@ -1,5 +1,6 @@
 package com.redstack.employees.service;
 
+import com.redstack.employees.enums.FeedbackType;
 import com.redstack.employees.Feedback;
 import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Autowired;
