@@ -1,5 +1,9 @@
 package com.Employees.EmpAPI.Config;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+import org.springframework.security.web.authentication.SimpleUrlAuthenticationFailureHandler;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -22,6 +26,8 @@ import java.util.Map;
 @EnableWebSecurity
 @EnableMethodSecurity
 public class SecurityConfig {
+    private static final Logger log = LoggerFactory.getLogger(SecurityConfig.class);
+
     @Bean
     public UserDetailsService userDetailsService() {
         PasswordEncoder encoder = new BCryptPasswordEncoder();
@@ -58,14 +64,35 @@ public class SecurityConfig {
 
                 .requestMatchers(HttpMethod.DELETE, "/feedback/**")
                 .hasRole("ADMIN")
-
+                .requestMatchers("/me", "/gmail/**")
+                .hasAuthority("OIDC_USER")
                 .anyRequest().authenticated()
 
         ).sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED));
 
 
         http.httpBasic(Customizer.withDefaults());
-        http.oauth2Login(Customizer.withDefaults());
+        var loginFailure = new SimpleUrlAuthenticationFailureHandler("/login?error");
+        http.oauth2Login(login -> login.failureHandler((request, response, failure) -> {
+            // Callback parameters and exception messages can contain credentials.
+            String code = "other";
+            if (failure instanceof OAuth2AuthenticationException oauth) {
+                String error = oauth.getError().getErrorCode();
+                code = switch (error) {
+                    case "invalid_client", "invalid_grant", "invalid_token_response", "invalid_request",
+                         "invalid_scope", "access_denied", "invalid_state_parameter", "invalid_redirect_uri",
+                         "authorization_request_not_found", "invalid_id_token", "invalid_nonce",
+                         "invalid_user_info_response", "server_error", "temporarily_unavailable" -> error;
+                    default -> "other";
+                };
+            }
+            Throwable cause = failure;
+            while (cause.getCause() != null && cause.getCause() != cause) {
+                cause = cause.getCause();
+            }
+            log.warn("Google login failed (code={}, cause={})", code, cause.getClass().getSimpleName());
+            loginFailure.onAuthenticationFailure(request, response, failure);
+        }));
 
         return http.build();
     }

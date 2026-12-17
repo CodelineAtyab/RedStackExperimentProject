@@ -21,6 +21,6 @@ public class GoogleAuthController {
         }
         String name = user.getAttribute("name");
         String email = user.getAttribute("email");
-        return ResponseEntity.ok().body(Map.of(name,email));
+        return ResponseEntity.ok().body(Map.of("name", name, "email", email));
     }
 }
