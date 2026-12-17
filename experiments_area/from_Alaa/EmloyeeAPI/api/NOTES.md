@@ -60,3 +60,70 @@ This helped me understand how Git rebase works and how to resolve synchronizatio
 
 ## 6. Testing Evidence
  To be found in /api/Results
+
+# Part 1 – Employee service (#594)
+
+The service layer moved the in-memory employee list and the add, find, update and delete operations out of the controller. Spring injected `EmployeesServices` using `@Autowired`. In this version, the service checked the confirmation flag before clearing the list. The earlier [delete error screenshot](Results/DELETE_Error.png) records that behavior.
+
+# Part 2 – Employee status codes and streams (#595)
+
+This section describes the current API. The earlier notes and employee screenshots record the previous behavior, including the confirmation parameter for deleting all employees.
+
+## Section A – HTTP responses
+
+Part 1 (#594) moved the employee list and operations into a Spring service. In Part 2, Spring injects `EmployeeServices` into `EmployeeControllers` with `@Autowired`. The service decides whether an employee exists. The controller uses `ResponseEntity` to send the HTTP status and the response body together.
+
+- GET and PUT by ID use an `Optional<Employee>`. A match returns 200 with the employee. An empty result returns 404 with a message such as `Employee 99 not found`.
+- For `DELETE /employees/{id}`, the service calls `getEmployeeById(id).orElse(null)`. If it finds an employee, it removes that employee from the list and returns `true`. If the lookup returns `null`, the service returns `false`. The controller responds with 200 for a successful deletion and 404 if the ID is missing or has already been deleted.
+- `DELETE /employees` clears the in-memory list immediately and returns 200 with a confirmation message. It no longer requires `?confirm=true`. A subsequent GET returns 200 and `[]`.
+
+### Why POST returns 201
+
+The service adds the employee to the list before the controller responds. The client can retrieve the employee immediately, so the response is **201 Created**. **202 Accepted** applies when the server has accepted a request but processing is still incomplete. See [RFC 9110 §15.3.2](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.3.2) and [§15.3.3](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.3.3).
+
+### Local HTTP results
+
+The following requests ran in order against a fresh Spring Boot instance on 15 December 2026. These results came from a terminal HTTP client. The existing employee screenshots predate this run.
+
+| Step | Request | Status | Response summary |
+| --- | --- | --- | --- |
+| 1 | `GET /employees` | 200 | `[]` |
+| 2 | `POST /employees` | 201 | `Sara, ID 1, Developer` |
+| 3 | `GET /employees/1` | 200 | `Sara, ID 1, Developer` |
+| 4 | `PUT /employees/1` | 200 | `Sara K, ID 1, Developer` |
+| 5 | `GET /employees/99` | 404 | `Employee 99 not found` |
+| 6 | `PUT /employees/99` | 404 | `Employee 99 not found` |
+| 7 | `DELETE /employees/1` | 200 | `Employee 1 deleted` |
+| 8 | `GET /employees/1` | 404 | `Employee 1 not found` |
+| 9 | `DELETE /employees/1` | 404 | `Employee 1 not found` |
+| 10 | `POST /employees` | 201 | `Ali, ID 2, role null` |
+| 11 | `DELETE /employees` | 200 | `All employees have been deleted successfully.` |
+| 12 | `GET /employees` | 200 | `[]` |
+
+## Section B – Stream practice
+
+- **Filter.** `filter()` keeps the employees with the Developer role. The first task prints Sara and Ali.
+- **Map.** `map()` extracts each employee's name. `toList()` collects all three names, including Noor.
+- **Filter then map.** Filtering by role before extracting the names gives `[Sara, Ali]`.
+- **Find by ID.** `findFirst()` returns an `Optional<Employee>`. The program checks `isPresent()` before calling `get()`. It prints Ali for ID `2` and `not found` for ID `99`.
+
+[View the console screenshot](Results/StreamPractice.png)
+
+```text
+--- Task 1: developers ---
+Sara
+Ali
+--- Task 2: all names ---
+[Sara, Ali, Noor]
+--- Task 3: developer names ---
+[Sara, Ali]
+--- Task 4: find by id ---
+id 2 -> Ali
+id 99 -> not found
+```
+
+## Troubleshooting
+
+The branch was missing the Maven project file and wrapper scripts. Restoring them and the wrapper configuration allowed the project to be built again. A clean copy passed `mvn test` using cached dependencies, with one test and no failures or errors.
+
+The tricky case was distinguishing an empty collection from a missing employee. A collection can be empty and still return 200. Looking up an employee after deletion must return 404, even if the list is now empty.

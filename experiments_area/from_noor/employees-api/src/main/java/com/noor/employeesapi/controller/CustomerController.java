@@ -1,3 +1,4 @@
+
 package com.noor.employeesapi.controller;
 
 import com.noor.employeesapi.dto.CustomerRequest;
@@ -9,8 +10,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.List;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -18,14 +22,17 @@ import java.util.Map;
 @RequestMapping("/customers")
 public class CustomerController {
 
+    private static final Logger log = LoggerFactory.getLogger(CustomerController.class);
+
     @Autowired
     private CustomerService customerService;
 
     private CustomerResponse toResponse(Customer customer) {
-        return new CustomerResponse()
-                .setId(customer.getId())
-                .setName(customer.getName())
-                .setEmail(customer.getEmail());
+        CustomerResponse response = new CustomerResponse();
+        response.setId(customer.getId());
+        response.setName(customer.getName());
+        response.setEmail(customer.getEmail());
+        return response;
     }
 
     @GetMapping("/profile")
@@ -55,11 +62,32 @@ public class CustomerController {
 
     @GetMapping
     public ResponseEntity<List<CustomerResponse>> getAllCustomers() {
-        return ResponseEntity.ok(
-                customerService.getAllCustomers()
-                        .stream()
-                        .map(this::toResponse)
-                        .toList());
+        List<CustomerResponse> customers = new ArrayList<>();
+
+        for (Customer customer : customerService.getAllCustomers()) {
+            customers.add(toResponse(customer));
+        }
+
+        return ResponseEntity.ok(customers);
+    }
+
+    @GetMapping("/search")
+    public ResponseEntity<List<CustomerResponse>> searchCustomers(
+            @RequestParam String text) {
+
+        List<CustomerResponse> customers = new ArrayList<>();
+
+        for (Customer customer : customerService.searchCustomersByName(text)) {
+            customers.add(toResponse(customer));
+        }
+
+        log.info("Found {} customers for search text {}", customers.size(), text);
+
+        if (customers.isEmpty()) {
+            log.warn("No customers found for search text {}", text);
+        }
+
+        return ResponseEntity.ok(customers);
     }
 
     @GetMapping("/{id}")
@@ -69,6 +97,8 @@ public class CustomerController {
         Customer customer = customerService.getCustomerById(id);
 
         if (customer == null) {
+            log.warn("Customer with ID {} not found", id);
+
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body("Customer not found");
         }
