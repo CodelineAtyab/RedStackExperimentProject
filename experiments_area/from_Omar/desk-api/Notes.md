@@ -117,7 +117,7 @@
       "type": "PRAISE"
     }
     ```
-  - **Valid `FeedbackType` Values:** `PRAISE`, `COMPLAIN`, `SUGGESTION`.
+- **Valid `FeedbackType` Values:** `PRAISE`, `COMPLAIN`, `SUGGESTION`.
 
 ### Verification Summary
 - Verified `POST` succeeds (`200`/`201`) with an existing customer ID and valid `FeedbackType` enum values.
@@ -197,13 +197,4 @@ All status codes and role restrictions behaved as expected.
 ## Entities & Services
 - Kept `Customer` and `Feedback` annotations simple (`@GeneratedValue(strategy = GenerationType.UUID)`, plain `@ManyToOne` without `FetchType.LAZY`, and no `updatable = false`).
 - Removed helper logic that builds a fake `Customer` from an ID alone, and removed `try/catch` blocks around `NoSuchElementException` in favor of `.orElseThrow(...)` and `existsById(...)`.
-- Let Hibernate/Oracle generate IDs on creation instead of generating IDs manually from list sizes.
-
-## Controllers & Tests
-- Updated `CustomerController` and `FeedbackController` to pass `null` for generated IDs on create and avoid `try/catch` wrappers around `NoSuchElementException`.
-- Replaced verbose repository stubs in `CustomerServiceTest` and `FeedbackServiceTest` with lightweight `Proxy`-based in-memory fakes backed by `HashMap`s.
-
-## Blockers & Findings
-- Downgraded `springdoc-openapi-starter-webmvc-ui` from `2.8.15` to `2.6.0` for compatibility with Spring Boot `3.3.5` / Spring Framework `6.1.14` (resolving `java.lang.NoClassDefFoundError: org/springframework/web/servlet/resource/LiteWebJarsResourceResolver`).
-- Saved raw JSON from `/v3/api-docs` into `Server_Side/openapi.json` rather than HTML from `/docs`.
-- Verified `SecurityConfig.java` (`basicAuth` via `OpenApiConfig.java`, role rules on `/customers/**` and `/feedback/**`) and method security (`@PreAuthorize`) on `FeedbackController.java`.
+- Let Hibernate/Oracle generate IDs on
