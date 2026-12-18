@@ -16,5 +16,3 @@ public class Manager extends Employee implements ManagerDuties {
         System.out.println("Leave approved for " + employeeName + " by " + getName());
     }
 }
-
-//manager inherite methodes form the employee
