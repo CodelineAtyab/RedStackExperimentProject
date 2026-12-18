@@ -1,54 +1,70 @@
 package com.employee.api.controllers;
 
 import com.employee.api.models.Employee;
-import com.employee.api.services.EmployeesServices;
+import com.employee.api.services.EmployeeServices;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
+import java.util.Optional;
 
 @RestController
-@RequestMapping(path = "/employees")
+@RequestMapping (path = "/employees")
 public class EmployeeControllers {
-
     @Autowired
-    EmployeesServices employeeService;
+    EmployeeServices employeeService;
 
-    // Add and return an employee
+    // 201 Created + the created employee
     @PostMapping
-    public Employee addEmployee(@RequestBody Employee newEmployee) {
-        return employeeService.addEmployee(newEmployee);
+    public ResponseEntity<Employee> addEmployee(@RequestBody Employee newEmployee) {
+        Employee created = employeeService.addEmployee(newEmployee);
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
-    // List all employees
+    // 200 + list (an empty list is still 200)
     @GetMapping
-    public ArrayList<Employee> getListEmployee() {
-        return employeeService.getAllEmployees();
+    public ResponseEntity<ArrayList<Employee>> getListEmployee() {
+        return ResponseEntity.ok(employeeService.getAllEmployees());
     }
 
-    // Get an employee by ID
+    // 200 + employee, or 404 + message
     @GetMapping(path = "/{id}")
-    public Employee getEmployeeById(@PathVariable String id) {
-        return employeeService.getEmployeeById(id);
+    public ResponseEntity<?> getEmployeeById(@PathVariable String id) {
+        Optional<Employee> employee = employeeService.getEmployeeById(id);
+        if (employee.isPresent()) {
+            return ResponseEntity.ok(employee.get());
+        }
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body("Employee " + id + " not found");
     }
 
-    // Update an employee's name by ID
+    // 200 + updated employee, or 404 + message
     @PutMapping(path = "/{id}")
-    public Employee updateEmployee(@PathVariable String id,
-                                   @RequestBody Employee updateEmployee) {
-        return employeeService.updateEmployee(id, updateEmployee);
+    public ResponseEntity<?> updateEmployee(@PathVariable String id,
+                                            @RequestBody Employee updateEmployee) {
+        Optional<Employee> updated = employeeService.updateEmployee(id, updateEmployee);
+        if (updated.isPresent()) {
+            return ResponseEntity.ok(updated.get());
+        }
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body("Employee " + id + " not found");
     }
 
-    // Delete an employee by ID
+    // 200 + message, or 404 + message
     @DeleteMapping(path = "/{id}")
-    public String deleteEmployee(@PathVariable String id) {
-        return employeeService.deleteEmployee(id);
+    public ResponseEntity<String> deleteEmployee(@PathVariable String id) {
+        if (employeeService.deleteEmployee(id)) {
+            return ResponseEntity.ok("Employee " + id + " deleted");
+        }
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body("Employee " + id + " not found");
     }
 
-    // Delete all employees (requires ?confirm=true)
     @DeleteMapping
-    public String deleteAllEmployees(
-            @RequestParam(defaultValue = "false") boolean confirm) {
-        return employeeService.deleteAllEmployees(confirm);
+    public ResponseEntity<String> deleteAllEmployees() {
+        employeeService.deleteAllEmployees();
+        return ResponseEntity.ok("All employees have been deleted successfully.");
     }
 }

@@ -24,7 +24,10 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
-                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                // #930: OAuth login needs a session to remember the user (and the OAuth "state")
+                // between the redirects to Google and back. STATELESS caused a redirect loop.
+                // HTTP Basic still does not create a session, so Postman keeps working as in #799.
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 "/docs", "/docs/**",
@@ -33,6 +36,9 @@ public class SecurityConfig {
                         ).permitAll()
                         .anyRequest().authenticated()
                 )
+                // #930: "Sign in with Google" (authorization code flow, handled by Spring)
+                .oauth2Login(Customizer.withDefaults())
+                // #799: keep HTTP Basic for the Postman tests
                 .httpBasic(Customizer.withDefaults());
         return http.build();
     }
