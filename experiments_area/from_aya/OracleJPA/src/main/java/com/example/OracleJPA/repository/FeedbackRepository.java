@@ -11,9 +11,8 @@ import java.util.List;
 public interface FeedbackRepository extends JpaRepository<Feedback, String> {
 
     @Query("select f from Feedback f where f.type = :type")
-
-    List<Feedback> findFeedbackByType(@Param("type") FeedbackType type);   //find all feedback --> type
+    List<Feedback> findFeedbackByType(@Param("type") FeedbackType type); //find all feedback --> type
 
     @Query("select f from Feedback f where f.customer.name = :name")
-    List<Feedback> findFeedbackByCustomerName(@Param("name") String name);// Find feedback --> customer name
+    List<Feedback> findFeedbackByCustomerName(@Param("name") String name); // Find feedback --> customer name
 }
