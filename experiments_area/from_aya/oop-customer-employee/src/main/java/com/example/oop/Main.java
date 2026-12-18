@@ -25,7 +25,7 @@ public class Main {
         payablePeople.add(manager);
 
         for (Payable payable : payablePeople) {
-            System.out.println("Monthly pay: " + payable.calculateMonthlyPay());
+            System.out.println(person.getName()+"Monthly pay: " + payable.calculateMonthlyPay());
         }
 
         List<Notifiable> notifiablePeople = new ArrayList<>();// list of people who receive messages
