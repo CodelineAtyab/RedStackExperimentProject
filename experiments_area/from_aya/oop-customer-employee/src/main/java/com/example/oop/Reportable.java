@@ -4,5 +4,3 @@ public interface Reportable {
 
     String writeReport();
 }
-
-//preson write a report
