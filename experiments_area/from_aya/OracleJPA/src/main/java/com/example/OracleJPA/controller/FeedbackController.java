@@ -12,10 +12,16 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.example.OracleJPA.enums.FeedbackType;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 
 @RestController
 @RequestMapping("/feedbacks")
 public class FeedbackController {
+
+    private static final Logger log = LoggerFactory.getLogger(FeedbackController.class);
 
     @Autowired
     private FeedbackService feedbackService;
@@ -170,5 +176,53 @@ public class FeedbackController {
         }
 
         return ResponseEntity.status(HttpStatus.ACCEPTED).build();
+    }
+
+
+
+
+    //get feedback-->type
+    @GetMapping("/type/{type}")
+    public ResponseEntity<List<FeedbackResponse>> getFeedbackByType(
+            @PathVariable FeedbackType type) {
+        List<Feedback> feedbacks = feedbackService.getFeedbackByType(type);
+        List<FeedbackResponse> responses = new ArrayList<>();
+        for (Feedback feedback : feedbacks) {
+            responses.add(new FeedbackResponse(
+                    feedback.getId(),
+                    feedback.getMessage(),
+                    feedback.getCustomerId(),
+                    feedback.getType(),
+                    "Success"
+            ));
+        }
+        log.info("Found {} feedbacks of type {}", feedbacks.size(), type);
+        if (feedbacks.isEmpty()) {
+            log.warn("No feedback found for type {}", type);
+        }
+        return ResponseEntity.ok(responses);
+    }
+    //get feedback-->customer name
+    @GetMapping("/customer")
+    public ResponseEntity<List<FeedbackResponse>> getFeedbackByCustomerName(
+            @RequestParam("name") String name) {
+
+        List<Feedback> feedbacks = feedbackService.getFeedbackByCustomerName(name);
+        List<FeedbackResponse> responses = new ArrayList<>();
+
+        for (Feedback feedback : feedbacks) {
+            responses.add(new FeedbackResponse(
+                    feedback.getId(),
+                    feedback.getMessage(),
+                    feedback.getCustomerId(),
+                    feedback.getType(),
+                    "Success"
+            ));
+        }
+        log.info("Found {} feedbacks for customer {}", feedbacks.size(), name);
+        if (feedbacks.isEmpty()) {
+            log.warn("No feedback found for customer {}", name);
+        }
+        return ResponseEntity.ok(responses);
     }
 }

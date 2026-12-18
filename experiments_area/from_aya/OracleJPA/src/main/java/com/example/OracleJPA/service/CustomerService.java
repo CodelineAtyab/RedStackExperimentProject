@@ -1,4 +1,3 @@
-
 package com.example.OracleJPA.service;
 
 import com.example.OracleJPA.model.Customer;
@@ -66,5 +65,10 @@ public class CustomerService {
         }
 
         return false;
+    }
+
+    // serch customers-->name
+    public List<Customer> searchCustomersByName(String text) {
+        return customerRepository.searchCustomersByName(text);
     }
 }

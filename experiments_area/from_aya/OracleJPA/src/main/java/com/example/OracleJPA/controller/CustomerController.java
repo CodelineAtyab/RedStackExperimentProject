@@ -1,6 +1,4 @@
 package com.example.OracleJPA.controller;
-
-
 import com.example.OracleJPA.dto.CustomerResponse;
 import com.example.OracleJPA.model.Customer;
 import com.example.OracleJPA.service.CustomerService;
@@ -14,10 +12,14 @@ import org.springframework.web.bind.annotation.*;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 @RestController
 @RequestMapping("/customers")
 public class CustomerController {
-
+    // used to log messages and warnings
+    private static final Logger log = LoggerFactory.getLogger(CustomerController.class);
     @Autowired
     private CustomerService customerService;
 
@@ -144,5 +146,26 @@ public class CustomerController {
         );
 
         return ResponseEntity.ok(response);
+    }
+    // Search customers-->name (the admin only)
+    @GetMapping("/search")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<List<CustomerResponse>> searchCustomers(
+            @RequestParam("text") String text) { //@RequestParam-->gets the text from the url
+        List<Customer> customers = customerService.searchCustomersByName(text);
+        List<CustomerResponse> responses = new ArrayList<>();
+        for (Customer customer : customers) {
+            CustomerResponse response = new CustomerResponse(
+                    customer.getId(),
+                    customer.getName(),
+                    "Customer found"
+            );
+            responses.add(response);
+        }
+        log.info("Found {} customers for search {}", customers.size(), text);
+        if (customers.isEmpty()) {
+            log.warn("No customers found for search {}", text);
+        }
+        return ResponseEntity.ok(responses);
     }
 }

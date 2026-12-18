@@ -1,4 +1,3 @@
-
 package com.example.OracleJPA.service;
 
 import com.example.OracleJPA.model.Customer;
@@ -7,6 +6,7 @@ import com.example.OracleJPA.repository.CustomerRepository;
 import com.example.OracleJPA.repository.FeedbackRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import com.example.OracleJPA.enums.FeedbackType;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -90,5 +90,15 @@ public class FeedbackService {
         }
 
         feedbackRepository.flush();
+    }
+
+    // get all feedback -->type
+    public List<Feedback> getFeedbackByType(FeedbackType type) {
+        return feedbackRepository.findFeedbackByType(type);
+    }
+
+    // get feedback -->customerName
+    public List<Feedback> getFeedbackByCustomerName(String name) {
+        return feedbackRepository.findFeedbackByCustomerName(name);
     }
 }
