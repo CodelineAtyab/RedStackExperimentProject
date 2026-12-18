@@ -16,6 +16,3 @@ public class Customer extends Person implements Notifiable {
         System.out.println("[to " + getName() + "] " + message);
     }
 }
-
-//one parant class
-//one interface
