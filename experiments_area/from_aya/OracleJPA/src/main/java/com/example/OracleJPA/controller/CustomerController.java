@@ -20,7 +20,6 @@ import org.slf4j.LoggerFactory;
 public class CustomerController {
     // used to log messages and warnings
     private static final Logger log = LoggerFactory.getLogger(CustomerController.class);
-    //
     @Autowired
     private CustomerService customerService;
 
@@ -148,11 +147,6 @@ public class CustomerController {
 
         return ResponseEntity.ok(response);
     }
-
-
-
-
-
     // Search customers-->name (the admin only)
     @GetMapping("/search")
     @PreAuthorize("hasRole('ADMIN')")
@@ -175,9 +169,3 @@ public class CustomerController {
         return ResponseEntity.ok(responses);
     }
 }
-
-
-//my note
-//logs--> it is a message that recored what6 happen while the application run
-//log.info-->normal message
-//log.warn-->warning message
