@@ -29,6 +29,3 @@ public class Employee extends Person implements Payable, Notifiable, Reportable 
         return "Report written by " + getName();
     }
 }
-
-
-//inherite form the person
