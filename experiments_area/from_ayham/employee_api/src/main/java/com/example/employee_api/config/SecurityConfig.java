@@ -65,7 +65,7 @@ public class SecurityConfig {
                         "/v3/api-docs",
                         "/v3/api-docs/**")
                 .permitAll()
-                .requestMatchers(HttpMethod.GET, "/feedback", "/feedbacks")
+                .requestMatchers(HttpMethod.GET, "/feedback", "/feedbacks", "/feedback/**", "/feedbacks/**")
                 .hasAnyRole("ADMIN", "MAINTAINER")
                 .requestMatchers(HttpMethod.POST, "/feedback", "/feedbacks")
                 .hasAnyRole("ADMIN", "CUSTOMER")

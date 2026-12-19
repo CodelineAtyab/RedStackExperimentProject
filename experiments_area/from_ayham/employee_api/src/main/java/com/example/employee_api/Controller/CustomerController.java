@@ -8,6 +8,8 @@ import com.example.employee_api.Model.Customer;
 import com.example.employee_api.Model.Feedback;
 import com.example.employee_api.Service.CustomerService;
 import com.example.employee_api.Service.FeedbackService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -20,6 +22,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -27,6 +30,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/customers")
 @PreAuthorize("hasRole('ADMIN')")
 public class CustomerController {
+    private static final Logger log = LoggerFactory.getLogger(CustomerController.class);
+
     private final CustomerService customerService;
     private final FeedbackService feedbackService;
     private final Map<String, String> customerIdsByUsername;
@@ -54,6 +59,19 @@ public class CustomerController {
     @GetMapping
     public ResponseEntity<List<Customer>> getAllCustomers() {
         return ResponseEntity.status(HttpStatus.OK).body(customerService.getAll());
+    }
+
+    @GetMapping("/search")
+    public ResponseEntity<?> searchCustomersByName(@RequestParam String text) {
+        if (text.isBlank()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Search text is required.");
+        }
+        List<Customer> customers = customerService.searchByName(text);
+        log.info("Found {} customers matching search text {}", customers.size(), text);
+        if (customers.isEmpty()) {
+            log.warn("No customers found matching search text {}", text);
+        }
+        return ResponseEntity.status(HttpStatus.OK).body(customers);
     }
 
     @GetMapping("/{id}")

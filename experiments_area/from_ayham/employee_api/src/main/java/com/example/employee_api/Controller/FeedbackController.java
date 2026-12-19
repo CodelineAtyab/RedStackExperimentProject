@@ -10,6 +10,9 @@ import com.example.employee_api.Service.FeedbackService;
 import com.example.employee_api.dto.FeedbackRequest;
 import com.example.employee_api.dto.FeedbackResponse;
 import com.example.employee_api.dto.FeedbackUpdateRequest;
+import com.example.employee_api.enums.FeedbackType;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -21,12 +24,15 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping({"/feedback", "/feedbacks"})
 public class FeedbackController {
+    private static final Logger log = LoggerFactory.getLogger(FeedbackController.class);
+
     private final FeedbackService feedbackService;
 
     public FeedbackController(FeedbackService feedbackService) {
@@ -35,11 +41,26 @@ public class FeedbackController {
 
     @GetMapping
     public ResponseEntity<List<FeedbackResponse>> getAllFeedbacks() {
-        List<FeedbackResponse> responses = new ArrayList<>();
-        for (Feedback feedback : feedbackService.getAll()) {
-            responses.add(toResponse(feedback));
+        return ResponseEntity.status(HttpStatus.OK).body(toResponses(feedbackService.getAll()));
+    }
+
+    @GetMapping("/type/{type}")
+    public ResponseEntity<List<FeedbackResponse>> getFeedbackByType(@PathVariable FeedbackType type) {
+        List<Feedback> feedbacks = feedbackService.findByType(type);
+        log.info("Found {} feedbacks of type {}", feedbacks.size(), type);
+        if (feedbacks.isEmpty()) {
+            log.warn("No feedback found for type {}", type);
         }
-        return ResponseEntity.status(HttpStatus.OK).body(responses);
+        return ResponseEntity.status(HttpStatus.OK).body(toResponses(feedbacks));
+    }
+
+    @GetMapping("/customer")
+    public ResponseEntity<List<FeedbackResponse>> getFeedbackByCustomerName(@RequestParam String name) {
+        List<Feedback> feedbacks = feedbackService.findByCustomerName(name);
+        if (feedbacks.isEmpty()) {
+            log.warn("No feedback found for customer name {}", name);
+        }
+        return ResponseEntity.status(HttpStatus.OK).body(toResponses(feedbacks));
     }
 
     @GetMapping("/{id}")
@@ -66,6 +87,7 @@ public class FeedbackController {
         newFeedback.message = request.comment;
         newFeedback.type = request.type;
         Feedback createdFeedback = feedbackService.create(newFeedback, customerId);
+        log.info("Created feedback with id {}", createdFeedback.id);
         return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(createdFeedback));
     }
 
@@ -88,6 +110,7 @@ public class FeedbackController {
         updatedFeedback.message = request.message;
         updatedFeedback.type = request.type;
         Feedback feedback = feedbackService.update(id, updatedFeedback, request.customerId);
+        log.info("Updated feedback with id {}", feedback.id);
         return ResponseEntity.status(HttpStatus.OK).body(toResponse(feedback));
     }
 
@@ -104,6 +127,7 @@ public class FeedbackController {
 
     @ExceptionHandler(InvalidFeedbackCustomerException.class)
     public ResponseEntity<String> handleInvalidFeedbackCustomer(InvalidFeedbackCustomerException exception) {
+        log.warn("Could not save feedback: {}", exception.getMessage());
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(exception.getMessage());
     }
 
@@ -114,5 +138,13 @@ public class FeedbackController {
 
     private FeedbackResponse toResponse(Feedback feedback) {
         return new FeedbackResponse(feedback.id, feedback.message, feedback.type, feedback.customer.id);
+    }
+
+    private List<FeedbackResponse> toResponses(List<Feedback> feedbacks) {
+        List<FeedbackResponse> responses = new ArrayList<>();
+        for (Feedback feedback : feedbacks) {
+            responses.add(toResponse(feedback));
+        }
+        return responses;
     }
 }

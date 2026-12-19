@@ -7,6 +7,7 @@ import com.example.employee_api.Exceptions.FeedbackNotFoundException;
 import com.example.employee_api.Exceptions.InvalidFeedbackCustomerException;
 import com.example.employee_api.Model.Customer;
 import com.example.employee_api.Model.Feedback;
+import com.example.employee_api.enums.FeedbackType;
 import com.example.employee_api.repository.FeedbackRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -24,6 +25,14 @@ public class FeedbackService {
 
     public List<Feedback> getAll() {
         return feedbackRepository.findAll();
+    }
+
+    public List<Feedback> findByType(FeedbackType type) {
+        return feedbackRepository.findByType(type);
+    }
+
+    public List<Feedback> findByCustomerName(String customerName) {
+        return feedbackRepository.findByCustomerName(customerName);
     }
 
     public Feedback findById(String id) {
