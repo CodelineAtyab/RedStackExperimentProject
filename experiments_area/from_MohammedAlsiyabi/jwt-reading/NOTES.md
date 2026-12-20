@@ -150,7 +150,7 @@ No. A normal JWT is only **signed**, not **encrypted**. The payload is just Base
 
 **An attacker changes `email` in the payload and sends the token. What happens when my app checks it, and why?**
 
-My app (Spring Security) hashes the `header.payload` it received with SHA-256. Because the payload changed, the hash is completely different. The signature is still the one Google made for the **original** payload, so the RSA check with Google's public key fails. The app rejects the token with an authentication error (401) and the attacker is not logged in. The attacker cannot make a new valid signature, because that needs Google's **private key**.
+My app (Spring Security) hashes the `header.payload` it received with SHA-256. Because the payload changed, the hash is completely different. The signature is still the one Google made for the **original** payload, so the RSA check with Google's public key fails. Spring Security rejects the token as `invalid_id_token`, so the login fails and the attacker is not signed in. (Any API that checks JWTs sent by clients would answer 401 Unauthorized in the same situation.) The attacker cannot make a new valid signature, because that needs Google's **private key**.
 
 Sources:
 - https://csrc.nist.gov/glossary/term/integrity
@@ -212,7 +212,7 @@ Google's JWKS: https://www.googleapis.com/oauth2/v3/certs
 How I found the matching key:
 I opened the JWKS URL. It has a `keys` array with more than one key, because Google rotates its keys. I compared the `kid` of each key with the `kid` in my token's header and copied the whole `{ ... }` object of the one that matched. I pasted it into the public key box in jwt.io, and jwt.io showed **Signature Verified**.
 
-![Signature verified](screenshots/933-b-signature-verified.png)
+Result: jwt.io showed **Signature Verified** with Google's public key. (Screenshot taken but not committed, because it comes from my real token.)
 
 **Why do I only need Google's public key, and never its private key?**
 
@@ -220,9 +220,9 @@ Checking a signature only needs the key that **verifies**, which is the public k
 
 ### Exercise C: Break the integrity on purpose
 
-What I changed: the first letter of my first name in the `name` claim of the payload (one character only).
+What I changed: one character in the encoded payload part of the token (the middle part, between the two dots). This changes the decoded payload while the signature stays the same.
 
-![Signature failed](screenshots/933-c-signature-failed.png)
+Result: jwt.io showed **Invalid Signature** / "signature verification failed". (Screenshot taken but not committed, because it comes from my real token.)
 
 **Why it failed** (using hash, signature, private key, public key and integrity):
 
