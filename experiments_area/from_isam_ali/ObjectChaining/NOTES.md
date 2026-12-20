@@ -1,266 +1,243 @@
-Closes #860
+Closes #930
 
-This PR implements all three parts of the task: custom JPA queries + Logback (Part 1),
-abstract class vs. interface OOP practice (Part 2), and DML SQL practice in DB Visualizer
-(Part 3).
+# 🔐 Sign in with Google + Gmail → Slack urgent alerts (OAuth 2.0)
+
+This PR adds Google sign-in (OAuth 2.0 / OpenID Connect) to the existing `desk-api`
+Spring Boot app, then uses the signed-in user's token to read their 10 most recent
+inbox emails, flag the urgent ones with a regex, and push a Slack alert for each.
+
+**What stayed the same:** HTTP Basic auth (from #799) still works in Postman, Swagger
+is still public, the Oracle/JPA feedback API is untouched.
 
 ---
 
-# 🟦 Part 1 — Custom JPA queries with `@Query` + Logback
+## 📍 Endpoints added
 
-## What was added
+| Method | Path | What it does |
+|---|---|---|
+| `GET` | `/me` | Returns the signed-in Google user's **name** and **email** (read from the authenticated principal). |
+| `GET` | `/gmail/urgent` | Reads the 10 newest INBOX messages, regex-checks Subject + snippet, sends one Slack alert per urgent email, returns the JSON list. |
 
-**`FeedbackRepository`** — two `@Query` methods:
+---
+
+## 🗺️ The OAuth 2.0 authorization-code flow (in my own words)
+
+OAuth 2.0 lets me give my app **limited** access to my Google account **without ever
+giving the app my Google password**. My app never sees the password — it only ever
+receives a *token*, and only for the things I agreed to.
+
+### The four roles (mapped to this project)
+
+| Role | Who it is here |
+|---|---|
+| **Resource owner** | Me — the human who owns the Gmail account. |
+| **Client** | My Spring Boot app (`desk-api`, registered in Google as "Isam930"). |
+| **Authorization server** | Google — shows the login + consent screen and issues the tokens (`accounts.google.com`). |
+| **Resource server** | The Gmail API — holds the data my token unlocks (`gmail.googleapis.com`). |
+
+### The flow, step by step
+
+```
+  Browser (me)            My Spring app            Google (Auth server)     Gmail API (Resource server)
+       |                        |                          |                          |
+  1.   |  GET /me  ───────────> |                          |                          |
+       |                        |                          |                          |
+  2.   | <── 302 redirect to Google (client_id, redirect_uri, scope, state, PKCE) ──> |
+       |                        |                          |                          |
+  3.   |  I log in + approve the consent screen ─────────> |                          |
+       |                        |                          |                          |
+  4.   | <── 302 back to /login/oauth2/code/google with a short-lived CODE ────────── |
+       |                        |                          |                          |
+  5.   |                        | CODE + client_secret ──> |                          |
+       |                        | <── access token (+ ID token, + maybe refresh) ──── |
+       |                        |                          |                          |
+  6.   |                        |  Authorization: Bearer <access token> ────────────> |
+       |                        | <────────────── my 10 newest inbox messages ─────── |
+       |                        |                          |                          |
+  7.   | <── /me JSON  OR  /gmail/urgent JSON (+ Slack alerts) ──                      |
+```
+
+The important part of **step 5**: the code→token exchange happens **server-to-server**,
+and it's where the **client secret** is used. The secret never touches the browser.
+
+In Spring Boot this entire dance is handled by `.oauth2Login(...)` in the
+`SecurityFilterChain` plus the Google `client-id` / `client-secret` / `scope` in
+`application.properties`. I didn't write the redirect or token-exchange code myself.
+
+---
+
+## 📚 Reading answers (with sources)
+
+### Access token vs ID token vs refresh token
+- **Access token** — the credential my app sends to the **resource server** (Gmail) as
+  `Authorization: Bearer <token>`. Short-lived, and limited to the granted **scopes**.
+  It says *what the app may do*, not who the user is.
+- **ID token** — a JWT from **OpenID Connect** that proves *who the user is* (name, email,
+  `sub`). It's for **authentication** / sign-in, i.e. my `/me` endpoint — it is **not**
+  sent to Gmail.
+- **Refresh token** — a long-lived credential used to get a **new access token** when the
+  old one expires, without asking the user to log in again. **Not used in this ticket**
+  (no offline access, no token storage).
+- Sources: OAuth 2.0 — RFC 6749 §1.4–1.5 (<https://datatracker.ietf.org/doc/html/rfc6749>);
+  OpenID Connect Core §2 (<https://openid.net/specs/openid-connect-core-1_0.html>);
+  Google Identity docs (<https://developers.google.com/identity/protocols/oauth2>).
+
+### Scopes — why `gmail.readonly` is "sensitive", and least privilege
+- A **scope** is a string that says *what* a token is allowed to do.
+  `openid profile email` only reveal **who** the user is — low risk.
+- `https://www.googleapis.com/auth/gmail.readonly` grants access to the **contents of the
+  user's private email**, which is high privacy impact — so Google classifies it as a
+  **sensitive scope**, shows a stronger warning, and requires app verification before it
+  can be used in production (I stay in **Testing** mode, so only test users can use it).
+- **Least privilege** = ask for the *minimum* access the task needs. I use `gmail.readonly`
+  (read only) rather than full `gmail` or `gmail.modify`, because the app only ever reads —
+  it never sends, deletes, or changes mail.
+- Sources: Google OAuth scopes (<https://developers.google.com/identity/protocols/oauth2/scopes#gmail>);
+  Google "sensitive & restricted scopes" (<https://support.google.com/cloud/answer/9110914>).
+
+### Authentication vs authorization — which part is which?
+- **Authentication (authn)** = *proving who you are.* In this ticket that's **Part 1**:
+  signing in with Google (OIDC ID token) and `/me` reading my identity.
+- **Authorization (authz)** = *what you're allowed to do / granting an app access.* That's
+  **Part 2**: consenting to the `gmail.readonly` scope so the access token may read my inbox.
+- Short version: Part 1 answers *"who are you?"*, Part 2 answers *"what may this app do with
+  your data?"*.
+
+### Why the client secret must stay on the server and out of Git
+- The client secret is how Google knows the token request is really coming from **my app**.
+  Anyone who has it can **impersonate my app**, exchange authorization codes for tokens, and
+  burn my app's quota/identity.
+- The authorization-code flow deliberately does the code→token swap **server-side** so the
+  secret never reaches the browser (where anyone could read it).
+- Committing it to Git would expose it to everyone with repo access **and** bake it into the
+  history forever. So it lives in a **gitignored `.env` file** / environment variable, and
+  `application.properties` only references it by name: `${GOOGLE_CLIENT_SECRET}`.
+- Source: Google "Keep your client secret confidential"
+  (<https://developers.google.com/identity/protocols/oauth2/web-server>).
+
+---
+
+## 🚨 Urgency regex
+
+**Final pattern:**
+
+```
+(?i)\b(urgent|asap|immediately|action required|deadline today)\b
+```
+
+In Java:
+
 ```java
-@Query("SELECT f FROM Feedback f WHERE f.type = :type")
-List<Feedback> findByType(@Param("type") FeedbackType type);
-
-@Query("SELECT f FROM Feedback f WHERE f.customer.name = :name")
-List<Feedback> findByCustomerName(@Param("name") String name);
+Pattern.compile("(?i)\\b(urgent|asap|immediately|action required|deadline today)\\b");
 ```
 
-**`CustomerRepository`** — one `@Query` method using `LIKE`:
-```java
-@Query("SELECT c FROM Customer c WHERE c.name LIKE %:text%")
-List<Customer> searchByName(@Param("text") String text);
-```
+**Why this pattern:**
+- `(?i)` — case-insensitive, so `URGENT`, `urgent` and `Urgent` all match.
+- `\b ... \b` — **word boundaries** = whole words only. This is the key part: it stops
+  `urgent` from matching inside `urgently` (so "this is not urgently needed" is correctly
+  **not** urgent).
+- It's checked against **Subject + " " + snippet** together, and `matched` reports the exact
+  text that triggered it (`Matcher.group()`).
+- I kept the team-default word list as-is (no extra words added).
 
-**New endpoints:**
-- `GET /feedback/type/{type}`
-- `GET /feedback/customer?name=...`
-- `GET /customers/search?text=...`
+**Required regex checks** — the pattern gives exactly these results:
 
-**Logging:** both controllers now use an SLF4J logger with `{}` placeholders (`info` on
-every call, `warn` when a result set is empty) instead of `System.out.println`.
+| Text | Expected | Actual |
+|---|---|---|
+| `Please reply ASAP` | yes | ✅ matches `ASAP` |
+| `URGENT: invoice` | yes | ✅ matches `URGENT` |
+| `This is not urgently needed` | **no** (whole words only) | ✅ no match |
+| `Lunch on Thursday?` | no | ✅ no match |
 
-**`logback-spring.xml`** added under `src/main/resources`, logging to the console and to
-a size-based rolling file (`logs/desk-api.log`, 10MB per file, 7 kept).
-
-> Note: the task text calls the feedback text field "comment," but our entity field is
-> `message` (`feedback_message` in the DB) — the queries and endpoints below use `message`
-> throughout for consistency with the existing codebase.
-
-## JPQL vs generated SQL
-
-**JPQL (what I wrote — refers to the `Feedback` class and its `type` field):**
-```java
-@Query("SELECT f FROM Feedback f WHERE f.type = :type")
-```
-
-**SQL (what Hibernate generated — refers to the real table/column names):**
-```sql
-select
-  f1_0.id,
-  f1_0.customer_id,
-  f1_0.feedback_message,
-  f1_0.type
-from
-  feedback f1_0
-where
-  f1_0.type=?
-```
-
-My JPQL talks about the `Feedback` entity and its `type` field. Hibernate translates that
-into SQL using the real table name `feedback` and column names like `feedback_message`,
-based on the mapping defined by the entity's `@Column`/`@Table` annotations.
-
-## Log output (console + `logs/desk-api.log`)
-
-```
-2026-12-07 11:16:09 [http-nio-127.0.0.1-8080-exec-1] INFO  o.e.controllers.FeedbackController - GET /feedback/customer?name=Salma - returned 0 feedbacks
-2026-12-07 11:16:09 [http-nio-127.0.0.1-8080-exec-1] WARN  o.e.controllers.FeedbackController - GET /feedback/customer?name=Salma - no feedback found for that name
-2026-12-07 11:29:31 [http-nio-127.0.0.1-8080-exec-10] INFO  o.e.controllers.FeedbackController - GET /feedback/type/PRAISE - returned 1 feedbacks
-2026-12-07 11:32:46 [http-nio-127.0.0.1-8080-exec-5] INFO  o.e.controllers.FeedbackController - GET /feedback/customer?name=Yahya - returned 2 feedbacks
-2026-12-07 11:33:41 [http-nio-127.0.0.1-8080-exec-10] INFO  o.e.controllers.CustomerController - GET /customers/search?text=Essam - returned 1 customers
-```
-
-## Part 1 checklist
-
-- [x] `FeedbackRepository` has two `@Query` methods (by type, by customer name)
-- [x] `CustomerRepository` has one `@Query` method using `LIKE`
-- [x] Every query uses a named parameter (`:type`, `:name`, `:text` + `@Param`)
-- [x] Each query has a working `GET` endpoint, tested in Postman
-- [x] JPQL query shown next to its generated SQL (above)
-- [x] `logback-spring.xml` exists, logs to console and a size-based rolling file
-- [x] Controllers use an SLF4J logger with `{}` placeholders, no `System.out.println`
-- [x] At least one `info` and one `warn` log (above)
-- [x] Log file lines included (above)
+**Live evidence from `/gmail/urgent`:**
+- `Subject: "URGENT"` → `"urgent": true, "matched": "URGENT"` → Slack alert sent.
+- `Subject: "Urgart Test"` → `"urgent": false` (a near-miss that correctly does **not** match).
 
 ---
 
-# 🟩 Part 2 — Abstract class vs. interface (`experiments_area/from_<you>/oop-customer-employee/`)
+## 📨 Slack alert
 
-New plain Maven project (Java 17, no Spring Boot dependencies).
+- I created my **own** Slack **Incoming Webhook** (following the Slack docs:
+  <https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks/>), pointed at a
+  channel only I'm in.
+- The webhook URL lives in the `SLACK_WEBHOOK_URL` env var (loaded from `.env`), **never** in code.
+- The alert is sent from Java with **Unirest** (`com.konghq:unirest-java-core`) as an HTTP `POST`
+  of a small JSON body. Message format (team default):
 
-## Design
+  ```
+  :rotating_light: Urgent email from <From>: <Subject>
+  ```
 
-- `Person` — **abstract**: holds `id`/`name`, a constructor, a finished `introduce()`
-  method, and one `abstract` method `getRole()`. Nobody in the system is "just a person,"
-  so it can never be instantiated directly.
-- `Payable`, `Notifiable`, `Reportable` — ability interfaces (no fields, no constructor,
-  abstract methods by default).
-- `ManagerDuties extends Reportable` — an interface extending another interface, adding
-  `approveLeave(...)`.
-- `Customer extends Person implements Notifiable`
-- `Employee extends Person implements Payable, Notifiable, Reportable` — one parent
-  class, three interfaces
-- `Manager extends Employee implements ManagerDuties`
-- `Main` — builds one of each, exercises `List<Person>`, `List<Payable>`, and
-  `List<Notifiable>`, and calls `approveLeave`.
-
-## Verified output
-
-Ran `Main` and confirmed the output is an exact match with the expected output:
-```
-Hi, I am Salma
-role: Customer
-Hi, I am Khalid
-role: Employee
-Hi, I am Aisha
-role: Manager
-Khalid monthly pay: 650.0
-Aisha monthly pay: 1200.0
-[to Salma] Shop closes early today
-[to Khalid] Shop closes early today
-[to Aisha] Shop closes early today
-Leave approved for Khalid by Aisha
-```
-
-## Abstract class vs. interface
-
-An **abstract class** says what something **is**. `Person` is abstract because nobody in
-this system is "just a person" — every object is a `Customer`, `Employee`, or `Manager`.
-It can hold normal fields and a constructor, and mix finished methods with unfinished
-`abstract` ones — but a class can `extend` only **one** of them.
-
-An **interface** says what something **can do**. `Payable`, `Notifiable`, and `Reportable`
-are abilities, not identities — no fields (only constants), no constructor, every method
-abstract by default. A class can `implement` **many** interfaces at once, because an
-interface only promises *what* exists, never *how* — so there's nothing for the compiler
-to get confused about when a class promises several abilities simultaneously.
-
-## `extends` vs `implements`
-
-- class → class: `class Employee extends Person`
-- class → interface: `class Employee implements Payable`
-- interface → interface: `interface ManagerDuties extends Reportable` (an interface
-  **extends** another interface — it never `implements` one)
-- all together: `class Employee extends Person implements Payable, Notifiable, Reportable`
-
-## Interface extending interface
-
-`ManagerDuties extends Reportable` adds one more method (`approveLeave`) on top of
-everything `Reportable` already requires. Any class implementing `ManagerDuties` must
-provide both `writeReport()` (inherited) and `approveLeave(...)` (its own addition).
-
-## Why only one parent class?
-
-If `Employee` could extend two classes that both defined a method like `getName()` with
-different implementations, Java would have no rule for which one to run (the "diamond
-problem"). Interfaces sidestep this because they only declare *what* a method signature
-looks like, not an implementation, so implementing many of them is always safe.
-
-## The two "break it" experiments
-
-**`new Person("x1", "Test");`**
-```
-error: Person is abstract; cannot be instantiated
-```
-Java won't let you instantiate an abstract class directly — only a concrete subclass that
-fills in every `abstract` method.
-
-**`class BadEmployee extends Person, Customer { ... }`**
-```
-error: '{' expected
-```
-This is a syntax error, not a semantic one — Java's `extends` clause for a class only
-ever accepts one type, so the compiler rejects the comma before it even gets to checking
-for method conflicts.
-
-## Why can a `Customer` go into `List<Notifiable>` but not `List<Payable>`?
-
-`Customer extends Person implements Notifiable` — it only declared the `Notifiable`
-ability, not `Payable`. A `List<Payable>` can only hold objects whose class declares
-`implements Payable`, and `Customer` never did, so the compiler rejects adding it to that
-list.
-
-## Part 2 checklist
-
-- [x] Plain Maven project, no Spring Boot, `mvn clean test-compile` passes
-- [x] `Person` is `abstract`, with fields, a constructor, one finished and one abstract method
-- [x] `Payable`, `Notifiable`, `Reportable` interfaces exist; `ManagerDuties extends Reportable`
-- [x] `Employee` extends one class and implements three interfaces
-- [x] `Main` uses `List<Person>`, `List<Payable>`, `List<Notifiable>` as described
-- [x] Explanations above cover abstract vs interface, `extends` vs `implements`, interface
-  extending interface, one-parent-class rule, and the two errors from step 6
+- **One Slack message per urgent email.** A `200` with body `ok` from Slack = accepted.
 
 ---
 
-# 🟥 Part 3 — DML in DB Visualizer
+## 🔒 Read-only guarantee & secrets
 
-Connected DB Visualizer to the project's Oracle DB (`localhost:1521`, service `FREEPDB1`,
-user `desk`) and ran DML against `CUSTOMERS` and `FEEDBACK` (full script saved as
-`dml-practice.sql`).
+- The app **only reads** Gmail — every call is a `GET` to `users/me/messages`. It never sends,
+  deletes, or modifies email (the scope is `gmail.readonly`, which can't anyway).
+- **No secrets in Git:** `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `SLACK_WEBHOOK_URL` all
+  come from a gitignored `.env` file; `application.properties` holds only `${PLACEHOLDER}`
+  references. `.env.example` (committed) documents the required keys with no real values.
 
-## DML vs DDL
-
-**DDL (Data Definition Language)** changes the database's *structure* — `CREATE`,
-`ALTER`, `DROP`, `TRUNCATE`. Hibernate already handles this for us via `ddl-auto`, which
-generated `CUSTOMERS` and `FEEDBACK` from our `@Entity` classes. No DDL was run in this
-part.
-
-Example (not run):
-```sql
-CREATE TABLE customer (
-    id   VARCHAR2(255) PRIMARY KEY,
-    name VARCHAR2(255)
-);
+### How to run
+```powershell
+# .env in the project root holds the real values; application.properties loads it via
+# spring.config.import=optional:file:./.env[.properties]
+mvn spring-boot:run
 ```
-
-**DML (Data Manipulation Language)** changes the *data* inside existing tables —
-`INSERT`, `SELECT`, `UPDATE`, `DELETE`. This is what Part 3 practices.
-
-Example (run as part of this task):
-```sql
-INSERT INTO customers (id, name) VALUES ('cust-101', 'Noor Al Balushi');
-```
-
-## What was run
-
-- **Create:** 2 `INSERT`s into `CUSTOMERS`, 3 into `FEEDBACK` (linked via `customer_id`)
-- **Read:** all customers; all feedback of type `SUGGESTION`; feedback joined with
-  customer name; feedback count per type (`COUNT(*)` + `GROUP BY type`)
-- **Update:** one feedback's comment, one customer's name
-- **Delete:** one feedback row, by id
-- `COMMIT;` to persist the transaction
-
-Every `UPDATE`/`DELETE` includes a `WHERE` targeting a specific row by id.
-
-## Verifying the DB and the API agree
-
-After running the script, I called the Part 1 endpoints again and confirmed the SQL
-changes are visible through the application itself: `GET /customers/search?text=Noor`
-returned the customer with its SQL-updated name (`"Noor Al Balushi-Said"`), confirming
-both DB Visualizer and the running app read from the same data.
-
-## Part 3 checklist
-
-- [x] DB Visualizer connected to the Oracle DB
-- [x] 2 `INSERT`s into `CUSTOMER`, 3 into `FEEDBACK`, 4 `SELECT`s (join + group-by
-  included), 2 `UPDATE`s, 1 `DELETE`
-- [x] Every `UPDATE`/`DELETE` has a `WHERE`
-- [x] No DDL run
-- [x] SQL-inserted rows appear in the Part 1 API endpoint
-- [x] DML vs DDL explained above, with one example of each
+Then open `http://localhost:8080/me` in a fresh private window and sign in with the Google
+test-user account.
 
 ---
 
-## Submission checklist
+## 🖼️ Screenshots
 
-- [x] Branch name follows the README pattern
-- [x] Part 1 changes are in the desk-api project; Part 2 is a new folder
-  `experiments_area/from_isam_ali/oop-customer-employee/`
-- [x] Part 3 SQL saved as `experiments_area/from_isam_ali/oop-customer-employee/dml-practice.sql`
-- [x] Both Maven projects build without errors
-- [x] Syntax written by hand (Logback config is the one AI-assisted exception, per the
-  task's own rule)
+> Save the four images under `screenshot/` with these names (or edit the links).
+
+1. **Google sign-in page**
+   ![Google sign-in](screenshot/01-google-signin.png)
+
+2. **Consent screen showing the extra Gmail permission (Part 2)**
+   ![Consent with Gmail scope](screenshot/02-consent-gmail.png)
+
+3. **Slack alert received**
+   ![Slack urgent alert](screenshot/03-slack-alert.png)
+
+4. **Blocked non-test-user (`access_denied`)**
+   ![Blocked non-test user](screenshot/04-blocked-non-test-user.png)
+
+---
+
+## 🧱 Blockers (and things that were harder than expected)
+
+Real issues I hit and how I solved them — kept here because they're the kind of thing that
+costs an hour if you don't know them:
+
+1. **`invalid_client` / "The OAuth client was not found."**
+   Cause: I pasted the real client ID **inside** the `${}` placeholder in
+   `application.properties`, so Spring sent Google the literal text `${...the id...}`.
+   Fix: keep only `${GOOGLE_CLIENT_ID}` in the file, and put the **raw** value (no braces)
+   in `.env`. The braces mean "look this name up" — they belong only in the properties file.
+
+2. **Google Cloud Console wouldn't save the scope.**
+   Error: *"An error occurred when updating your scopes data"* (tracking `c5610863275448860`).
+   Fix: retry Save (it's flaky), and Brave's Shields were interfering — turning Shields down
+   for `console.cloud.google.com` let it save.
+
+3. **`Error 403: access_denied` on the Gmail (sensitive) scope.**
+   Even though Part 1 worked, adding `gmail.readonly` hard-blocked me with
+   *"has not completed the Google verification process… only developer-approved testers."*
+   Cause: a **sensitive** scope strictly requires the account to be on the **Test users** list
+   — and being the project owner does **not** count. Fix: add my own account under
+   OAuth consent screen → Test users, then re-consent in a fresh window.
+
+4. **Redirect loop / session (the thing that was hardest to reason about).**
+   My #799 config used `SessionCreationPolicy.STATELESS`. OAuth login needs a **session** to
+   remember me across the redirect to Google and back, so STATELESS caused a loop. Changing it
+   to `IF_REQUIRED` fixed it. This was the least obvious part — Basic auth is stateless, but
+   OAuth login is not.
+
+5. **Re-consent needed after adding a scope.** A token only carries the scopes it was granted
+   *at login time*, so after adding `gmail.readonly` I had to sign in again (fresh private
+   window) to get a token that could actually read Gmail; otherwise Gmail returns 403.
