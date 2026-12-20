@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+
+    <!-- Folder for log files, relative to where the app is started. -->
+    <property name="LOG_DIR" value="logs"/>
+
+    <!-- Timestamp, level, thread, short logger name, message. -->
+    <property name="LOG_PATTERN"
+              value="%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] %logger{36} - %msg%n"/>
+
+    <!-- Writes every log line to the terminal. -->
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>${LOG_PATTERN}</pattern>
+        </encoder>
+    </appender>
+
+    <!-- Writes the same lines to logs/desk-api.log and rolls the file over by size. -->
+    <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_DIR}/desk-api.log</file>
+
+        <!-- Archives are named desk-api.1.log (newest) ... desk-api.7.log (oldest).
+             When all 7 exist, the oldest is deleted, so at most 7 archives are kept. -->
+        <rollingPolicy class="ch.qos.logback.core.rolling.FixedWindowRollingPolicy">
+            <fileNamePattern>${LOG_DIR}/desk-api.%i.log</fileNamePattern>
+            <minIndex>1</minIndex>
+            <maxIndex>7</maxIndex>
+        </rollingPolicy>
+
+        <!-- Start a new file once the active one reaches 10 MB. -->
+        <triggeringPolicy class="ch.qos.logback.core.rolling.SizeBasedTriggeringPolicy">
+            <maxFileSize>10MB</maxFileSize>
+        </triggeringPolicy>
+
+        <encoder>
+            <pattern>${LOG_PATTERN}</pattern>
+        </encoder>
+    </appender>
+
+    <!-- Everything at INFO and above goes to both appenders. -->
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="FILE"/>
+    </root>
+
+    <!-- Our own code logs at INFO too. Change to DEBUG here for more detail. -->
+    <logger name="com.redstack.feedbackcrudcustomerlink" level="INFO"/>
+
+</configuration>
