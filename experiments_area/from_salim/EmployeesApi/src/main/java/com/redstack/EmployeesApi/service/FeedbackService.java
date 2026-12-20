@@ -6,6 +6,9 @@ import com.redstack.EmployeesApi.repository.CustomerRepository;
 import com.redstack.EmployeesApi.repository.FeedbackRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.redstack.EmployeesApi.enums.FeedbackType;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.List;
 import java.util.Optional;
@@ -14,6 +17,7 @@ import java.util.Optional;
 public class FeedbackService {
     private final FeedbackRepository feedbackRepository;
     private final CustomerRepository customerRepository;
+    private static final Logger logger = LoggerFactory.getLogger(FeedbackService.class);
 
     public FeedbackService(
             FeedbackRepository feedbackRepository,
@@ -77,5 +81,13 @@ public class FeedbackService {
     @Transactional
     public void deleteFeedbackForCustomer(String customerId) {
         feedbackRepository.deleteByCustomer_Id(customerId);
+    }
+
+    public List<Feedback> getFeedbackByType(FeedbackType type) {
+        return feedbackRepository.findAllByType(type);
+    }
+
+    public List<Feedback> getFeedbackByCustomerName(String name) {
+        return feedbackRepository.findAllByCustomerName(name);
     }
 }

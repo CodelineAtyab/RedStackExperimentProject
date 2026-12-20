@@ -27,7 +27,7 @@ I faced some problems while working on this task:
 - Extra curly brackets in the controllers.
 - Port 8080 was already in use.
 
-I added null checks and corrected the brackets. I still need to restart the server and test again.
+I added null checks and corrected the brackets.
 
 ## What was difficult?
 
@@ -35,6 +35,33 @@ The difficult part for me was connecting feedback to customers using customerId 
 
 ## Testing
 
+I tested the main CRUD operations using Postman.
+
+I also tested the Employees API from task 549, and the tested endpoints were still working.
+
+I fixed the errors and restarted the server successfully. There were no remaining blockers at the end of this task.
+
+
+## Task #682 - Request and Response DTOs
+
+## What I learned
+
+DTO stands for Data Transfer Object.
+
+- Request DTO receives data from the client.
+- Response DTO returns data to the client.
+
+## What I did
+
+- Created two Request DTOs and two Response DTOs.
+- Updated CustomerController and FeedbackController.
+- Used UUID to generate IDs automatically.
+- Used object chaining with `return this`.
+
+The client no longer needs to send an ID when creating a customer or feedback.
+
+## Testing
+I tested the APIs using Postman. All tests passed with 200, 201 and 404 status codes.
 I tested the main CRUD operations using Postman.
 Final testing was completed successfully.
 ## Employees API
@@ -60,7 +87,8 @@ I tested the APIs using Postman.
 | Get all feedback | 200 |
 | Update and delete missing IDs | 404 |
 
-I also tested the Employees API from task 549, and the tested endpoints are still working.
+I also tested the 
+from task 549, and the tested endpoints are still working.
 
 #blockers:
 There are no current coding blockers.
@@ -315,3 +343,94 @@ concepts and organize my notes.
 There are no current coding blockers.
 I used ChatGPT to help me understand the networking
 concepts and organize my notes.
+
+## Postman Testing
+
+### EmployeeController
+
+| Request | Result |
+|---|---|
+| GET employees | 200 OK |
+| POST employee | 201 Created |
+| GET by ID | 200 OK |
+| PUT employee | 200 OK |
+| DELETE employee | 202 Accepted |
+| DELETE all | 202 Accepted |
+| Empty name | 400 Bad Request |
+| Unknown ID | 404 Not Found |
+
+### CustomerController
+
+| Request | Result |
+|---|---|
+| GET customers | 200 OK |
+| POST customer | 201 Created |
+| GET by ID | 200 OK |
+| PUT customer | 200 OK |
+| DELETE customer | 202 Accepted |
+| GET customer feedback | 200 OK |
+| Empty name | 400 Bad Request |
+| Unknown ID | 404 Not Found |
+
+## Task #761 – Enum and Spring Security
+
+### Implementation
+
+- Created FeedbackType enum: PRAISE, COMPLAIN and SUGGESTION.
+- Updated the model and DTOs.
+- Removed the duplicate enum.
+- Added Spring Security and Basic Auth.
+- Created ADMIN and CUSTOMER roles.
+- Used BCrypt to encode passwords.
+- Restricted feedback deletion to ADMIN.
+
+### What I Learned
+
+- Authentication: Checks who the user is.
+- Authorization: Checks user permissions.
+- Cookie: Stores data in the browser.
+- Session: Stores user information on the server.
+- JSESSIONID: Identifies the user's session.
+- Basic Auth: Sends credentials using Base64 encoding, not encryption.
+- RBAC: Controls access based on roles.
+- JWT: A token format that carries information.
+- OAuth: Allows limited access to protected resources.
+
+### Testing Results
+
+| Test | Result |
+|---|---|
+| Valid enum | 201 Created |
+| Invalid enum | 400 Bad Request |
+| Browser login | Successful |
+| JSESSIONID | Found |
+| ADMIN GET | 200 OK |
+| ADMIN POST | Pending |
+| CUSTOMER GET | Pending |
+| CUSTOMER POST | Successful |
+| CUSTOMER DELETE | 403 Forbidden |
+| ADMIN DELETE | 202 Accepted |
+| Wrong password | 401 Unauthorized |
+| No authentication | 401 Unauthorized |
+| Maven tests | BUILD SUCCESS |
+
+### Challenges
+
+- Fixed 405 by adding the feedback ID to the URL.
+- Fixed 401 by correcting credentials.
+- Removed the duplicate enum.
+
+### References
+
+- https://docs.spring.io/spring-security/reference/
+- https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Authentication
+- https://jwt.io/introduction
+- https://oauth.net/2/
+
+### Pending Checks
+
+- ADMIN POST and CUSTOMER GET.
+- CUSTOMER POST exact status.
+- Invalid enum error message.
+- Cookie removal, default authentication and Base64 decoding tests.
+- Enum changes were not committed separately.
