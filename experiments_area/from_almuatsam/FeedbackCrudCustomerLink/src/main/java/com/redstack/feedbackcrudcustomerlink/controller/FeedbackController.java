@@ -46,6 +46,7 @@ public class FeedbackController {
         feedback.id = UUID.randomUUID().toString();
         feedback.message = request.getMessage();
         feedback.customerId = request.getCustomerId();
+        feedback.type = request.getType();
         Feedback created = feedbackService.createFeedback(feedback);
         return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(created, "Feedback created"));
     }
@@ -55,6 +56,7 @@ public class FeedbackController {
         Feedback feedback = new Feedback();
         feedback.message = request.getMessage();
         feedback.customerId = request.getCustomerId();
+        feedback.type = request.getType();
         Optional<Feedback> updated = feedbackService.updateFeedback(id, feedback);
         if (updated.isPresent()) {
             return ResponseEntity.ok(toResponse(updated.get(), "Feedback updated"));
@@ -82,7 +84,8 @@ public class FeedbackController {
     }
 
     private FeedbackResponse toResponse(Feedback feedback, String messageType) {
-        return new FeedbackResponse(feedback.id, feedback.message, feedback.customerId, messageType);
+        return new FeedbackResponse(feedback.id, feedback.message, feedback.customerId, feedback.type,
+                messageType);
     }
 
     private ResponseEntity<String> feedbackNotFound(String id) {

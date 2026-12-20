@@ -72,7 +72,7 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
     @Bean
-    public Map<String, String> customerIdsByUsername() {
+    public Map<String, String> profileKeysByUsername() {
         return Map.of(
                 "customer1", "C001",
                 "customer2", "C002"

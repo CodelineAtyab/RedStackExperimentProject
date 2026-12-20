@@ -1,121 +1,125 @@
 package com.Employees.EmpAPI.Controller;
 
-import com.Employees.EmpAPI.DTO.CustomerResponse;
 import com.Employees.EmpAPI.DTO.FeedbackRequest;
 import com.Employees.EmpAPI.DTO.FeedbackResponse;
-import com.Employees.EmpAPI.Models.Customer;
+import com.Employees.EmpAPI.Models.Feedback;
 import com.Employees.EmpAPI.Service.FeedbackService;
 import com.Employees.EmpAPI.enums.FeedbackType;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.LinkedHashMap;
 import java.util.List;
-
-import static com.Employees.EmpAPI.Controller.CustomerController.listOfCustomers;
+import java.util.Map;
 
 @RestController
-@RequestMapping(path = "/feedback")
+@RequestMapping("/feedback")
 public class FeedbackController {
-    public record Feedback(String id, String message, String customerId , FeedbackType type){};
-    public static List<Feedback> listOfFeedback = FeedbackService.listOfFeedback;
-    @Autowired
-    FeedbackService feedbackService;
+    private static final Logger log = LoggerFactory.getLogger(FeedbackController.class);
 
+    private final FeedbackService feedback;
+
+    public FeedbackController(FeedbackService feedback) {
+        this.feedback = feedback;
+    }
 
     @GetMapping
-    public ResponseEntity<?> getFeedback(){
-        List<Feedback> feed = feedbackService.getAllFeedback();
-        return ResponseEntity.ok(feed);
+    public ResponseEntity<List<FeedbackResponse>> getFeedback() {
+        return ResponseEntity.ok(feedback.findAll().stream().map(this::toResponse).toList());
     }
 
-
-    @GetMapping(path = "/{id}")
-    public ResponseEntity<FeedbackResponse> getSpecific(@PathVariable String id){
-        for (int i = 0; i < listOfFeedback.size(); i++) {
-            Feedback feed = listOfFeedback.get(i);
-            if(feed.id.equals(id)){
-                FeedbackResponse response =new FeedbackResponse(feed.message,feed.type, feed.customerId,feed.id);
-                return ResponseEntity.ok(response);
-            }
-        }FeedbackResponse response = new FeedbackResponse(
-                "Review not found",null, null, id
-        );
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+    @GetMapping("/{id}")
+    public ResponseEntity<?> getSpecific(@PathVariable String id) {
+        Feedback entry = feedback.findById(id);
+        if (entry == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "Review not found"));
+        }
+        return ResponseEntity.ok(toResponse(entry));
     }
-
 
     @PostMapping
-    public ResponseEntity<?> newFeedback(@RequestBody FeedbackRequest newFeed, @RequestHeader(value = "X-Customer-Id", required = false) String customerId){
-        if(customerId == null || customerId.isBlank() ){
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("X-Customer-Id header is required and cannot be blank.");
+    public ResponseEntity<?> newFeedback(@RequestBody FeedbackRequest request,
+            @RequestHeader(value = "X-Customer-Id", required = false) String customerId) {
+        if (customerId == null || customerId.isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Validation failed", "errors", Map.of("X-Customer-Id", "Header is required and cannot be blank.")));
         }
-        if((newFeed.id == null || newFeed.id.isBlank()) || (newFeed.message == null || newFeed.message.isBlank()) || (newFeed.type == null)){
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Feedback ID,Type and message are required and cannot be blank.");
+        Map<String, String> errors = validateFeedback(request);
+        if (!errors.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Validation failed", "errors", errors));
         }
-        boolean found = false;
-        for(Customer customer : listOfCustomers){
-            if(customer.id.equals(customerId)){
-                found = true;
-                break;
-            }
+        Feedback entry = feedback.create(request.message, customerId, request.type);
+        if (entry == null) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Customer does not exist."));
         }
-        if(!found){
-            return ResponseEntity
-                    .status(HttpStatus.BAD_REQUEST)
-                    .body("Customer does not exist.");
-        }
-        Feedback feed =new Feedback(newFeed.id,newFeed.message,customerId, newFeed.type);
-        listOfFeedback.add(feed);
-        FeedbackResponse response = new FeedbackResponse(feed.message, newFeed.type,feed.customerId, feed.id);
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(entry));
     }
 
-
-    @PutMapping(path = "/{id}")
-    public ResponseEntity<?> update(@PathVariable String id,@RequestBody Feedback newFeed){
-        if( (newFeed.message == null || newFeed.message.isBlank()) || (newFeed.type == null)){
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Feedback message and Type are required and cannot be blank.");
+    @PutMapping("/{id}")
+    public ResponseEntity<?> update(@PathVariable String id, @RequestBody FeedbackRequest request) {
+        Map<String, String> errors = validateFeedback(request);
+        if (!errors.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Validation failed", "errors", errors));
         }
-        Feedback updated = feedbackService.updatee(id, newFeed);
-        if(updated != null) {
-            return ResponseEntity.ok(updated);
+        Feedback entry = feedback.update(id, request.message, request.type);
+        if (entry == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "Cannot update. Feedback with ID " + id + " not found."));
         }
-        else {
-            return ResponseEntity
-                    .status(HttpStatus.NOT_FOUND)
-                    .body("Cannot update. Feedback with ID " + id + " not found.");
-        }
+        return ResponseEntity.ok(toResponse(entry));
     }
 
-
-
-    @DeleteMapping(path = "/{id}")
+    @DeleteMapping("/{id}")
     public ResponseEntity<?> delete(@PathVariable String id) {
-         boolean check = feedbackService.deletee(id);
-         if(check){
-             return ResponseEntity.status(HttpStatus.ACCEPTED).body("Feedback " + id + " deleted.");
-
-         }else {
-             return ResponseEntity
-                     .status(HttpStatus.NOT_FOUND) // 404 Not Found
-                     .body("Cannot delete. Feedback with ID " + id + " not found.");
-         }
+        if (!feedback.delete(id)) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "Cannot delete. Feedback with ID " + id + " not found."));
+        }
+        return ResponseEntity.noContent().build();
     }
-
-
 
     @DeleteMapping
-    public ResponseEntity<?> deleteAll (@RequestParam(required = false) Boolean confirm){
-        boolean check = feedbackService.deleteAlll(confirm);
-        if(!check){
-            return ResponseEntity
-                    .status(HttpStatus.BAD_REQUEST) // 400 Bad Request
-                    .body("Confirmation required. Add ?confirm=true to delete all feedback.");
-        }else {
-            return ResponseEntity.status(HttpStatus.ACCEPTED).body("All feedback deleted.");
+    public ResponseEntity<?> deleteAll(@RequestParam(required = false) Boolean confirm) {
+        if (!Boolean.TRUE.equals(confirm)) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Validation failed", "errors", Map.of("confirm", "Add ?confirm=true to delete all feedback.")));
         }
-
+        feedback.deleteAll();
+        return ResponseEntity.noContent().build();
     }
+
+    private Map<String, String> validateFeedback(FeedbackRequest request) {
+        Map<String, String> errors = new LinkedHashMap<>();
+        if (request.message == null || request.message.isBlank()) {
+            errors.put("message", "Feedback message is required and cannot be blank.");
+        }
+        if (request.type == null) {
+            errors.put("type", "Feedback type is required.");
+        }
+        return errors;
+    }
+
+    private FeedbackResponse toResponse(Feedback entry) {
+        return new FeedbackResponse(entry.getId(), entry.getCustomerId(), entry.getMessage(), entry.getType());
+    }
+    @GetMapping("/type/{type}")
+    public ResponseEntity<List<FeedbackResponse>> getbyType(@PathVariable FeedbackType type) {
+        List<Feedback> entry = feedback.FindByType(type);
+        if (entry.isEmpty()) {
+            log.warn("Feedback type search for {} returned {} results", type, entry.size());
+        } else {
+            log.info("Feedback type search for {} returned {} results", type, entry.size());
+        }
+        return ResponseEntity.ok(entry.stream().map(this::toResponse).toList());
+    }
+    @GetMapping("/customer/{name}")
+    public ResponseEntity<List<FeedbackResponse>> getbyCname(@PathVariable String name) {
+        List<Feedback> entry = feedback.feedbackbycustomernamee(name);
+        if (entry.isEmpty()) {
+            log.warn("Feedback by customer name returned {} results", entry.size());
+        } else {
+            log.info("Feedback by customer name returned {} results", entry.size());
+        }
+        return ResponseEntity.ok(entry.stream().map(this::toResponse).toList());
+    }
+
 }

@@ -1,0 +1,45 @@
+# Local Oracle Database Free for desk-api development.
+#
+#   docker compose up -d        # start (first start takes a minute or two)
+#   docker compose logs -f db   # wait for "DATABASE IS READY TO USE!"
+#   docker compose down         # stop (data kept in the named volume)
+#   docker compose down -v      # stop and wipe all data
+#
+# Connection details (from the host):
+#   JDBC URL : jdbc:oracle:thin:@localhost:1521/FREEPDB1
+#   App user : desk / desk        (schema the app should use)
+#   Admin    : SYS / SYSTEM / PDBADMIN, password = ORACLE_PASSWORD below
+#
+# application.properties to connect the app (app running locally, not in Docker):
+#   spring.datasource.url=jdbc:oracle:thin:@localhost:1521/FREEPDB1
+#   spring.datasource.username=desk
+#   spring.datasource.password=desk
+#   spring.datasource.driver-class-name=oracle.jdbc.OracleDriver
+#   # only if using JPA:
+#   spring.jpa.hibernate.ddl-auto=update
+#   spring.jpa.show-sql=true
+#
+# These need the Oracle JDBC driver (com.oracle.database.jdbc:ojdbc11) plus
+# spring-boot-starter-jdbc or spring-boot-starter-data-jpa in pom.xml.
+
+services:
+  db:
+    image: gvenzl/oracle-free:23-slim-faststart
+    container_name: desk-oracle
+    ports:
+      - "1521:1521"
+    environment:
+      ORACLE_PASSWORD: ${ORACLE_PASSWORD:-oracle}
+      APP_USER: ${APP_USER:-desk}
+      APP_USER_PASSWORD: ${APP_USER_PASSWORD:-desk}
+    volumes:
+      - oracle-data:/opt/oracle/oradata
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+volumes:
+  oracle-data:

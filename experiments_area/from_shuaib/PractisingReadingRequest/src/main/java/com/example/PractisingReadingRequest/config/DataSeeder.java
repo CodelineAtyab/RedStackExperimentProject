@@ -15,7 +15,11 @@ public class DataSeeder implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        customerService.createWithId("C001", "Customer One");
-        customerService.createWithId("C002", "Customer Two");
+        if (customerService.findByUsername("customer1") == null) {
+            customerService.createWithUsername("Customer One", "customer1");
+        }
+        if (customerService.findByUsername("customer2") == null) {
+            customerService.createWithUsername("Customer Two", "customer2");
+        }
     }
 }
