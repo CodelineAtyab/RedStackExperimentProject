@@ -64,4 +64,8 @@ public class CustomerService {
 
         return false;
     }
+
+    public List<Customer> searchCustomersByName(String text) {
+        return customerRepository.searchByName(text);
+    }
 }
