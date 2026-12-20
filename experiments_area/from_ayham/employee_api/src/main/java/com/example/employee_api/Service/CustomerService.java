@@ -22,6 +22,10 @@ public class CustomerService {
         return customerRepository.findAll();
     }
 
+    public List<Customer> searchByName(String text) {
+        return customerRepository.searchByName(text);
+    }
+
     public Customer findById(String id) {
         Optional<Customer> customer = customerRepository.findById(id);
         if (customer.isEmpty()) {
