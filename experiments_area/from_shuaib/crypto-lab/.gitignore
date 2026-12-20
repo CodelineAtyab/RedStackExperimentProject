@@ -1,0 +1,6 @@
+# Never commit private keys
+private*.pem
+keys/private*.pem
+
+# Build output
+target/
