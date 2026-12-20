@@ -1,0 +1,9 @@
+# Never commit private keys
+private*.pem
+keys/private*.pem
+
+# Maven & IDE
+target/
+.idea/
+*.iml
+logs/
