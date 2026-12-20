@@ -42,4 +42,8 @@ public class CustomerService {
         }
         customerRepository.deleteById(id);
     }
+
+    public List<Customer> searchCustomers(String text) {
+        return customerRepository.searchByName(text);
+    }
 }

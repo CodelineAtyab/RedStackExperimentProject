@@ -66,4 +66,12 @@ public class FeedbackService {
                 .filter(f -> customerId != null && customerId.equals(f.getCustomerId()))
                 .toList();
     }
+
+    public List<Feedback> getFeedbackByType(FeedbackType type) {
+        return feedbackRepository.findByType(type);
+    }
+
+    public List<Feedback> getFeedbackByCustomerName(String customerName) {
+        return feedbackRepository.findByCustomerName(customerName);
+    }
 }

@@ -1,0 +1,7 @@
+# Local secrets (Google client ID/secret, Slack webhook URL)
+.env
+.env.*
+!.env.example
+
+# Build output
+target/

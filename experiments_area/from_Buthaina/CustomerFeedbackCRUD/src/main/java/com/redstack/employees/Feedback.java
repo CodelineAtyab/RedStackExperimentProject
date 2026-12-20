@@ -1,13 +1,31 @@
 package com.redstack.employees;
+import com.redstack.employees.enums.FeedbackType;
 
 public class Feedback {
 
     private String id;
     private String message;
     private String customerId;
+    private FeedbackType type;
 
     // Empty constructor
     public Feedback() {
+    }
+
+    // Previous constructor
+    public Feedback(String id, String message, String customerId) {
+        this.id = id;
+        this.message = message;
+        this.customerId = customerId;
+    }
+
+    // New constructor with feedback type
+    public Feedback(String id, String message,
+                    String customerId, FeedbackType type) {
+        this.id = id;
+        this.message = message;
+        this.customerId = customerId;
+        this.type = type;
     }
 
     public String getId() {
@@ -34,10 +52,11 @@ public class Feedback {
         this.customerId = customerId;
     }
 
-    // Parameterized constructor
-    public Feedback(String id, String message, String customerId) {
-        this.id = id;
-        this.message = message;
-        this.customerId = customerId;
+    public FeedbackType getType() {
+        return type;
+    }
+
+    public void setType(FeedbackType type) {
+        this.type = type;
     }
 }
