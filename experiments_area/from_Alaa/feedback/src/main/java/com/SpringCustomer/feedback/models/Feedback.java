@@ -1,20 +1,35 @@
 package com.SpringCustomer.feedback.models;
 
+import com.SpringCustomer.feedback.enums.FeedbackType;
+import jakarta.persistence.*;
+
+@Entity
 public class Feedback {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
     private String id;
-    private String name;
+
+    @Column(name = "feedback_comment")
     private String message;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "feedback_type")
+    private FeedbackType type;
+
+    @ManyToOne
+    @JoinColumn(name = "customer_id")
+    private Customer customer;
 
     // Default constructor
     public Feedback() {
     }
 
     // Parameterized constructor
-    public Feedback(String id, String name, String message) {
-        this.id = id;
-        this.name = name;
+    public Feedback(String message, FeedbackType type, Customer customer) {
         this.message = message;
+        this.type = type;
+        this.customer = customer;
     }
 
     // Getters
@@ -22,24 +37,30 @@ public class Feedback {
         return id;
     }
 
-    public String getName() {
-        return name;
-    }
-
     public String getMessage() {
         return message;
     }
 
+    public FeedbackType getType() {
+        return type;
+    }
+
+    public Customer getCustomer() {
+        return customer;
+    }
+
     // Setters
-    public void setId(String id) {
-        this.id = id;
-    }
-
-    public void setName(String name) {
-        this.name = name;
-    }
-
     public void setMessage(String message) {
         this.message = message;
     }
+
+    public void setType(FeedbackType type) {
+        this.type = type;
+    }
+
+    public void setCustomer(Customer customer) {
+        this.customer = customer;
+    }
+
+
 }

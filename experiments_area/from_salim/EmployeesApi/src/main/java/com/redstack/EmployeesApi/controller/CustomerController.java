@@ -5,10 +5,13 @@ import com.redstack.EmployeesApi.dto.CustomerResponse;
 import com.redstack.EmployeesApi.model.Customer;
 import com.redstack.EmployeesApi.service.CustomerService;
 import com.redstack.EmployeesApi.service.FeedbackService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.util.List;
 import java.util.Map;
@@ -16,12 +19,15 @@ import java.util.Optional;
 
 @RestController
 @RequestMapping("/customers")
+@PreAuthorize("hasRole('ADMIN')")
 public class CustomerController {
     @Autowired
     private CustomerService customerService;
 
     @Autowired
     private FeedbackService feedbackService;
+
+    private static final Logger log = LoggerFactory.getLogger(CustomerController.class);
 
     @GetMapping
     public ResponseEntity<List<Customer>> getAllCustomers() {
@@ -40,7 +46,7 @@ public class CustomerController {
 
         Customer foundCustomer = customer.get();
 
-        CustomerResponse response = new CustomerResponse(foundCustomer.id, foundCustomer.name).setMessage("Customer exists", "INFO");
+        CustomerResponse response = new CustomerResponse(foundCustomer.getId(), foundCustomer.getName()).setMessage("Customer exists", "INFO");
 
         return ResponseEntity.ok(response);
     }
@@ -53,11 +59,11 @@ public class CustomerController {
             return badRequest("Customer name is required");
         }
 
-        Customer customer = new Customer(null, request.name);
+        Customer customer = new Customer(request.name);
         Customer createdCustomer = customerService.createCustomer(customer);
 
         CustomerResponse response =
-                new CustomerResponse(createdCustomer.id, createdCustomer.name).setMessage("Customer created", "INFO");
+                new CustomerResponse(createdCustomer.getId(), createdCustomer.getName()).setMessage("Customer created", "INFO");
 
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
@@ -67,7 +73,7 @@ public class CustomerController {
             @PathVariable String id,
             @RequestBody Customer replacement) {
 
-        if (replacement == null || replacement.name == null || replacement.name.isBlank()) {
+        if (replacement == null || replacement.getName() == null || replacement.getName().isBlank()) {
             return badRequest("Customer name is required");
         }
 
@@ -113,5 +119,18 @@ public class CustomerController {
 
     private ResponseEntity<Map<String, String>> badRequest(String message) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("message", message));
+    }
+
+    @GetMapping("/search")
+    public ResponseEntity<List<Customer>> searchCustomers(@RequestParam String text) {
+        List<Customer> results = customerService.searchByName(text);
+
+        if (results.isEmpty()) {
+            log.warn("No customers found matching {}", text);
+        } else {
+            log.info("Found {} customers matching {}", results.size(), text);
+        }
+
+        return ResponseEntity.ok(results);
     }
 }

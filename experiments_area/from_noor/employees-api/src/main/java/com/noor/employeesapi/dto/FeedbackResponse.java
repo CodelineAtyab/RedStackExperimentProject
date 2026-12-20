@@ -1,11 +1,14 @@
 package com.noor.employeesapi.dto;
 
+import com.noor.employeesapi.enums.FeedbackType;
+
 public class FeedbackResponse {
 
     private String id;
     private String customerId;
     private String message;
     private int rating;
+    private FeedbackType type;
 
     public FeedbackResponse() {
     }
@@ -30,6 +33,11 @@ public class FeedbackResponse {
         return this;
     }
 
+    public FeedbackResponse setType(FeedbackType type) {
+        this.type = type;
+        return this;
+    }
+
     public String getId() {
         return id;
     }
@@ -45,4 +53,8 @@ public class FeedbackResponse {
     public int getRating() {
         return rating;
     }
+    public FeedbackType getType() {
+        return type;
+    }
+
 }

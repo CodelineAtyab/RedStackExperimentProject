@@ -9,6 +9,8 @@ import org.example.request.CustomerRequest;
 import org.example.response.CustomerResponse;
 import org.example.services.CustomerService;
 import org.example.services.FeedbackService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -16,11 +18,14 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.example.security.AppUser;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import io.swagger.v3.oas.annotations.Parameter;
 
 @RestController
 @RequestMapping("/customers")
 @PreAuthorize("hasRole('ADMIN')")
 public class CustomerController {
+
+    private static final Logger log = LoggerFactory.getLogger(CustomerController.class);
 
     @Autowired
     private CustomerService customerService;
@@ -29,8 +34,6 @@ public class CustomerController {
     private FeedbackService feedbackService;
 
     private int nextId = 3;   // the server creates ids, the client cannot send one
-    private Customer request;
-    Customer customer = new Customer(String.format("C%03d", nextId++), request.getName());
 
     // 200, also when the list is empty
     @GetMapping
@@ -70,6 +73,17 @@ public class CustomerController {
         CustomerResponse response = new CustomerResponse(created.getId(), created.getName())
                 .setMessage("Created");
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    // 200, also when the list is empty
+    @GetMapping("/search")
+    public ResponseEntity<List<Customer>> search(@RequestParam String text) {
+        List<Customer> result = customerService.search(text);
+        log.info("GET /customers/search?text={} - returned {} customers", text, result.size());
+        if (result.isEmpty()) {
+            log.warn("GET /customers/search?text={} - no customers matched", text);
+        }
+        return ResponseEntity.ok(result);
     }
 
     // 200 with the list (maybe empty), or 404 when the customer id in the path does not exist
@@ -121,6 +135,8 @@ public class CustomerController {
     // 200, or 404 if that customer no longer exists. ADMIN and MAINTAINER get 403 from @PreAuthorize.
     @GetMapping("/profile")
     @PreAuthorize("hasRole('CUSTOMER')")
+    // the ( hidden = true ) was just used for the previous task for swagger annotation
+    //that hides the auto-injected principal from generated API docs, that doesnt affect the security logic.
     public ResponseEntity<CustomerResponse> profile(@AuthenticationPrincipal AppUser user) {
         String customerId = user.getCustomerId();
         Optional<Customer> found = customerService.getOne(customerId);

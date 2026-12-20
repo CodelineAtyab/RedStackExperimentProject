@@ -1,11 +1,15 @@
 package com.SpringCustomer.feedback.dto;
 
+import com.SpringCustomer.feedback.enums.FeedbackType;
+
 public class FeedbackResponse {
 
     private String id;
     private String name;
     private String message;
     private String statusMessage;
+    private String belongsToId;
+    private FeedbackType type;
 
     public FeedbackResponse(String id, String name, String message, String statusMessage) {
         this.id = id;
@@ -35,6 +39,16 @@ public class FeedbackResponse {
         return this;
     }
 
+    public FeedbackResponse setBelongsToId(String belongsToId) {
+        this.belongsToId = belongsToId;
+        return this;
+    }
+
+    public FeedbackResponse setType(FeedbackType type) {
+        this.type = type;
+        return this;
+    }
+
     // Getters
     public String getId() {
         return this.id;
@@ -50,5 +64,13 @@ public class FeedbackResponse {
 
     public String getStatusMessage() {
         return this.statusMessage;
+    }
+
+    public String getBelongsToId() {
+        return this.belongsToId;
+    }
+
+    public FeedbackType getType() {
+        return this.type;
     }
 }
