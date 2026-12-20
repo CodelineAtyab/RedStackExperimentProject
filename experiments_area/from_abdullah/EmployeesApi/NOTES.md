@@ -500,3 +500,132 @@ the other customer's admin route returned 403.
 No blockers. One tricky detail was keeping the account's customer ID in the
 same store as its authentication record while returning a fresh copy of the
 user details to Spring Security, which erases credentials after authentication.
+
+## Swagger UI at /docs — #800
+
+### Setup and public routes
+
+The project uses `org.springdoc:springdoc-openapi-starter-webmvc-ui:3.1.1` with
+Spring Boot 4.1.2 and Spring MVC. With only the dependency added, going to the
+default `/swagger-ui.html` in Edge triggered a Basic Auth challenge. Cancelling
+it returned 401 because that route fell through to the authentication rule.
+
+`springdoc.swagger-ui.path=/docs` sets the public entry point. Spring Security allows
+these documentation paths before it checks the role rules and the catch-all rule.
+
+| Public path | Purpose |
+| --- | --- |
+| `/docs` | Swagger UI entry point, which redirects to the UI assets |
+| `/swagger-ui/**` | HTML, JavaScript, CSS, and other resources used by the UI |
+| `/v3/api-docs` | Generated OpenAPI JSON |
+| `/v3/api-docs/swagger-config` | Configuration that points Swagger UI to the spec |
+
+`permitAll()` allows the matched request without authenticating. `authenticated()`
+requires a recognized identity. Spring applies the first matching rule, so the
+documentation paths must appear before the catch-all. Making docs public on a
+production system exposes endpoint names, request shapes, and authentication
+requirements, even though the API itself still checks access.
+[Spring Security request authorization](https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html)
+
+### OpenAPI and Swagger UI
+
+OpenAPI is a machine-readable description of endpoints, methods, inputs, response
+codes, and security. Swagger UI reads the document and renders an interactive
+web page that can send requests to the API. This project's OpenAPI export
+declares an HTTP Basic scheme, which enables the Authorize button.
+[Springdoc setup](https://springdoc.org/getting-started.html) · [Swagger authentication](https://swagger.io/docs/specification/v3_0/authentication/) · [OpenAPI 3.1 specification](https://spec.openapis.org/oas/v3.1.0.html)
+
+Edge opened `/v3/api-docs` without credentials. [`openapi.json`](openapi.json)
+is the response downloaded from the running app. In that file,
+`paths./customers/profile.get.responses` documents 200 for the profile,
+401 for missing or invalid credentials, 403 when the caller lacks the
+`CUSTOMER` role, and 404 when the linked customer record no longer exists.
+The spec uses `/` as its server URL so it works on the host serving Swagger UI.
+
+### Browser and build verification
+
+`mvn clean package` reported `BUILD SUCCESS` with 27 tests and zero failures,
+errors, or skips. All 20 unauthenticated checks on non-docs routes returned 401.
+Both documentation endpoints and the required browser assets loaded without login.
+
+| Swagger UI action | Authorization | Observed result | Evidence |
+| --- | --- | --- | --- |
+| Open `/docs` in Edge | None | 200 after redirect | [Public UI](screenshots/800/01-docs-public.png) |
+| Try it out — `GET /feedback` | None | 401 Unauthorized | [401 response](screenshots/800/02-no-auth-401.png) |
+| Try it out — `GET /feedback` | Basic Auth as `customer1` | 403 Forbidden | [403 response](screenshots/800/03-customer-role-403.png) |
+| Try it out — `GET /feedback` | Basic Auth as `admin` | 200 OK | [200 response](screenshots/800/04-admin-success-200.png) |
+
+### Blockers
+
+No blockers remain. The browser verification initially reported `Timed out: Try it out button`.
+The operation expands from its button inside the summary, so using that button
+allowed all three requests to run from Swagger UI.
+
+## Swagger, Postman and Oracle with JPA — #832
+
+### Part 1 — Existing API baseline
+
+The #800 springdoc configuration served Swagger UI at /docs and JSON at
+/v3/api-docs without authentication. The Postman OpenAPI converter imported
+the live document as an 18-operation collection. Newman executed one success
+case for every operation and three authentication checks, for 21 requests and
+25 passing assertions. No requests or assertions failed.
+
+[Baseline Newman report screenshot](screenshots/832/01-postman-baseline.png) ·
+[Postman OpenAPI import documentation](https://learning.postman.com/docs/design-apis/specifications/import-a-specification)
+
+### Part 2 — Oracle persistence
+
+`docker compose up -d db` used the repository's Oracle Database Free image and
+the named data volume. The application connects on port 1521 to `FREEPDB1` using
+the local `desk` account by default. It reads `EMPLOYEES_DB_USERNAME` and
+`EMPLOYEES_DB_PASSWORD` if a separate schema is selected for testing.
+
+A race condition occurs when the result depends on the order in which concurrent
+requests update shared state. For example, two requests can interleave updates to
+a list and leave different results than either sequential order. `synchronized`
+uses a Java monitor to restrict that code to one thread at a time. It can make
+other request threads wait and does not coordinate separate application instances.
+Oracle handles database transactions and enforces the feedback-to-customer foreign
+key across connections. [Oracle Java synchronization tutorial](https://docs.oracle.com/javase/tutorial/essential/concurrency/sync.html)
+
+Jakarta Persistence (JPA) specifies how entities and relationships are mapped.
+Hibernate implements those mappings and issues SQL. Spring Data JPA implements
+the standard `JpaRepository` operations used by our services. Customer, employee,
+and feedback rows have generated string UUIDs. Feedback has a customer foreign
+key and stores the enum name in `feedback_type`.
+[Hibernate ORM documentation](https://hibernate.org/orm/documentation/) · [Spring Data JPA](https://docs.spring.io/spring-data/jpa/reference/)
+
+The practice account keys `C001` and `C002` stay internal. The profile endpoint
+resolves its authenticated account's key to a stored customer and returns that
+record's actual UUID. Startup inserts the two practice rows only when their key
+is missing. The employee POST body now needs a name, and Hibernate generates
+the employee ID when the row is saved, as it does for customers and feedback.
+
+DDL changes database structure, such as `CREATE TABLE`, `ALTER TABLE`, and
+`DROP TABLE`. DML works with rows, such as `INSERT`, `UPDATE`, `DELETE`, and
+`SELECT` in Oracle's classification. With `ddl-auto=create`, a disposable
+customer was present before restart and returned 404 afterward because Hibernate
+rebuilt the tables. With the final `update` setting, a different customer and its
+feedback retained their IDs, relationship, and `PRAISE` type across a restart.
+The table-reset test used an isolated Oracle schema.
+[Spring Boot database initialization](https://docs.spring.io/spring-boot/how-to/data-initialization.html)
+
+### Final verification
+
+- Maven packaged the app with 28 passing JPA tests against an isolated H2 database.
+- Oracle health was verified with Docker Compose, and restart behavior was tested
+  against Oracle separately. The app also started with the default `desk` schema, which contained both practice rows.
+- A fresh export from the Oracle-backed app was imported into a new Postman
+  collection. Newman passed 21 requests and 28 assertions, including security cases and UUID checks.
+- Swagger UI executed all 18 API operations. A direct authenticated Edge request
+  to `/customers` returned 200 and displayed the JSON response.
+- `openapi.json` is the live export for the Oracle-backed API.
+  [Swagger profile response screenshot](screenshots/832/02-oracle-swagger-profile.png)
+
+### Resolved blockers
+
+The first JPA test build reported `NoSuchMethodError` for
+`ExtensionContext$Store.computeIfAbsent`. The old JUnit 5 version override
+predated the Spring test extension used by this project. The build now uses
+Spring Boot's managed JUnit version.

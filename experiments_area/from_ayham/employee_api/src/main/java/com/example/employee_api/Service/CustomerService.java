@@ -1,45 +1,54 @@
 package com.example.employee_api.Service;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
+import java.util.Optional;
 
 import com.example.employee_api.Exceptions.CustomerNotFoundException;
 import com.example.employee_api.Model.Customer;
+import com.example.employee_api.repository.CustomerRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 @Service
 public class CustomerService {
-    private final List<Customer> customers = new ArrayList<>();
+    private final CustomerRepository customerRepository;
+
+    @Autowired
+    public CustomerService(CustomerRepository customerRepository) {
+        this.customerRepository = customerRepository;
+    }
 
     public List<Customer> getAll() {
-        return customers;
+        return customerRepository.findAll();
     }
 
     public Customer findById(String id) {
-        return customers.stream()
-                .filter(customer -> Objects.equals(customer.id, id))
-                .findFirst()
-                .orElseThrow(() -> new CustomerNotFoundException(
-                        "Customer with ID " + id + " not found."));
+        Optional<Customer> customer = customerRepository.findById(id);
+        if (customer.isEmpty()) {
+            throw new CustomerNotFoundException("Customer with ID " + id + " not found.");
+        }
+        return customer.get();
+    }
+
+    public Optional<Customer> findByProfileUsername(String username) {
+        return customerRepository.findByProfileUsername(username);
     }
 
     public boolean exists(String id) {
-        return customers.stream().anyMatch(customer -> Objects.equals(customer.id, id));
+        return customerRepository.existsById(id);
     }
 
     public Customer create(Customer customer) {
-        customers.add(customer);
-        return customer;
+        return customerRepository.save(customer);
     }
 
     public Customer update(String id, Customer incomingCustomer) {
         Customer customer = findById(id);
         customer.name = incomingCustomer.name;
-        return customer;
+        return customerRepository.save(customer);
     }
 
     public void delete(String id) {
-        customers.remove(findById(id));
+        customerRepository.delete(findById(id));
     }
 }

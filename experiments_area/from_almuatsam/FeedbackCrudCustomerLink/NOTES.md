@@ -1,62 +1,71 @@
 # Feedback CRUD and Customer Linking
 
-## Implementation
+## 1. Implementation
 
-- Created the Customer model and CRUD endpoints.
+- Created the Customer model with `id` and `name`.
 - Created the Feedback model with `id`, `message`, and `customerId`.
-- Implemented POST, GET all, GET by ID, PUT, and DELETE operations for feedback.
+- Implemented customer CRUD operations.
+- Implemented feedback creation, retrieval, updating, and deletion.
 - Added `GET /customers/{id}/feedback` to retrieve feedback belonging to a customer.
 - Used shared in-memory storage through `InMemoryDataStore`.
 
-## Validation and Error Handling
+## 2. Validation and Error Handling
 
-- An unknown `customerId` during feedback creation or update returns 400 Bad Request.
-- A missing feedback record or customer returns 404 Not Found.
-- Customer deletion is refused when feedback exists. The API returns 409 Conflict.
-- Feedback deletion returns 200 OK with a confirmation message. This changed from 204 No Content when the controllers moved to using `ResponseEntity`.
+- Creating or updating feedback with an unknown customer ID returns `400 Bad Request`.
+- Requesting a feedback record or customer that does not exist returns `404 Not Found`.
+- Customer deletion is refused when feedback exists. The API returns `409 Conflict`.
+- Feedback deletion returns `200 OK` with a confirmation message. This changed from `204 No Content` when the controllers moved to using `ResponseEntity`.
 
-## Service Layer (#594)
+## 3. Service Layer (#594)
 
 ### Why FeedbackService Exists
 
 The controller originally handled the data list, loops, and customer validation. This mixed HTTP handling with business logic.
 
-`FeedbackService` now manages the feedback list and business rules, including customer validation, searching by ID, updating, and deleting feedback.
+`FeedbackService` now manages the feedback list and business rules, including:
+
+- Customer validation.
+- Searching for feedback by ID.
+- Creating feedback.
+- Updating feedback.
+- Deleting feedback.
 
 `CustomerService` manages customer operations. It also checks whether a customer has feedback before allowing deletion.
 
-This separation gives each class a specific responsibility. It also allows the business logic to be tested without sending HTTP requests.
+This separation gives each class a specific responsibility. It also allows business logic to be tested without sending HTTP requests.
 
 ### How @Service and @Autowired Work
 
 - `@Service` marks a class as a Spring-managed bean. Spring creates and manages an instance of the class in its application context.
 - `@Autowired` allows Spring to inject a matching bean into a field or constructor.
 
-In the controllers, field injection is used:
+The controllers use field injection:
 
 `@Autowired private FeedbackService feedbackService;`
 
 Spring provides the `FeedbackService` instance, so the controller does not need to create it using `new`.
 
-## ResponseEntity
+## 4. ResponseEntity
 
 `ResponseEntity` represents an HTTP response. It contains the status code, headers, and response body.
 
-In these controller methods, returning a plain response body uses 200 OK by default. `ResponseEntity` allows the controller to select the appropriate status code for each operation.
+Returning a plain response body uses `200 OK` by default. `ResponseEntity` allows the controller to select the appropriate status code for each operation.
 
-- `ResponseEntity.ok(body)` returns 200 OK.
-- `ResponseEntity.status(HttpStatus.CREATED).body(x)` returns 201 Created.
-- `ResponseEntity.status(HttpStatus.NOT_FOUND).body(message)` returns 404 Not Found.
-- `ResponseEntity.status(HttpStatus.CONFLICT).body(message)` returns 409 Conflict.
+- `ResponseEntity.ok(body)` returns `200 OK`.
+- `ResponseEntity.status(HttpStatus.CREATED).body(x)` returns `201 Created`.
+- `ResponseEntity.status(HttpStatus.NOT_FOUND).body(message)` returns `404 Not Found`.
+- `ResponseEntity.status(HttpStatus.CONFLICT).body(message)` returns `409 Conflict`.
 
 Every controller method returns `ResponseEntity`.
 
-## Why POST Returns 201 Created, Not 202 Accepted
+### Why POST Returns 201 Created, Not 202 Accepted
 
-- 201 Created means the request succeeded and the resource now exists. The feedback is added to the list before the response is sent, so 201 is the correct status.
-- 202 Accepted means the request was received, but processing has not finished. This is used when work is queued for later processing. The application does not defer feedback creation.
+- `201 Created` means the request succeeded and the resource now exists. Feedback is added to the list before the response is sent.
+- `202 Accepted` means the request was received, but processing has not finished. It is used when work is queued for later processing.
 
-## Request and Response DTOs (#682)
+The application creates feedback immediately, so `201 Created` is appropriate.
+
+## 5. Request and Response DTOs (#682)
 
 ### What Is a DTO?
 
@@ -75,7 +84,9 @@ A Data Transfer Object (DTO) carries data between the client and the API. It sep
 - `FeedbackRequest`: accepts the feedback message and customer ID.
 - `FeedbackResponse`: returns the feedback ID, message, customer ID, and message type.
 
-The POST and PUT endpoints for customers and feedback now accept request DTOs and return response DTOs.
+The POST and PUT endpoints for customers and feedback accept request DTOs and return response DTOs.
+
+The `type` field was added to the feedback DTOs later (see section 8).
 
 ### Object Chaining
 
@@ -91,10 +102,10 @@ The client can no longer submit the customer or feedback ID through the request 
 
 | Operation | Method | Expected status |
 |---|---|---|
-| Create customer | POST /customers | 201 Created |
-| Update customer | PUT /customers/{id} | 200 OK |
-| Create feedback | POST /feedback | 201 Created |
-| Update feedback | PUT /feedback/{id} | 200 OK |
+| Create customer | POST `/customers` | 201 Created |
+| Update customer | PUT `/customers/{id}` | 200 OK |
+| Create feedback | POST `/feedback` | 201 Created |
+| Update feedback | PUT `/feedback/{id}` | 200 OK |
 
 All four operations passed testing in Postman.
 
@@ -103,3 +114,416 @@ All four operations passed testing in Postman.
 No blockers.
 
 The main challenge was converting between request DTOs, model objects, and response DTOs while preserving the existing service logic and customer validation.
+
+## 6. Service Unit Tests (#708)
+
+Unit tests were added for:
+
+- `CustomerService`
+- `FeedbackService`
+
+The tests cover service operations and business logic, including customer validation and feedback management.
+
+### Test Results
+
+The Maven test command was:
+
+`.\mvnw.cmd clean test`
+
+Results at the time of issue #708:
+
+- Total tests: 26
+- Failures: 0
+- Errors: 0
+- Skipped: 0
+- Build: SUCCESS
+
+These tests verify service behaviour without requiring HTTP requests.
+
+## 7. Customer ID in a Header (#710)
+
+> **Status:** This change is not part of the code in this project. Here, feedback POST still reads `customerId` from the request body. The description below applies to the separate #710 work.
+
+### Reading the Request Header
+
+The feedback POST handler reads the customer ID from the `X-Customer-Id` request header using Spring's `@RequestHeader`.
+
+The customer ID is no longer taken from the request body's `customerId` field when creating feedback.
+
+The controller assigns the header value to `feedback.customerId` before calling `FeedbackService.createFeedback()`.
+
+### Validation and Error Handling
+
+The POST handler checks the request data:
+
+- Missing header: Spring returns `400 Bad Request` because the header is required by default.
+- Blank header: The controller returns `400 Bad Request` with a custom message.
+- Unknown customer ID: `FeedbackService` checks whether the customer exists and returns `400 Bad Request` if it does not.
+- Missing or blank feedback message: The controller returns `400 Bad Request`.
+- Valid request: The API creates the feedback and returns `201 Created`.
+
+### Why Use a Request Header?
+
+The header separates customer identification from the feedback content.
+
+The controller gets the customer ID from `X-Customer-Id`, then passes it to the service for customer validation.
+
+If the request body contains a different `customerId`, the header value takes precedence because the controller assigns the header value to the feedback model.
+
+### Postman Testing
+
+The following cases were tested:
+
+- Valid customer ID supplied through the header.
+- Missing `X-Customer-Id` header.
+
+Both cases were tested against the POST feedback endpoint.
+
+Additional cases to verify:
+
+- Blank customer ID header.
+- Unknown customer ID.
+- Blank feedback message.
+
+A successful feedback creation should return `201 Created`. Invalid requests should return `400 Bad Request`.
+
+### Spring's Default Missing-Header Behaviour
+
+The `@RequestHeader` annotation requires the header by default.
+
+When the header is missing, Spring rejects the request before the controller method executes and returns `400 Bad Request`.
+
+The controller handles a different case when the header exists but contains a blank value. It returns a custom error message.
+
+### Blockers and Challenges
+
+No blockers were reported.
+
+The main challenge was moving customer identification from the request body to the request header while preserving the existing service validation.
+
+The PUT handler remains unchanged and continues to use the request body's `customerId`.
+
+## 8. Enum Refactor (#761 — Part 1)
+
+### FeedbackType Enum
+
+Created the `FeedbackType` enum with three values:
+
+- `PRAISE`
+- `COMPLAIN`
+- `SUGGESTION`
+
+The enum adds a new `type` field for the feedback category, limited to a defined set of allowed values.
+
+### Updated Classes
+
+Updated the following classes to use `FeedbackType`:
+
+- `Feedback`
+- `FeedbackRequest`
+- `FeedbackResponse`
+- `FeedbackService`
+- `FeedbackController`
+
+The feedback type is represented by the enum throughout the application.
+
+The response DTO also retains `messageType` as an operation label. This is separate from the feedback category represented by `type`.
+
+### Validation
+
+The application accepts exact enum names and rejects invalid values.
+
+The enum has no custom conversion. Jackson converts a valid JSON string to the matching enum value. An unknown value such as `BOGUS` causes a JSON conversion error, which Spring returns as `400 Bad Request`.
+
+The service rejects a missing type with `400 Bad Request`.
+
+Known limitation: Jackson also reads a JSON number as the position of an enum value, so `1` is accepted as `COMPLAIN`.
+
+### Validation Tests
+
+The following inputs were tested:
+
+| Input | Expected result |
+|---|---|
+| `PRAISE` | Accepted |
+| `BOGUS` | 400 Bad Request |
+| `praise` | 400 Bad Request |
+| Empty string | 400 Bad Request |
+| `null` | 400 Bad Request |
+| Missing type | 400 Bad Request |
+| Numeric value, for example `1` | Accepted as the enum position (`COMPLAIN`). Not rejected. |
+
+The service also checks for a missing feedback type during creation and updating.
+
+### Test Results
+
+Added controller and service tests for feedback type validation.
+
+The complete Maven test command was:
+
+`.\mvnw.cmd clean test`
+
+Results before adding Spring Security:
+
+- Total tests: 36
+- Failures: 0
+- Errors: 0
+- Skipped: 0
+- Build: SUCCESS
+
+## 9. Default Spring Security (#761 — Part 2)
+
+### Dependency
+
+Added `spring-boot-starter-security` to `pom.xml`.
+
+No custom security configuration was added during this part.
+
+Spring Boot enabled its default security behaviour and generated a temporary password for the default `user` account.
+
+### Default Login Behaviour
+
+- Opening `/feedback` in the browser redirected to the default Spring Security login page.
+- Logging in with username `user` and the generated password allowed access to `/feedback`.
+- The browser received a `JSESSIONID` cookie after successful login.
+
+### Session Cookie
+
+Inspected the browser's Application tab in Developer Tools.
+
+Found the `JSESSIONID` cookie for `localhost`.
+
+The cookie identifies the browser session used by the application.
+
+### Postman Authentication Tests
+
+| Test | Result |
+|---|---|
+| GET `/feedback` without credentials | 401 Unauthorized |
+| GET `/feedback` with Basic Auth | 200 OK |
+| POST without credentials | 401 Unauthorized |
+| GET with Basic Auth and without the session cookie | 200 OK |
+
+### CSRF Protection
+
+Spring Security enables CSRF protection by default.
+
+POST requests require a valid CSRF token. Basic Auth alone does not satisfy this requirement.
+
+Enabled Spring Security DEBUG logging in `application.properties`:
+
+`logging.level.org.springframework.security=DEBUG`
+
+The terminal showed:
+
+`Invalid CSRF token found for http://localhost:8081/customers`
+
+It also showed:
+
+`Responding with 403 status code`
+
+This confirms that Spring Security rejected the POST request because of CSRF validation.
+
+Postman displayed `401 Unauthorized` during some POST attempts. The DEBUG log identified the CSRF rejection and recorded a `403 Forbidden` response. Both observations are retained here because the displayed Postman status and the logged rejection did not match consistently.
+
+### Findings
+
+- Authentication verifies the identity of the user.
+- Authorization determines what an authenticated user can access.
+- Session-based authentication uses a session identifier such as `JSESSIONID`.
+- HTTP Basic sends credentials through the Authorization header.
+- CSRF protection checks requests that can change application state.
+- A successful GET request does not mean that a POST request will pass CSRF validation.
+
+Part 2 was completed without adding a custom security configuration.
+
+## 10. HTTP Basic Authentication and Roles (#761 — Part 3)
+
+### Security Configuration
+
+Created `SecurityConfig` to configure HTTP Basic authentication and role-based access control.
+
+The configuration includes:
+
+- `SecurityFilterChain` to define HTTP security rules.
+- HTTP Basic authentication.
+- `BCryptPasswordEncoder` to encode passwords.
+- `InMemoryUserDetailsManager` to store two users in memory.
+- CSRF protection disabled for this API exercise so Postman can send POST and DELETE requests using Basic Auth.
+
+### In-Memory Users
+
+Created two users with the following credentials:
+
+| Username | Password | Role |
+|---|---|---|
+| `admin` | `admin123` | ADMIN |
+| `customer` | `customer123` | CUSTOMER |
+
+These credentials are for this training exercise only.
+
+### Authorization Rules
+
+Configured the following access rules:
+
+| HTTP method | Endpoint | Allowed roles |
+|---|---|---|
+| GET | `/feedback` | ADMIN, CUSTOMER |
+| POST | `/feedback` | ADMIN, CUSTOMER |
+| DELETE | `/feedback/**` (single and delete-all) | ADMIN only |
+
+Other endpoints require authentication through the configured security chain.
+
+### CSRF Configuration
+
+Disabled CSRF protection in the security configuration for this API exercise.
+
+This allowed Postman to send POST and DELETE requests using HTTP Basic authentication without supplying a CSRF token.
+
+This differs from Part 2, where the default Spring Security configuration rejected POST requests because of CSRF validation.
+
+### Postman Testing
+
+Created a customer using:
+
+- POST `/customers`
+- Basic Auth with the CUSTOMER account.
+- JSON body containing the customer name.
+
+The API returned `201 Created` and generated a customer ID.
+
+Used that customer ID to create feedback.
+
+The following tests were completed:
+
+| Test | Credentials | Expected | Actual |
+|---|---|---:|---:|
+| GET `/feedback` | No Auth | 401 | 401 |
+| GET `/feedback` | CUSTOMER | 200 | 200 |
+| GET `/feedback` | ADMIN | 200 | 200 |
+| POST `/feedback` | CUSTOMER | 201 | 201 |
+| POST `/feedback` | ADMIN | 201 | 201 |
+| DELETE `/feedback/{id}` | CUSTOMER | 403 | 403 |
+| DELETE `/feedback/{id}` | ADMIN | 200 | 200 |
+| GET `/feedback` with wrong password | CUSTOMER | 401 | 401 |
+
+All tested authentication and authorization results matched the expected status codes.
+
+### Authentication vs Authorization
+
+- Authentication verifies who the user is.
+- Authorization determines what the authenticated user is allowed to do.
+
+For example, both ADMIN and CUSTOMER can create feedback. Only ADMIN can delete feedback.
+
+### Role-Based Access Control (RBAC)
+
+Role-Based Access Control assigns permissions according to a user's role.
+
+In this application:
+
+- ADMIN can access the permitted feedback operations, including deletion.
+- CUSTOMER can retrieve and create feedback but cannot delete it.
+
+Spring Security checks the user's granted authority before allowing access to a protected endpoint.
+
+### HTTP Basic Authentication
+
+HTTP Basic Authentication sends a username and password in the HTTP Authorization header.
+
+The credentials are Base64-encoded. Base64 is not encryption.
+
+HTTPS is required to protect credentials while they travel over a network.
+
+### HTTP Basic vs Session Authentication
+
+- HTTP Basic sends credentials through the Authorization header with each authenticated request.
+- Session authentication uses a session identifier, commonly stored in a `JSESSIONID` cookie.
+- Session authentication allows the server to maintain authentication state between requests.
+
+### JWT and OAuth
+
+JWT and OAuth were reviewed as part of the learning task. They were not implemented.
+
+- JWT is a token format that contains claims and consists of three main parts: header, payload, and signature.
+- OAuth 2.0 is an authorization framework that allows applications to obtain limited access to resources.
+
+## 11. Final Maven Test Results (#761)
+
+Added `spring-boot-starter-security-test` as a test dependency.
+
+Updated `FeedbackControllerTest` to use `@WithMockUser(roles = "CUSTOMER")` so the controller tests run with an authenticated user.
+
+The security configuration remained enabled during testing.
+
+Executed:
+
+`.\mvnw.cmd clean test`
+
+Final results:
+
+| Test class | Tests | Failures |
+|---|---:|---:|
+| `FeedbackControllerTest` | 7 | 0 |
+| `FeedbackCrudCustomerLinkApplicationTests` | 1 | 0 |
+| `CustomerServiceTest` | 11 | 0 |
+| `FeedbackServiceTest` | 17 | 0 |
+| Total | 36 | 0 |
+
+- Errors: 0
+- Skipped: 0
+- Build: SUCCESS
+
+All 36 tests passed with Spring Security enabled.
+
+## 12. Postman Testing Summary
+
+| Operation | Method | Expected status |
+|---|---|---|
+| Create customer | POST `/customers` | 201 Created |
+| Update customer | PUT `/customers/{id}` | 200 OK |
+| Create feedback | POST `/feedback` | 201 Created |
+| Update feedback | PUT `/feedback/{id}` | 200 OK |
+| Get all feedback | GET `/feedback` | 200 OK |
+| Get feedback by ID | GET `/feedback/{id}` | 200 OK |
+| Delete feedback | DELETE `/feedback/{id}` | 200 OK |
+| GET without authentication | GET `/feedback` | 401 Unauthorized |
+| GET with Basic Auth | GET `/feedback` | 200 OK |
+| GET with wrong password | GET `/feedback` | 401 Unauthorized |
+| POST as CUSTOMER | POST `/feedback` | 201 Created |
+| POST as ADMIN | POST `/feedback` | 201 Created |
+| DELETE as CUSTOMER | DELETE `/feedback/{id}` | 403 Forbidden |
+| DELETE as ADMIN | DELETE `/feedback/{id}` | 200 OK |
+
+## 13. Implementation Compatibility
+
+The current project uses the following names:
+
+- Endpoint: `/feedback`
+- Request fields: `message`, `customerId`, and `type`
+- Customer identifier in the response: `customerId`
+
+The original issue #710 description specifies `/feedbacks`, request fields `comment` and `type`, and response field `belongsToId`.
+
+The `X-Customer-Id` header change from #710 is not in this project. These differences should be confirmed against the expected project requirements before claiming compliance with issue #710.
+
+## 14. Official References
+
+### Spring MVC and REST
+
+- [Spring MVC Request Headers](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods/requestheader.html)
+- [Spring ResponseEntity](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods/return-types.html)
+
+### Spring Security
+
+- [Spring Security Reference](https://docs.spring.io/spring-security/reference/)
+- [HTTP Basic Authentication](https://docs.spring.io/spring-security/reference/servlet/authentication/passwords/basic.html)
+- [Session Management](https://docs.spring.io/spring-security/reference/servlet/authentication/session-management.html)
+- [CSRF Protection](https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html)
+- [Spring Security Testing](https://docs.spring.io/spring-security/reference/servlet/test/index.html)
+- [Spring Boot Testing](https://docs.spring.io/spring-boot/reference/testing/index.html)
+
+### JWT and OAuth
+
+- [JSON Web Tokens](https://jwt.io/introduction)
+- [OAuth 2.0](https://oauth.net/2/)

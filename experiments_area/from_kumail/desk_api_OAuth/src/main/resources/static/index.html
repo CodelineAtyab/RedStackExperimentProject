@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Desk Feedback API</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 16px; }
+        h1, h2 { color: #222; }
+        form { border: 1px solid #ddd; padding: 16px; border-radius: 6px; margin-bottom: 24px; }
+        label { display: block; margin-top: 10px; font-weight: bold; }
+        input, select, textarea, button { width: 100%; padding: 8px; margin-top: 4px; box-sizing: border-box; }
+        button { margin-top: 14px; background: #c0392b; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #a93226; }
+        pre { background: #f6f8fa; padding: 12px; border-radius: 6px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <h1>Red Desk Feedback</h1>
+
+    <h2>1. Register Customer</h2>
+    <form id="customerForm">
+        <label for="customerName">Customer Name</label>
+        <input type="text" id="customerName" required placeholder="e.g. Alice">
+        <button type="submit">Create Customer</button>
+    </form>
+
+    <h2>2. Submit Feedback</h2>
+    <form id="feedbackForm">
+        <label for="customerId">Customer ID (X-Customer-Id)</label>
+        <input type="text" id="customerId" required placeholder="e.g. c1">
+
+        <label for="feedbackType">Feedback Type</label>
+        <select id="feedbackType" name="type" required>
+            <option value="PRAISE">PRAISE</option>
+            <option value="COMPLAIN">COMPLAIN</option>
+            <option value="SUGGESTION">SUGGESTION</option>
+        </select>
+
+        <label for="feedbackMessage">Message</label>
+        <textarea id="feedbackMessage" rows="3" required placeholder="Write your feedback..."></textarea>
+
+        <button type="submit">Submit Feedback</button>
+    </form>
+
+    <h2>3. All Feedbacks</h2>
+    <button type="button" id="loadBtn">Refresh Feedbacks</button>
+    <pre id="output">Click "Refresh Feedbacks" to load...</pre>
+
+    <script>
+        const output = document.getElementById('output');
+
+        document.getElementById('customerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const res = await fetch('/customers', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: document.getElementById('customerName').value })
+            });
+            output.textContent = `POST /customers -> ${res.status}\n` + await res.text();
+        });
+
+        document.getElementById('feedbackForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const res = await fetch('/feedbacks', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Customer-Id': document.getElementById('customerId').value
+                },
+                body: JSON.stringify({
+                    message: document.getElementById('feedbackMessage').value,
+                    type: document.getElementById('feedbackType').value
+                })
+            });
+            output.textContent = `POST /feedbacks -> ${res.status}\n` + await res.text();
+        });
+
+        document.getElementById('loadBtn').addEventListener('click', async () => {
+            const res = await fetch('/feedbacks');
+            output.textContent = `GET /feedbacks -> ${res.status}\n` + await res.text();
+        });
+    </script>
+</body>
+</html>

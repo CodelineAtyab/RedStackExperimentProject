@@ -3,150 +3,122 @@ package com.abdullah.employees.service;
 import com.abdullah.employees.Customer;
 import com.abdullah.employees.Feedback;
 import com.abdullah.employees.FeedbackType;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
-
-import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.context.annotation.Import;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@DataJpaTest(properties = {"spring.jpa.hibernate.ddl-auto=create-drop", "spring.jpa.show-sql=false"})
+@Import({FeedbackService.class, CustomerService.class})
 class FeedbackServiceTest {
 
-    private CustomerService customerService;
-    private FeedbackService feedbackService;
+    @Autowired
+    private FeedbackService feedback;
 
-    @BeforeEach
-    void setUp() {
-        customerService = new CustomerService();
-        feedbackService = new FeedbackService(customerService);
-    }
+    @Autowired
+    private CustomerService customers;
 
     @Test
-    void addFeedback_knownCustomer_returnsSameFeedback() {
-        addCustomer("c1");
-        Feedback feedback = feedback("f1", "Great service", "c1");
-
-        Feedback created = feedbackService.addFeedback(feedback);
-
-        assertSame(feedback, created);
+    void addFeedback_generatesUuidAndLinksCustomer() {
+        String customer = customerId("Sara");
+        Feedback saved = feedback.addFeedback(newFeedback("Great", FeedbackType.PRAISE), customer);
+        assertEquals(saved.id, UUID.fromString(saved.id).toString());
+        assertEquals(customer, saved.getCustomerId());
     }
 
     @Test
     void addFeedback_unknownCustomer_throwsBadRequest() {
-        Feedback feedback = feedback("f1", "Great service", "missing");
-
-        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
-                () -> feedbackService.addFeedback(feedback));
-
-        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+        ResponseStatusException error = assertThrows(ResponseStatusException.class, () ->
+                feedback.addFeedback(newFeedback("Great", FeedbackType.PRAISE), "missing"));
+        assertEquals(HttpStatus.BAD_REQUEST, error.getStatusCode());
     }
 
     @Test
-    void getAllFeedback_twoFeedbackItems_returnsBoth() {
-        addCustomer("c1");
-        Feedback first = feedbackService.addFeedback(feedback("f1", "First", "c1"));
-        Feedback second = feedbackService.addFeedback(feedback("f2", "Second", "c1"));
-
-        assertEquals(List.of(first, second), feedbackService.getAllFeedback());
+    void getAllFeedback_returnsBoth() {
+        String customer = customerId("Sara");
+        feedback.addFeedback(newFeedback("First", FeedbackType.PRAISE), customer);
+        feedback.addFeedback(newFeedback("Second", FeedbackType.SUGGESTION), customer);
+        assertEquals(2, feedback.getAllFeedback().size());
     }
 
     @Test
-    void getFeedback_knownId_returnsMatchingFeedback() {
-        addCustomer("c1");
-        Feedback feedback = feedbackService.addFeedback(feedback("f1", "Great service", "c1"));
-
-        assertSame(feedback, feedbackService.getFeedback("f1"));
+    void getFeedback_knownId_returnsStoredFeedback() {
+        Feedback saved = feedback.addFeedback(newFeedback("Great", FeedbackType.PRAISE), customerId("Sara"));
+        assertEquals("Great", feedback.getFeedback(saved.id).message);
     }
 
     @Test
     void getFeedback_unknownId_throwsNotFound() {
-        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
-                () -> feedbackService.getFeedback("missing"));
-
-        assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> feedback.getFeedback("missing"));
+        assertEquals(HttpStatus.NOT_FOUND, error.getStatusCode());
     }
 
     @Test
-    void updateFeedback_knownFeedbackAndCustomer_updatesFieldsAndKeepsId() {
-        addCustomer("c1");
-        addCustomer("c2");
-        Feedback original = feedback("f1", "Old", "c1");
-        original.type = FeedbackType.COMPLAIN;
-        feedbackService.addFeedback(original);
-
-        Feedback replacement = feedback("f2", "New", "c2");
-        replacement.type = FeedbackType.PRAISE;
-        Feedback updated = feedbackService.updateFeedback("f1", replacement);
-
-        assertEquals(FeedbackType.PRAISE, updated.type);
+    void updateFeedback_updatesTypeNameAndCustomer() {
+        Feedback original = feedback.addFeedback(newFeedback("Old", FeedbackType.COMPLAIN), customerId("Sara"));
+        String newCustomer = customerId("Salma");
+        Feedback updated = feedback.updateFeedback(original.id, newFeedback("New", FeedbackType.PRAISE), newCustomer);
+        assertEquals(original.id, updated.id);
+        assertEquals(FeedbackType.PRAISE, feedback.getFeedback(updated.id).type);
         assertEquals("New", updated.message);
-        assertEquals("c2", updated.customerId);
-        assertEquals("f1", updated.id);
+        assertEquals(newCustomer, updated.getCustomerId());
     }
 
     @Test
-    void deleteFeedback_knownId_removesFeedback() {
-        addCustomer("c1");
-        feedbackService.addFeedback(feedback("f1", "Great service", "c1"));
-
-        feedbackService.deleteFeedback("f1");
-
-        assertTrue(feedbackService.getAllFeedback().isEmpty());
+    void deleteFeedback_removesFeedback() {
+        Feedback saved = feedback.addFeedback(newFeedback("Great", FeedbackType.PRAISE), customerId("Sara"));
+        feedback.deleteFeedback(saved.id);
+        assertTrue(feedback.findFeedback(saved.id).isEmpty());
     }
 
     @Test
-    void getCustomerFeedback_twoCustomers_returnsOnlyMatchingFeedback() {
-        addCustomer("c1");
-        addCustomer("c2");
-        Feedback first = feedbackService.addFeedback(feedback("f1", "First", "c1"));
-        feedbackService.addFeedback(feedback("f2", "Second", "c2"));
-
-        assertEquals(List.of(first), feedbackService.getCustomerFeedback("c1"));
+    void getCustomerFeedback_filtersByCustomer() {
+        String first = customerId("Sara");
+        Feedback expected = feedback.addFeedback(newFeedback("First", FeedbackType.PRAISE), first);
+        feedback.addFeedback(newFeedback("Second", FeedbackType.PRAISE), customerId("Ali"));
+        var result = feedback.getCustomerFeedback(first);
+        assertEquals(1, result.size());
+        assertEquals(expected.id, result.get(0).id);
     }
 
     @Test
     void getCustomerFeedback_unknownCustomer_throwsNotFound() {
-        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
-                () -> feedbackService.getCustomerFeedback("missing"));
-
-        assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> feedback.getCustomerFeedback("missing"));
+        assertEquals(HttpStatus.NOT_FOUND, error.getStatusCode());
     }
 
     @Test
     void deleteCustomer_noFeedback_removesCustomer() {
-        addCustomer("c1");
-
-        feedbackService.deleteCustomer("c1");
-
-        assertFalse(customerService.customerExists("c1"));
+        String customer = customerId("Sara");
+        feedback.deleteCustomer(customer);
+        assertFalse(customers.customerExists(customer));
     }
 
     @Test
-    void deleteCustomer_hasFeedback_throwsConflictAndKeepsCustomer() {
-        addCustomer("c1");
-        feedbackService.addFeedback(feedback("f1", "Great service", "c1"));
-
-        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
-                () -> feedbackService.deleteCustomer("c1"));
-
-        assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
-        assertTrue(customerService.customerExists("c1"));
+    void deleteCustomer_linkedFeedback_returnsConflict() {
+        String customer = customerId("Sara");
+        feedback.addFeedback(newFeedback("Great", FeedbackType.PRAISE), customer);
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> feedback.deleteCustomer(customer));
+        assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
+        assertTrue(customers.customerExists(customer));
     }
 
-    private void addCustomer(String id) {
-        Customer customer = new Customer();
-        customer.id = id;
-        customer.name = "Customer " + id;
-        customerService.addCustomer(customer);
+    private String customerId(String name) {
+        return customers.addCustomer(new Customer(null, name)).id;
     }
 
-    private Feedback feedback(String id, String message, String customerId) {
-        Feedback feedback = new Feedback();
-        feedback.id = id;
-        feedback.message = message;
-        feedback.customerId = customerId;
-        return feedback;
+    private Feedback newFeedback(String message, FeedbackType type) {
+        Feedback item = new Feedback();
+        item.message = message;
+        item.type = type;
+        return item;
     }
 }

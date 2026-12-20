@@ -52,7 +52,7 @@ public class CustomerController {
     }
     // Get the logged-in customer's profile
     @GetMapping("/profile")
-    @PreAuthorize("hasAnyRole('ADMIN','CUSTOMER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'CUSTOMER')")
     public ResponseEntity<?> getCustomerProfile(Authentication authentication) {
         // Get the logged-in username
         String username = authentication.getName();

@@ -1,9 +1,34 @@
 package org.example;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "feedback")
 public class Feedback {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "id", nullable = false)
     private String id;
+
+    @Column(name = "feedback_message")
     private String message;
-    private String customerId;
+
+    @ManyToOne
+    @JoinColumn(name = "customer_id")
+    private Customer customer;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "feedback_type")
     private FeedbackType type;
 
     public Feedback() {
@@ -12,7 +37,11 @@ public class Feedback {
     public Feedback(String id, String message, String customerId, FeedbackType type) {
         this.id = id;
         this.message = message;
-        this.customerId = customerId;
+        if (customerId != null) {
+            Customer c = new Customer();
+            c.setId(customerId);
+            this.customer = c;
+        }
         this.type = type;
     }
 
@@ -33,11 +62,15 @@ public class Feedback {
     }
 
     public String getCustomerId() {
-        return customerId;
+        return customer != null ? customer.getId() : null;
     }
 
-    public void setCustomerId(String customerId) {
-        this.customerId = customerId;
+    public Customer getCustomer() {
+        return customer;
+    }
+
+    public void setCustomer(Customer customer) {
+        this.customer = customer;
     }
 
     public FeedbackType getType() {

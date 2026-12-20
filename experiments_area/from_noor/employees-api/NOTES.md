@@ -465,3 +465,219 @@ and body. The API used the customer ID from the header
 and ignored the one in the body because we used
 @RequestHeader to read the customer ID.
 
+-----------------------------------------------------------
+---
+
+## Task #761 - Enum Refactor and Spring Security
+
+### Part 1 - Enum Refactor
+
+I created FeedbackType with three values:
+- PRAISE
+- COMPLAIN
+- SUGGESTION
+
+I updated the Model, DTOs, Controller, and Service to use FeedbackType.
+
+An enum helps us restrict the values that can be used instead of accepting any String.
+
+#### Testing Results
+
+- Valid feedback type (PRAISE) - 201 Created.
+- Invalid feedback type (banana) - 400 Bad Request with an error message.
+- No hardcoded enum strings were found in the source code.
+- Unit tests: 19 passed.
+- BUILD SUCCESS.
+
+---
+
+### Part 2 - Default Spring Security
+
+I added the Spring Security dependency to pom.xml.
+
+I logged in using the default username and the generated password from the console.
+
+I found the JSESSIONID cookie using Chrome Developer Tools.
+
+After deleting the cookie and refreshing the page, the login page appeared again.
+
+#### Cookies and Sessions
+
+A cookie stores small information in the browser.
+
+A session stores information about the user on the server.
+
+Session-based authentication uses a session ID to recognize the logged-in user without asking for login details again.
+
+#### Postman Testing
+
+- GET without authentication - 401 Unauthorized.
+- GET with Basic Auth - 200 OK.
+- POST with Basic Auth - 401 Unauthorized.
+
+The POST request was rejected while using the default security configuration.
+
+---
+
+### Part 3 - Basic Authentication and Roles
+
+I created SecurityConfig and added two users with different roles (ADMIN and CUSTOMER).
+
+Both users can view and add feedback, but only ADMIN can delete feedback.
+
+I disabled CSRF for Postman testing.
+
+#### Authentication vs Authorization
+
+- **Authentication:** Checks who the user is.
+- **Authorization:** Checks what the user can access or do.
+
+#### RBAC
+
+RBAC means Role-Based Access Control.
+
+It helps me give different permissions to users based on their roles.
+
+#### Postman Testing
+
+- ADMIN GET (Basic Auth) - 200 OK.
+- CUSTOMER GET (Basic Auth) - 200 OK.
+- ADMIN POST (Basic Auth) - 201 Created.
+- CUSTOMER POST (Basic Auth) - 201 Created.
+- ADMIN DELETE (Basic Auth) - 202 Accepted.
+- CUSTOMER DELETE (Basic Auth) - 403 Forbidden.
+- Wrong password (Basic Auth) - 401 Unauthorized.
+- No Auth - 401 Unauthorized.
+
+All the listed tests passed.
+
+#### Basic Authentication
+
+
+Basic Auth sends the username and password in the Authorization header using Base64.
+
+I tried encoding and decoding the username and password using the terminal.
+
+Base64 is not encryption because I can decode it and get the original values.
+
+HTTPS helps protect this information.
+
+#### Basic Auth vs Session Authentication
+
+**Basic Auth:**
+
+Basic Auth sends the username and password with every request. It is simple, but the connection needs to be secure.
+
+**Session Authentication:**
+
+Session authentication uses a session ID after login, but the server needs to manage the sessions.
+
+#### JWT
+
+JWT stands for JSON Web Token.
+
+It has three parts:
+- Header
+- Payload
+- Signature
+
+JWT can work without storing a session on the server, while session authentication usually stores session information on the server.
+
+#### OAuth
+
+OAuth allows an application to access resources with permission without sharing the user's password.
+
+- **Client:** The application requesting access.
+- **Resource Owner:** The user who owns the resource.
+- **Authorization Server:** The server that provides access tokens.
+
+JWT and OAuth were not implemented in this task.
+
+---
+
+### Final Testing
+
+I ran `./mvnw test` after adding Spring Security.
+
+**BUILD SUCCESS.**
+
+### Blockers
+
+The POST request in Part 2 returned 401 instead of 403.
+
+The challenging part was understanding the difference between authentication and authorization and how to give different permissions to each role.
+
+---------------------------------
+## Task #799 - HTTP Basic Auth and RBAC
+
+### What I learned
+- Authentication verifies the user's identity.
+- Authorization determines what the user can access.
+- RBAC controls access based on user roles.
+- Base64 is encoding, not encryption.
+- HTTPS protects credentials during transmission.
+- Authentication.getName() returns the authenticated username.
+
+### Implementation
+- Added four users with three roles.
+- Used BCryptPasswordEncoder for passwords.
+- Configured stateless HTTP Basic authentication.
+- Restricted Customer CRUD to ADMIN.
+- Added a customer-only profile endpoint.
+- Linked customer1 to C001 and customer2 to C002.
+
+### Postman Results
+- No credentials: 401
+- Wrong password: 401
+- Correct credentials: 200
+- Customer1 profile: 200 (C001)
+- Customer2 profile: 200 (C002)
+- Admin and maintainer profile: 403
+- Feedback GET, POST and DELETE: expected status codes.
+- Customer GET, POST and PUT: expected status codes.
+
+### Unit Tests
+Tests run: 19
+Failures: 0
+Errors: 0
+BUILD SUCCESS
+----------------------------------------
+## Task #800 - Swagger UI
+
+### What I learned
+- OpenAPI describes the API in JSON format.
+- Swagger UI displays the API and allows testing requests.
+- permitAll allows access without authentication.
+- authenticated requires valid credentials.
+- Security rules are checked in order.
+- Public API documentation can expose API details in production.
+
+### Implementation
+- Added springdoc-openapi version 2.10.1.
+- Changed Swagger UI path to /docs.
+- Added Basic Auth support in Swagger UI.
+
+### Public Paths
+- /docs
+- /swagger-ui/**
+- /v3/api-docs
+- /v3/api-docs/**
+
+### Swagger UI Tests
+- Before configuration: 401
+- Swagger UI after configuration: accessible without login
+- GET /feedback without credentials: 401
+- GET /feedback with admin: 200
+- GET /feedback with customer1: 403
+
+### OpenAPI JSON
+- Downloaded openapi.json from /v3/api-docs.
+- Path: /feedback
+- Method: GET
+- Documented response: 200 OK
+- Response body: array of FeedbackResponse objects.
+
+### Challenges
+- Finding the correct public Swagger paths.
+- Enabling the Authorize button.
+
