@@ -5,6 +5,7 @@ import com.SpringCustomer.feedback.services.CustomerService;
 import com.SpringCustomer.feedback.dto.CustomerRequest;
 import com.SpringCustomer.feedback.dto.CustomerResponse;
 import com.SpringCustomer.feedback.services.UserAccountService;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -13,6 +14,9 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import com.SpringCustomer.feedback.models.Feedback;
+import com.SpringCustomer.feedback.services.FeedbackService;
+
 import java.util.List;
 
 @RestController
@@ -27,6 +31,8 @@ public class CustomerController {
     @Autowired
     UserAccountService userAccountService;
 
+    @Autowired
+    FeedbackService feedbackService;
     // GET - Get all customers
     @GetMapping
     public ResponseEntity<List<CustomerResponse>> getAllCustomers() {
@@ -41,7 +47,8 @@ public class CustomerController {
                 ))
                 .toList();
 
-        return ResponseEntity.status(HttpStatus.OK).body(customers);
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(customers);
     }
 
     // GET - Get a specific customer
@@ -70,7 +77,8 @@ public class CustomerController {
                 null
         ).setMessage("Customer found successfully");
 
-        return ResponseEntity.status(HttpStatus.OK).body(response);
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(response);
     }
     //search a customer
     @GetMapping(path = "/search")
@@ -146,6 +154,16 @@ public class CustomerController {
         Customer incomingCustomerObj = new Customer();
         incomingCustomerObj.setName(request.getName());
 
+        if (!customerService.customerExists(id)) {
+
+            CustomerResponse response =
+                    new CustomerResponse(id, null, null)
+                            .setMessage("Customer not found");
+
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(response);
+        }
+        
         Customer updatedCustomer =
                 customerService.updateExistingCustomer(
                         id, incomingCustomerObj);
@@ -168,59 +186,42 @@ public class CustomerController {
                 null
         ).setMessage("Customer updated successfully");
 
-        return ResponseEntity.status(HttpStatus.OK).body(response);
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(response);
     }
 
     // DELETE - Delete a specific customer
     @DeleteMapping(path = "/{id}")
-    public ResponseEntity<String> deleteSpecific(
-            @PathVariable String id) {
+    public ResponseEntity<String> deleteSpecific(@PathVariable String id) {
 
-        try {
-
-            Boolean deleted = customerService.deleteSpecific(id);
-
-            if (!deleted) {
-                return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                        .body("Customer not found");
-            }
-
-            return ResponseEntity.status(HttpStatus.ACCEPTED)
-                    .body("Customer deleted successfully");
-
-        } catch (IllegalStateException e) {
-
-            return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body(e.getMessage());
-
-        } catch (DataIntegrityViolationException e) {
-
-            return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body("Customer has related database records");
+        if (!customerService.customerExists(id)) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Customer not found");
         }
+
+        for (Feedback feedback : feedbackService.getAllFeedback()) {
+            if (feedback.getCustomer() != null && id.equals(feedback.getCustomer().getId())) {
+                return ResponseEntity.status(HttpStatus.CONFLICT).body("Customer has related feedback");
+            }
+        }
+
+        customerService.deleteSpecific(id);
+
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body("Customer deleted successfully");
     }
 
     // DELETE - Delete all customers
     @DeleteMapping
     public ResponseEntity<String> deleteAll() {
 
-        try {
-
-            customerService.deleteAll();
-
-            return ResponseEntity.status(HttpStatus.ACCEPTED)
-                    .body("All customers deleted successfully");
-
-        } catch (IllegalStateException e) {
-
-            return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body(e.getMessage());
-
-        } catch (DataIntegrityViolationException e) {
-
-            return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body("Customers have related database records");
+        for (Feedback feedback : feedbackService.getAllFeedback()) {
+            if (feedback.getCustomer() != null) {
+                return ResponseEntity.status(HttpStatus.CONFLICT).body("Customers have related feedback");
+            }
         }
+
+        customerService.deleteAll();
+
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body("All customers deleted successfully");
     }
 
     // GET - Profile endpoint
@@ -264,6 +265,7 @@ public class CustomerController {
                 "Profile retrieved successfully"
         );
 
-        return ResponseEntity.status(HttpStatus.OK).body(response);
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(response);
     }
 }

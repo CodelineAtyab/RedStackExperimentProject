@@ -11,6 +11,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import com.redstack.EmployeesApi.dto.FeedbackUpdateRequest;
+import com.redstack.EmployeesApi.enums.FeedbackType;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.List;
 import java.util.Map;
@@ -21,6 +24,7 @@ import java.util.Optional;
 public class FeedbackController {
     @Autowired
     private FeedbackService feedbackService;
+    private static final Logger log = LoggerFactory.getLogger(FeedbackController.class);
 
     @GetMapping
     public ResponseEntity<List<Feedback>> getAllFeedback() {
@@ -131,5 +135,31 @@ public class FeedbackController {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<Map<String, String>> handleInvalidJson(HttpMessageNotReadableException exception) {
         return badRequest("Could not read the request. Check the JSON format and feedback type (PRAISE, COMPLAIN, SUGGESTION).");
+    }
+
+    @GetMapping("/type/{type}")
+    public ResponseEntity<List<Feedback>> getFeedbackByType(@PathVariable FeedbackType type) {
+        List<Feedback> results = feedbackService.getFeedbackByType(type);
+
+        if (results.isEmpty()) {
+            log.warn("No feedback found for type {}", type);
+        } else {
+            log.info("Found {} feedbacks of type {}", results.size(), type);
+        }
+
+        return ResponseEntity.ok(results);
+    }
+
+    @GetMapping("/customer")
+    public ResponseEntity<List<Feedback>> getFeedbackByCustomerName(@RequestParam String name) {
+        List<Feedback> results = feedbackService.getFeedbackByCustomerName(name);
+
+        if (results.isEmpty()) {
+            log.warn("No feedback found for customer name {}", name);
+        } else {
+            log.info("Found {} feedbacks for customer name {}", results.size(), name);
+        }
+
+        return ResponseEntity.ok(results);
     }
 }

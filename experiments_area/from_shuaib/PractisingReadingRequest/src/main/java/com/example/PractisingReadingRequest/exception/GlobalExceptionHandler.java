@@ -19,4 +19,10 @@ public class GlobalExceptionHandler {
                 + Arrays.toString(FeedbackType.values());
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("message", message));
     }
+
+    // #930: show the Gmail API error (e.g. 403 = missing gmail.readonly scope) instead of a 500
+    @ExceptionHandler(GmailApiException.class)
+    public ResponseEntity<Map<String, String>> handleGmail(GmailApiException ex) {
+        return ResponseEntity.status(ex.getStatus()).body(Map.of("message", ex.getMessage()));
+    }
 }
