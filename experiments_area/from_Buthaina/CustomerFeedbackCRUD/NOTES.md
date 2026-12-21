@@ -202,3 +202,32 @@ I extended the existing Spring Security configuration to support three roles, fo
 I completed 25 Postman security tests, browser authentication testing and a Base64 encoding and decoding demonstration.
 
 The actual testing results are documented in this file. Remaining verification is listed separately to avoid reporting untested results.
+
+---
+
+## Task #800 - Swagger UI and OpenAPI
+
+### Implementation
+
+- Added Springdoc OpenAPI dependency.
+- Created OpenApiConfig.java.
+- Configured public Swagger UI at /docs.
+- Preserved Basic Authentication and RBAC.
+- Downloaded openapi.json.
+
+### Testing Results
+
+| Test | Result |
+|---|---|
+| Maven tests | BUILD SUCCESS |
+| Public /docs | 200 OK |
+| Public /v3/api-docs | 200 OK |
+| GET /customers without authentication | 401 Unauthorized |
+| GET /customers with ADMIN | 200 OK |
+| OpenAPI version | 3.1.0 |
+
+### What I Learned
+
+- Swagger UI allows interactive API testing.
+- OpenAPI describes API endpoints and security.
+- API documentation can be public while API endpoints remain protected.
