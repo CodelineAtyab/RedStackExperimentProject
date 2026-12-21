@@ -96,7 +96,7 @@ The customer creation controller uses this method through method chaining to set
 
 ### What the Client Can No Longer Control
 
-The client can no longer submit the customer or feedback ID through the request DTOs. The application generates IDs using UUID.
+The client can no longer set the ID of a new customer or feedback record through the request DTOs. The application generates these IDs using UUID. `FeedbackRequest` still accepts `customerId` to link feedback to a customer.
 
 ### Postman Testing
 
@@ -339,6 +339,8 @@ Part 2 was completed without adding a custom security configuration.
 
 ## 10. HTTP Basic Authentication and Roles (#761 — Part 3)
 
+> **Note:** Section 15 supersedes the users and access rules described here.
+
 ### Security Configuration
 
 Created `SecurityConfig` to configure HTTP Basic authentication and role-based access control.
@@ -478,6 +480,8 @@ All 36 tests passed with Spring Security enabled.
 
 ## 12. Postman Testing Summary
 
+> **Note:** These results predate #799. See section 15 for the current access rules.
+
 | Operation | Method | Expected status |
 |---|---|---|
 | Create customer | POST `/customers` | 201 Created |
@@ -527,3 +531,284 @@ The `X-Customer-Id` header change from #710 is not in this project. These differ
 
 - [JSON Web Tokens](https://jwt.io/introduction)
 - [OAuth 2.0](https://oauth.net/2/)
+
+## 15. HTTP Basic Authentication, Three Roles and Customer Profile (#799)
+
+### Three-Role Security Configuration
+
+Updated `SecurityConfig` to use three roles:
+
+- `ADMIN`
+- `CUSTOMER`
+- `MAINTAINER`
+
+Enabled method-level security using `@EnableMethodSecurity`.
+
+The application uses:
+
+- HTTP Basic Authentication.
+- `InMemoryUserDetailsManager`.
+- `BCryptPasswordEncoder`.
+- `SecurityFilterChain`.
+- `@PreAuthorize` for method-level authorization.
+- Disabled CSRF for this API exercise.
+
+### In-Memory Users
+
+Created four users:
+
+| Username | Password | Role | Customer ID |
+|---|---|---|---|
+| `admin` | `admin123` | ADMIN | None |
+| `maintainer` | `maintainer123` | MAINTAINER | None |
+| `customer1` | `customer123` | CUSTOMER | C001 |
+| `customer2` | `customer456` | CUSTOMER | C002 |
+
+These credentials are for this training exercise only.
+
+### Role-Based Access Rules
+
+| Method | Endpoint | Allowed roles |
+|---|---|---|
+| GET | `/customers` | ADMIN |
+| GET | `/customers/{id}` | ADMIN |
+| POST | `/customers` | ADMIN |
+| PUT | `/customers/{id}` | ADMIN |
+| DELETE | `/customers/{id}` | ADMIN |
+| GET | `/feedback` | ADMIN, MAINTAINER |
+| GET | `/feedback/{id}` | ADMIN, MAINTAINER |
+| POST | `/feedback` | ADMIN, CUSTOMER |
+| PUT | `/feedback/{id}` | ADMIN |
+| DELETE | `/feedback/{id}` | ADMIN |
+| DELETE | `/feedback` | ADMIN |
+| GET | `/customers/{id}/feedback` | ADMIN, MAINTAINER |
+| GET | `/customers/profile` | CUSTOMER |
+
+### Code Changes
+
+- `SecurityConfig`: added `@EnableMethodSecurity`, the `MAINTAINER` role, and the four users, which replace the old `customer` user.
+- `SecurityConfig`: changed the `GET /feedback` rule from `ADMIN, CUSTOMER` to `ADMIN, MAINTAINER`. The `POST /feedback` and `DELETE /feedback/**` rules did not change.
+- `CustomerController`: added `@PreAuthorize("hasRole('ADMIN')")` at class level.
+- `FeedbackController`: added `@PreAuthorize` to `GET /feedback/{id}`, `PUT /feedback/{id}`, `DELETE /feedback`, and `GET /customers/{id}/feedback`.
+- `CustomerProfileController`: new class.
+
+### Customer Profile Endpoint
+
+Created `CustomerProfileController` with the endpoint:
+
+`GET /customers/profile`
+
+The endpoint does not accept a customer ID through the URL, request body, or header.
+
+It uses Spring Security's `Authentication` parameter to identify the authenticated username.
+
+An in-memory mapping links usernames to customer IDs:
+
+| Username | Customer ID |
+|---|---|
+| `customer1` | C001 |
+| `customer2` | C002 |
+
+The endpoint returns the authenticated username and its linked customer ID.
+
+Users without a linked customer ID receive `403 Forbidden`.
+
+The profile currently returns only the username and customer ID. It does not return a customer name because the profile mapping does not contain customer records.
+
+### Postman Testing
+
+Profile endpoint results:
+
+| Username | Expected | Actual |
+|---|---:|---:|
+| customer1 | 200 OK | 200 OK |
+| customer2 | 200 OK | 200 OK |
+| admin | 403 Forbidden | 403 Forbidden |
+| maintainer | 403 Forbidden | 403 Forbidden |
+| No credentials | 401 Unauthorized | 401 Unauthorized |
+
+Feedback endpoint results:
+
+| Operation | Username | Expected | Actual |
+|---|---|---:|---:|
+| GET `/feedback` | maintainer | 200 | 200 |
+| GET `/feedback` | customer1 | 403 | 403 |
+| POST `/feedback` | customer1 | 201 | 201 |
+| DELETE `/feedback/{id}` | customer1 | 403 | 403 |
+| DELETE `/feedback/{id}` | admin | 200 | 200 |
+
+The feedback creation request used the generated UUID of an existing customer. An earlier request using `C001` returned `400 Bad Request` because the existing customer records use UUIDs.
+
+### Authentication and Authorization Findings
+
+- `401 Unauthorized` means authentication is missing or invalid.
+- `403 Forbidden` means the user is authenticated but lacks permission.
+- HTTP Basic credentials use Base64 encoding.
+- Base64 is not encryption.
+- HTTPS is required to protect credentials in transit.
+- `Authentication.getName()` identifies the authenticated username.
+- `@PreAuthorize` checks role permissions before a protected method executes.
+
+### Maven Test Results
+
+Executed:
+
+`.\mvnw.cmd clean test`
+
+Results:
+
+| Test class | Tests | Failures |
+|---|---:|---:|
+| FeedbackControllerTest | 7 | 0 |
+| FeedbackCrudCustomerLinkApplicationTests | 1 | 0 |
+| CustomerServiceTest | 11 | 0 |
+| FeedbackServiceTest | 17 | 0 |
+| Total | 36 | 0 |
+
+- Errors: 0
+- Skipped: 0
+- Build: SUCCESS
+
+The controller tests only call `POST /feedback`. The 36 tests do not exercise the new role rules or the profile endpoint.
+
+### Blockers and Remaining Verification
+
+- The project uses `/feedback`, while the ticket describes `/feedbacks`. The existing project route was retained.
+- Customer CRUD role restrictions still need Postman verification.
+- The profile returns the mapped customer ID rather than a customer record.
+- The role restrictions on all feedback endpoints should be checked against the ticket requirements.
+- Known gap: `POST /feedback` accepts any `customerId` in the request body, so a customer can create feedback as another customer.
+
+### Official References
+
+- [Spring Security HTTP Basic Authentication](https://docs.spring.io/spring-security/reference/servlet/authentication/passwords/basic.html)
+- [Spring Security Method Security](https://docs.spring.io/spring-security/reference/servlet/authorization/method-security.html)
+- [Spring Security Authentication Architecture](https://docs.spring.io/spring-security/reference/servlet/authentication/architecture.html)
+- [Spring Security Testing](https://docs.spring.io/spring-security/reference/servlet/test/index.html)
+
+## 16. Issue #800 – Swagger UI, Public API Documentation and OpenAPI
+
+### Objective
+
+Add Swagger UI to the existing Spring Boot application, expose the documentation without authentication, and use Swagger UI to test secured API endpoints.
+
+### 1. Dependency
+
+Added the Springdoc OpenAPI UI dependency to `pom.xml`.
+
+- Group ID: `org.springdoc`
+- Artifact ID: `springdoc-openapi-starter-webmvc-ui`
+- Version: `3.2.1`
+
+The dependency provides Swagger UI and generates an OpenAPI specification from the Spring MVC application.
+
+### 2. Swagger UI Configuration
+
+Added the following property to `application.properties`:
+
+`springdoc.swagger-ui.path=/docs`
+
+Swagger UI is accessible at:
+
+`http://localhost:8081/docs`
+
+The application runs on port 8081.
+
+### 3. Public Security Paths
+
+Added `permitAll()` rules before the existing role-based rules and `.anyRequest().authenticated()` in `SecurityConfig`.
+
+The public paths are:
+
+- `/docs`
+- `/docs/**`
+- `/swagger-ui/**`
+- `/v3/api-docs/**`
+- `/v3/api-docs.yaml`
+
+These paths allow access to the Swagger UI, its resources and the OpenAPI specification without authentication.
+
+The existing application endpoint security rules remain in place.
+
+### 4. HTTP Basic Authentication
+
+Added OpenAPI annotations to `FeedbackCrudCustomerLinkApplication`:
+
+- `@OpenAPIDefinition`
+- `@SecurityRequirement`
+- `@SecurityScheme`
+
+Configured HTTP Basic authentication so Swagger UI displays the Authorize button.
+
+### 5. Swagger and Security Testing
+
+Verified the following:
+
+| Test | Expected status | Result |
+|---|---:|---|
+| Swagger UI `/docs` | UI loads | Passed |
+| OpenAPI JSON `/v3/api-docs` | 200 | Passed |
+| GET `/feedback` with ADMIN credentials | 200 | Passed |
+| GET `/feedback` without credentials | 401 | Passed |
+| GET `/customers` with CUSTOMER credentials | 403 | Passed |
+
+The application returned 401 for unauthenticated requests and 403 for authenticated users without the required role.
+
+### 6. OpenAPI Specification
+
+Downloaded the generated OpenAPI JSON from:
+
+`http://localhost:8081/v3/api-docs`
+
+Saved the file as `openapi.json` in the project root.
+
+Example endpoint from the specification:
+
+- Path: `/feedback`
+- Method: `GET`
+- Response code: `200`
+
+The specification describes the endpoint and its expected response.
+
+### 7. OpenAPI vs Swagger UI
+
+OpenAPI is a standard format that describes an API, including its paths, HTTP methods, parameters and responses.
+
+Swagger UI is a web interface that reads the OpenAPI specification and allows users to explore and send API requests.
+
+### 8. Security Concepts
+
+- `permitAll()` allows requests to the specified paths without authentication.
+- `authenticated()` requires a valid authenticated user.
+- Security rule order matters because Spring Security evaluates authorization rules from top to bottom.
+- Public API documentation can expose endpoint structures and information about an application. Production deployments should restrict or disable public documentation when appropriate.
+
+### 9. Build and Tests
+
+Executed:
+
+`.\mvnw.cmd clean test`
+
+Results:
+
+- Tests run: 36
+- Failures: 0
+- Errors: 0
+- Skipped: 0
+- Build: SUCCESS
+
+The application started successfully using Spring Boot 4.1.2 and Java 17.
+
+### 10. Blockers and Observations
+
+No blockers.
+
+The application uses port 8081 rather than 8080. Initial browser tests against port 8080 returned 404. Using the correct port resolved the issue.
+
+One important observation was the difference between 401 Unauthorized and 403 Forbidden when testing Spring Security.
+
+### References
+
+- Springdoc OpenAPI: https://springdoc.org/
+- Spring Security Authorization: https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html
+- OpenAPI Specification: https://spec.openapis.org/oas/latest.html
