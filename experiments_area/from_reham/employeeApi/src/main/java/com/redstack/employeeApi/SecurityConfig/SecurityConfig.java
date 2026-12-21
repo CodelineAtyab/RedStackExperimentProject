@@ -8,35 +8,48 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
-import org.springframework.security.crypto.password.NoOpPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
 public class SecurityConfig {
 
     //Create the users and assign their role
     @Bean
     public InMemoryUserDetailsManager userDetailsService() {
-
+        PasswordEncoder encoder = passwordEncoder();
         UserDetails admin = User.withUsername("admin")
-                .password("admin123")
+                .password(encoder.encode("admin123"))
                 .roles("ADMIN")
                 .build();
 
-        UserDetails customer = User.withUsername("customer")
-                .password("customer123")
+        UserDetails customer1 = User.withUsername("customer1")
+                .password(encoder.encode("customer123"))
                 .roles("CUSTOMER")
                 .build();
 
-        return new InMemoryUserDetailsManager(admin, customer);
+        UserDetails customer2 = User.withUsername("customer2")
+                .password(encoder.encode("customer456"))
+                .roles("CUSTOMER")
+                .build();
+
+
+        UserDetails maintainer = User.withUsername("maintainer")
+                .password(encoder.encode("maintainer123"))
+                .roles("MAINTAINER")
+                .build();
+
+        return new InMemoryUserDetailsManager(admin, maintainer, customer1, customer2);
     }
 
     // Hash the pass
     @Bean
     public PasswordEncoder passwordEncoder() {
-        return NoOpPasswordEncoder.getInstance();
+        return new BCryptPasswordEncoder();
     }
 
     @Bean
@@ -46,15 +59,6 @@ public class SecurityConfig {
         http
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(org.springframework.http.HttpMethod.GET,
-                                "/feedbacks", "/feedbacks/**")
-                        .hasAnyRole("ADMIN", "CUSTOMER")
-                        .requestMatchers(org.springframework.http.HttpMethod.POST,
-                                "/feedbacks", "/feedbacks/**")
-                        .hasAnyRole("ADMIN", "CUSTOMER")
-                        .requestMatchers(org.springframework.http.HttpMethod.DELETE,
-                                "/feedbacks/**")
-                        .hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )
                 .httpBasic(Customizer.withDefaults());
