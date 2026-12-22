@@ -1,4 +1,6 @@
+
 package com.redstack.employees.config;
+
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Bean;
@@ -16,6 +18,7 @@ import org.springframework.security.config.Customizer;
 @Configuration
 @EnableMethodSecurity
 public class SecurityConfig {
+
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
@@ -28,6 +31,7 @@ public class SecurityConfig {
                 .password(encoder.encode("admin123"))
                 .roles("ADMIN")
                 .build();
+
         UserDetails maintainer = User.withUsername("maintainer")
                 .password(encoder.encode("maintainer123"))
                 .roles("MAINTAINER")
@@ -37,10 +41,12 @@ public class SecurityConfig {
                 .password(encoder.encode("customer123"))
                 .roles("CUSTOMER")
                 .build();
+
         UserDetails customer2 = User.withUsername("customer2")
                 .password(encoder.encode("customer456"))
                 .roles("CUSTOMER")
                 .build();
+
         return new InMemoryUserDetailsManager(
                 admin, maintainer, customer1, customer2);
     }
@@ -52,6 +58,12 @@ public class SecurityConfig {
         http
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(
+                                "/docs",
+                                "/swagger-ui/**",
+                                "/v3/api-docs/**",
+                                "/swagger-ui.html"
+                        ).permitAll()
                         .requestMatchers(HttpMethod.DELETE, "/feedback/**", "/feedbacks/**")
                         .hasRole("ADMIN")
                         .anyRequest().authenticated()
@@ -60,5 +72,4 @@ public class SecurityConfig {
 
         return http.build();
     }
-
 }
