@@ -308,3 +308,43 @@ Sources:
 
 - DDL defines or changes the database structure, for example CREATE TABLE to create the CUSTOMER table.
 - DML works with the rows in a table, for example INSERT to add a customer to CUSTOMER.
+
+***
+#930 - Sign in with Google and urgent Gmail alerts
+
+- The Google account owner is the resource owner, EmpAPI is the client, Google Accounts is the authorization server and the Gmail API is the resource server.
+- Login flow for GET /me
+
+  ```text
+  Browser -> EmpAPI -> Google sign-in and consent
+  Google -> Browser -> /login/oauth2/code/google with a temporary code
+  EmpAPI -> Google exchanges the code using the client credentials
+  Google -> EmpAPI returns the ID token and access token
+  EmpAPI -> Browser returns the name and email at /me
+  ```
+
+- I enter my password on Google's page. EmpAPI only receives the code and tokens. The client secret identifies the app to Google during the exchange, so it stays on the server and out of Git.
+- The ID token tells EmpAPI who signed in. The access token lets EmpAPI call Gmail. A refresh token can get a new access token when the old one expires.
+- Authentication checks who signed in. Authorization checks what they allowed the app to read. The openid, profile and email scopes cover sign-in. Google asked for more permission when gmail.readonly was added.
+- Google restricts gmail.readonly because it exposes private messages. Least privilege means requesting only the access needed. The app can read mail without sending, deleting or marking it as read.
+- IF_REQUIRED lets Spring remember the login across redirects. HTTP Basic is still available for the feedback API in Postman.
+- GET /gmail/urgent requests up to 10 INBOX message IDs. A second GET for each ID gets the Form and Subject headers and the snippet.
+- Regex used `(?i)\b(urgent|asap|immediately|action required|deadline today)\b`. It ignores case and checks whole words so urgently does not match urgent. find() keeps the first match in the subject and snippet.
+- Please reply ASAP returned true and matched ASAP.
+- URGENT: invoice returned true and matched URGENT.
+- This is not urgently needed returned false.
+- Lunch on Thursday? returned false.
+- Unirest posts the sender and subject to Slack once per urgent email. The local test checked three emails twice and received two alerts each time. ASAP and immediately in the same email gave one alert.
+- Hardest part was getting the headers from each message. The first Gmail response only had IDs and the order of the headers can change.
+- no Blocker
+
+Sources:
+- [Google - OAuth for web applications](https://developers.google.com/identity/protocols/oauth2/web-server)
+- [Google - OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect)
+- [Spring Security - Authorized clients](https://docs.spring.io/spring-security/reference/servlet/oauth2/client/authorized-clients.html)
+- [Gmail - Scopes](https://developers.google.com/workspace/gmail/api/auth/scopes)
+- [Gmail - List messages](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages/list)
+- [Gmail - Get a message](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages/get)
+- [Java - Matcher](https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/regex/Matcher.html)
+- [Slack - Incoming webhooks](https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks/)
+- [Unirest for Java](https://kong.github.io/unirest-java/)
