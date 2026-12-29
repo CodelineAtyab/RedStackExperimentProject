@@ -14,11 +14,14 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.security.access.prepost.PreAuthorize;
 
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+
 import java.util.ArrayList;
 import java.util.List;
 
 @RestController
 @RequestMapping("/customers")
+@SecurityRequirement(name = "basicAuth")
 public class CustomerController {
 
     @Autowired
