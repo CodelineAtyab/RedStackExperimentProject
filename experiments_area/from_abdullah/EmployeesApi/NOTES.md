@@ -629,3 +629,91 @@ The first JPA test build reported `NoSuchMethodError` for
 `ExtensionContext$Store.computeIfAbsent`. The old JUnit 5 version override
 predated the Spring test extension used by this project. The build now uses
 Spring Boot's managed JUnit version.
+
+## #930 Google sign-in and Gmail alerts
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant App as EmployeesApi
+    participant Google as Google OAuth
+    participant Gmail as Gmail API
+    participant Slack as Slack webhook
+    User->>App: Open /me
+    App->>Google: Redirect for sign-in and consent
+    Google-->>App: Return a one-time authorization code
+    App->>Google: Exchange the code on the server
+    Google-->>App: Return ID and access tokens
+    App-->>User: Show the Google profile
+    User->>App: Open /gmail/urgent
+    App->>Gmail: Read INBOX using the access token
+    App->>Slack: Post one alert per match
+```
+
+The Google account holder is the resource owner. EmployeesApi is the client.
+Google's OAuth service is the authorization server and the Gmail API is the resource server.
+The authorization code is short-lived. The client secret stays on the server during
+the exchange so the app can identify itself without handling the user's Google password.
+The ID token identifies the signed-in person, the access token authorizes Gmail calls,
+and a refresh token can obtain a new access token. This app leaves token handling to Spring Security.
+
+Google sign-in authenticates the user. Consent authorizes access to Gmail.
+`openid`, `profile`, and `email` are the identity scopes. Gmail's `gmail.readonly`
+is a restricted scope because it can read mailbox contents. It is the least-privilege
+Gmail scope for this workflow because it allows reading the snippet without granting
+any mail-writing capability. The Gmail response is limited to the snippet and message
+headers. The Slack alert contains the sender and subject.
+
+[Spring Security OAuth login](https://docs.spring.io/spring-security/reference/servlet/oauth2/login/core.html) ·
+[Google authorization code flow](https://developers.google.com/identity/protocols/oauth2/web-server) ·
+[Gmail scopes](https://developers.google.com/workspace/gmail/api/auth/scopes) ·
+[Slack incoming webhooks](https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks/)
+
+### Local setup
+
+1. Enable Gmail API in your Google Cloud project. Configure an External consent screen
+   in Testing mode and add your own Google account as a test user.
+2. Create a Web application OAuth client with this authorized redirect URI.
+   `http://localhost:8080/login/oauth2/code/google`
+3. Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `SLACK_WEBHOOK_URL`
+   in your local environment or the ignored `.env` file in EmployeesApi. Use a
+   Slack Incoming Webhook for a private test channel. The webhook can be left unset
+   when checking sign-in alone.
+4. From EmployeesApi, run `mvn "-Dspring-boot.run.profiles=google" spring-boot:run`.
+   Open `http://localhost:8080/me` in a private window. For a sign-in-only first pass,
+   start with `openid,profile,email`, then restore the Gmail scope in
+   `application-google.properties` and sign in again for Gmail consent.
+5. Send a few sample emails to your test account and open
+   `http://localhost:8080/gmail/urgent` to check the result and the Slack channel.
+   Start without the `google` profile for the original API on port 8081.
+
+### Regex
+
+`(?i)\b(urgent|asap|immediately|action required|deadline today)\b`
+
+The case-insensitive flag recognizes capitals and the word boundaries avoid matching
+`urgently`. The app checks the subject and snippet together and returns the first
+match in its original case.
+
+| Text | Urgent |
+|---|---|
+| Please reply ASAP | Yes |
+| URGENT: invoice | Yes |
+| This is not urgently needed | No |
+| Lunch on Thursday? | No |
+
+### Live verification blockers
+
+The development environment had no Google OAuth client or Slack webhook configured.
+Google sign-in, Gmail consent, the Slack alert and the denied non-test-user screenshots
+are pending live verification with the project owner's test account and private channel.
+
+### Local verification
+
+- `mvn -B clean verify` passed 30 tests. A local HTTP fixture checked Gmail inbox
+  requests and the exact alert text for two urgent messages among three emails.
+- With a local OpenID Connect fixture and H2, the application completed the callback,
+  returned the profile from `/me`, requested Gmail read-only scope, and preserved
+  the existing HTTP Basic behavior.
+- The Oracle smoke attempt hit `ORA-01017: invalid credential or not authorized;
+  logon denied` with the currently configured EmployeesApi database credentials.

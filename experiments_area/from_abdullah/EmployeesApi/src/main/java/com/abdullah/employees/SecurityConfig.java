@@ -6,6 +6,8 @@ import jakarta.servlet.DispatcherType;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -14,10 +16,28 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 
 @Configuration
 public class SecurityConfig {
 
+    @Bean
+    @Order(1)
+    @Profile("google")
+    SecurityFilterChain googleSecurity(HttpSecurity http) throws Exception {
+        return http
+                .securityMatcher("/me", "/gmail/**", "/oauth2/**", "/login", "/login/oauth2/**", "/logout")
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
+                .authorizeHttpRequests(requests -> requests
+                        .requestMatchers("/oauth2/**", "/login", "/login/oauth2/**").permitAll()
+                        .anyRequest().authenticated())
+                .exceptionHandling(errors -> errors.authenticationEntryPoint(
+                        new LoginUrlAuthenticationEntryPoint("/oauth2/authorization/google")))
+                .oauth2Login(Customizer.withDefaults())
+                .build();
+    }
+
+    @Order(2)
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         // The localhost-only practice API uses Basic credentials on each request.
